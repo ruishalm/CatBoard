@@ -6,7 +6,11 @@
       "ignore": [
         "firebase.json",
         ".firebaserc",
+        ".git/**",
+        ".github/**",
+        ".firebase/**",
         "**/.*",
+        "**/.*/**",
         "**/node_modules/**",
         "print-*.png",
         "README.md",
@@ -40,7 +44,11 @@
       "ignore": [
         "firebase.json",
         ".firebaserc",
+        ".git/**",
+        ".github/**",
+        ".firebase/**",
         "**/.*",
+        "**/.*/**",
         "**/node_modules/**",
         "print-*.png",
         "README.md",

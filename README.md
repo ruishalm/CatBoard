@@ -1,21 +1,25 @@
 # CatBoard
 
-Jogo de encaixar gatinhos numa caixona de papelão. Grade 8×8, mão de 3 peças, um gato só por peça deitado no formato dela. Linha ou coluna cheia limpa a fileira.
+Jogo de encaixar gatinhos numa caixona de papelão em **diorama isométrico 3/4**. Grade 8×8, mão de 3 peças, gatos únicos (até 4 tiles), gatos compostos (`T` abraçado na barriga, `Z` face a face, `3×3` com 3 gatos que brigam formando nuvem de fumaça!) e o **gatinho andarilho** (`1×1` de chapéu que passeia pelos tiles livres). Linha ou coluna cheia limpa a fileira.
 
-O gato é o modelo voxel do repo [PixelArtSkill](https://github.com/ruishalm/PixelArtSkill), renderizado por sprite stacking em Canvas 2D, sem WebGL e sem framework: HTML, CSS e JS num arquivo só.
+Os modelos (`BODY_SLICES`, `BELLY_SLICES`, `PAW_SLICES` e `HATS`) e o motor de **sprite stacking em Canvas 2D** (`turn = -45°`, `squash = 0.75`, `Wall Culling`, contorno único 1px `#3B2219` e overlay hi-res) vêm diretamente do repo [PixelArtSkill](https://github.com/ruishalm/PixelArtSkill), sem WebGL e sem framework.
 
 ## Como jogar
 
 Abra o `index.html` num navegador, ou sirva a pasta por http(s) pra instalar como PWA e jogar offline.
 
 - Arraste a peça da bandeja pra caixona, ou toque pra selecionar e toque na grade.
+- Toque rápido num gatinho dentro da caixa pra fazer carinho (`1×1` vira de barriguinha!).
+- O **andarilho** (`1×1` de chapéu) anda sozinho se houver tile livre — pegue e recoloque ele sem gastar turno!
 - Peça que não cabe fica apagada com aviso.
 - Limpar fileiras em turnos seguidos acumula combo. Peça dourada rara vale mais.
 - Pontos, turnos e recordes ficam salvos no aparelho.
 
 ## Estrutura
 
-- `index.html` — o jogo inteiro
+- `index.html` — o jogo inteiro (motor diorama 3/4 + UI + perfil)
+- `cat-voxels.js` — pacotes voxel compactos (RLE) gerados a partir do `PixelArtSkill`
+- `scripts/build_diorama_cats.py` — gerador Python que deriva `cat-voxels.js` de `PixelArtSkill`
 - `manifest.webmanifest` e `sw.js` — PWA instalável e offline
 - `firebase.json` e `.firebaserc` — dois alvos de Hosting no projeto `playcatboard`
 

@@ -1243,6 +1243,8 @@ const ui = {
 };
 let auth = null, db = null, usuario = null, perfil = null;
 let fb = null;   // funções do SDK, carregadas sob demanda
+let configFaltando = false;
+const fimUsarExtraBtn = el('fimUsarExtra');
 
 function statusPerfil(txt) { ui.status.textContent = txt || ''; }
 function pintarPerfil() {
@@ -1271,6 +1273,7 @@ function pintarPerfil() {
     ui.extras.textContent = 'ajudas extras: ' + (perfil.ajudasExtras || 0);
     ui.usarExtra.disabled = !(perfil.ajudasExtras > 0);
   }
+  if (window.catboardAtualizarBotaoFimExtra) window.catboardAtualizarBotaoFimExtra();
 }
 
 async function carregarConfig() {
@@ -1284,12 +1287,15 @@ async function carregarConfig() {
 }
 
 async function iniciarFirebase() {
+  if (auth && db && fb) return true;
   const config = await carregarConfig().catch(() => null);
   if (!config || !config.apiKey) {
+    configFaltando = true;
     ui.entrar.disabled = true;
     statusPerfil('Login ainda não configurado neste endereço. No ar ele liga sozinho; local, preencha firebase-config.js.');
     return false;
   }
+  configFaltando = false;
   const V = '10.14.1';
   const [appMod, authMod, fsMod] = await Promise.all([
     import('https://www.gstatic.com/firebasejs/' + V + '/firebase-app.js'),
@@ -1297,7 +1303,7 @@ async function iniciarFirebase() {
     import('https://www.gstatic.com/firebasejs/' + V + '/firebase-firestore.js')
   ]);
   fb = { ...authMod, ...fsMod };
-  const app = appMod.initializeApp(config);
+  const app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(config);
   auth = authMod.getAuth(app);
   db = fsMod.getFirestore(app);
   await authMod.getRedirectResult(auth).catch(e => statusPerfil(erroAmigavel(e)));
@@ -1347,16 +1353,29 @@ async function garantirPerfil(user) {
         // sobe se ontem foi o último dia; senão recomeça em 1.
         const streak = ultimoDia === hoje - 864e5
           ? (perfil.dailyStreak || 0) + 1 : 1;
-        const extras = (perfil.ajudasExtras || 0) + 1;
-        await fb.updateDoc(ref, {
-          lastLoginAt: agora,
-          photoURL: user.photoURL || perfil.photoURL || null,
-          dailyStreak: streak, dailyLastAt: agora, ajudasExtras: extras
-        });
-        perfil = { ...perfil, dailyStreak: streak, ajudasExtras: extras };
-        statusPerfil('Login diário resgatado: ' + streak +
-          (streak === 1 ? ' dia seguido' : ' dias seguidos') +
-          ', +1 ajuda extra no banco.');
+        const extrasAntes = perfil.ajudasExtras || 0;
+        const extras = Math.min(99, extrasAntes + 1);
+        const noLimite = extrasAntes >= 99;
+        try {
+          await fb.updateDoc(ref, {
+            lastLoginAt: agora,
+            photoURL: user.photoURL || perfil.photoURL || null,
+            dailyStreak: streak, dailyLastAt: agora, ajudasExtras: extras
+          });
+          perfil = { ...perfil, dailyStreak: streak, ajudasExtras: extras };
+          statusPerfil('Login diário resgatado: ' + streak +
+            (streak === 1 ? ' dia seguido' : ' dias seguidos') +
+            (noLimite ? ' (banco já no limite de 99 ajudas extras).' : ', +1 ajuda extra no banco.'));
+        } catch (claimErr) {
+          if (((claimErr && claimErr.code) || '').includes('permission-denied')) {
+            // Relógio local pode estar adiantado em relação ao UTC do servidor.
+            await fb.updateDoc(ref, {
+              lastLoginAt: agora,
+              photoURL: user.photoURL || perfil.photoURL || null
+            });
+            statusPerfil('Perfil carregado. Login diário de hoje já resgatado.');
+          } else throw claimErr;
+        }
       }
     }
   } catch (e) {
@@ -1379,16 +1398,22 @@ function erroAmigavel(e) {
 }
 
 ui.entrar.addEventListener('click', async () => {
-  if (!auth) return;
-  ui.entrar.disabled = true; statusPerfil('Abrindo o login do Google…');
+  if (configFaltando) return;
+  ui.entrar.disabled = true;
   try {
+    if (!auth) {
+      statusPerfil('Conectando ao login do Google…');
+      const ok = await iniciarFirebase().catch(e => { statusPerfil('Login indisponível agora: ' + erroAmigavel(e)); return false; });
+      if (!ok || !auth) return;
+    }
+    statusPerfil('Abrindo o login do Google…');
     await fb.signInWithPopup(auth, new fb.GoogleAuthProvider());
   } catch (e) {
-    if ((e.code || '').includes('popup-blocked')) {
+    if (((e && e.code) || '').includes('popup-blocked')) {
       statusPerfil('Popup bloqueado, indo pelo redirecionamento…');
       await fb.signInWithRedirect(auth, new fb.GoogleAuthProvider()).catch(e2 => statusPerfil(erroAmigavel(e2)));
     } else statusPerfil(erroAmigavel(e));
-  } finally { ui.entrar.disabled = false; }
+  } finally { if (!configFaltando) ui.entrar.disabled = false; }
 });
 ui.sair.addEventListener('click', async () => {
   if (auth) await fb.signOut(auth).catch(() => {});
@@ -1407,13 +1432,15 @@ ui.salvar.addEventListener('click', async () => {
   finally { ui.salvar.disabled = false; }
 });
 
-ui.usarExtra.addEventListener('click', async () => {
+window.catboardTemAjudaExtra = () => !!(usuario && db && perfil && perfil.ajudasExtras > 0);
+async function gastarAjudaExtra() {
   if (!usuario || !db || !perfil || !(perfil.ajudasExtras > 0)) return;
   if (window.catboardPodeUsarAjudaExtra && !window.catboardPodeUsarAjudaExtra()) {
-    statusPerfil('Partida encerrada: guarda a ajuda extra pra próxima.');
+    statusPerfil('Comece uma partida pra usar a ajuda extra.');
     return;
   }
   ui.usarExtra.disabled = true;
+  if (fimUsarExtraBtn) fimUsarExtraBtn.disabled = true;
   try {
     // As rules só deixam decrementar 1 e mais nada: sem farm pelo cliente.
     await fb.updateDoc(fb.doc(db, 'users', usuario.uid),
@@ -1423,9 +1450,13 @@ ui.usarExtra.addEventListener('click', async () => {
     statusPerfil('Ajuda extra usada nesta partida.');
   } catch (e) {
     statusPerfil('Não consegui usar a ajuda extra: ' + erroAmigavel(e));
+  } finally {
+    if (fimUsarExtraBtn) fimUsarExtraBtn.disabled = false;
   }
   pintarPerfil();
-});
+}
+ui.usarExtra.addEventListener('click', gastarAjudaExtra);
+if (fimUsarExtraBtn) fimUsarExtraBtn.addEventListener('click', gastarAjudaExtra);
 
 if (new URLSearchParams(location.search).has('diario')) {
   // só pra print: perfil de exemplo em memória, sem Firebase
@@ -1436,8 +1467,7 @@ if (new URLSearchParams(location.search).has('diario')) {
 } else {
   pintarPerfil();
   iniciarFirebase().catch(e => {
-    ui.entrar.disabled = true;
-    statusPerfil('Login indisponível agora: ' + erroAmigavel(e));
+    statusPerfil('Login indisponível agora: ' + erroAmigavel(e) + ' Toque em Entrar pra tentar de novo.');
   });
 }
 </script>

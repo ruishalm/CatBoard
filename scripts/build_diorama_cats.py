@@ -377,6 +377,96 @@ def build_quad2_cat(body: List[List[List[int]]]) -> List[List[List[int]]]:
     return out
 
 
+def build_quad3_giant(body: List[List[List[int]]]) -> List[List[List[int]]]:
+    """
+    quad3 giant (3x3): 72x72x20
+    One colossal cozy chonker derived directly from BODY_SLICES:
+    plump rounded body filling the 3x3 cushion, curled striped tail, and a scaled-up
+    (1.45x nearest-neighbor) verbatim BODY_SLICES head (ears, eyes, sparkles, whiskers intact!).
+    """
+    w, h, d = 72, 72, 20
+    out = make_empty_grid(w, h, d)
+
+    # Colossal loaf body filling the 3x3 cushion (z=2..12)
+    cx, cy, cz = 36.0, 34.0, 6.8
+    rx, ry, rz = 26.5, 23.5, 5.8
+    for z in range(2, 13):
+        dz = (z - cz) / rz
+        for y in range(7, 61):
+            dy = (y - cy) / ry
+            for x in range(7, 65):
+                dx = (x - cx) / rx
+                if dx * dx + dy * dy + dz * dz <= 1.0:
+                    col = 1
+                    # Signature calico split & rich back patches
+                    if z >= 5 and (x < 33 and y < 44):
+                        col = 2
+                    elif z >= 6 and ((x - 49) ** 2 + (y - 25) ** 2 <= 96):
+                        col = 2
+                    elif z >= 6 and ((x - 36) ** 2 + (y - 16) ** 2 <= 52):
+                        col = 2
+                    out[z][y][x] = col
+
+    # Cozy grounded base footprint at z=2..3
+    for z in (2, 3):
+        for y in range(10, 58):
+            for x in range(10, 62):
+                if ((x - 36.0) / 25.0) ** 2 + ((y - 34.5) / 22.0) ** 2 <= 1.0:
+                    if out[z][y][x] == 0:
+                        out[z][y][x] = 1
+
+    # Plush curled striped tail rising at the back-right (z=6..14)
+    tail_pts = [
+        (43.0, 15.0, 6.5),
+        (51.5, 10.5, 9.2),
+        (46.0, 7.2, 12.6),
+        (36.0, 7.5, 13.8),
+        (29.0, 10.0, 13.0),
+    ]
+    for idx in range(len(tail_pts) - 1):
+        p0, p1 = tail_pts[idx], tail_pts[idx + 1]
+        for s in range(12):
+            t = s / 12.0
+            px = p0[0] + (p1[0] - p0[0]) * t
+            py = p0[1] + (p1[1] - p0[1]) * t
+            pz = p0[2] + (p1[2] - p0[2]) * t
+            col = 1 if (idx == 2 and t > 0.30) else 2
+            for z in range(max(2, int(pz - 2.6)), min(d, int(pz + 2.8))):
+                for y in range(max(2, int(py - 2.6)), min(h - 2, int(py + 2.8))):
+                    for x in range(max(2, int(px - 2.6)), min(w - 2, int(px + 2.8))):
+                        if (x - px) ** 2 + (y - py) ** 2 + (z - pz) ** 2 <= 6.8:
+                            out[z][y][x] = col
+
+    # Soft white pillow under the chin so head merges smoothly into the colossal loaf
+    for z in range(2, 10):
+        for y in range(42, 54):
+            for x in range(23, 49):
+                if out[z][y][x] == 0 and ((x - 36.0) / 11.5) ** 2 + ((y - 47.0) / 6.2) ** 2 <= 1.0:
+                    out[z][y][x] = 1
+
+    # Scaled-up (1.45x nearest-neighbor) verbatim BODY_SLICES head (y=16..25, z=2..15 -> z=3..19)
+    h_scale = 1.45
+    z_scale = 1.25
+    src_d = len(body)
+    for tz in range(3, d):
+        sz = int(round((tz - 3) / z_scale + 2))
+        if not (0 <= sz < src_d):
+            continue
+        for ty in range(44, 65):
+            sy = int(round((ty - 46.0) / h_scale + 16.0))
+            if not (16 <= sy <= 25):
+                continue
+            for tx in range(20, 52):
+                sx = int(round((tx - 36.0) / h_scale + 15.5))
+                if not (0 <= sx < 32):
+                    continue
+                v = body[sz][sy][sx]
+                if v:
+                    out[tz][ty][tx] = v
+
+    return out
+
+
 def crop_submodel(
     src: List[List[List[int]]],
     x0: int, x1: int,
@@ -480,66 +570,108 @@ def draw_iso_pad(draw: ImageDraw.ImageDraw, gx: float, gy: float, cx: float, cy:
     draw.polygon(pts, fill=hex_to_rgba(fill), outline=hex_to_rgba(border))
 
 
+def to_rec709_grayscale(img: Image.Image) -> Image.Image:
+    """Convert RGBA image to exact Rec. 709 luminance grayscale for colorblind UX audit."""
+    rgba = img.convert("RGBA")
+    w, h = rgba.size
+    src = rgba.load()
+    out = Image.new("RGBA", (w, h), (0, 0, 0, 255))
+    dst = out.load()
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = src[x, y]
+            lum = int(round(0.2126 * r + 0.7152 * g + 0.0722 * b))
+            dst[x, y] = (lum, lum, lum, a)
+    return out
+
+
 def render_catalog(models: Dict[str, List[List[List[int]]]]) -> None:
     ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
-    alt_pal = [CAT_PAL[0], CAT_PAL[2], CAT_PAL[1], CAT_PAL[3], CAT_PAL[4], CAT_PAL[5], CAT_PAL[6], CAT_PAL[7]]
-    sheets = {k: make_sheet(v, CAT_PAL) for k, v in models.items() if k not in HAT_PALS}
-    alt_sheets = {k: make_sheet(v, alt_pal) for k, v in models.items() if k in ("cat2", "cat3")}
+    # Full breed palettes (matches index.html exactly — used for distinct composite colors!)
+    BREED_PALS = {
+        0: (CAT_PAL, "#fdf1dc", "#b8763a"),                                                                               # original do Rui (clara)
+        1: ([None, "#FDFBF7", "#3A3A42", "#3B2219", "#F2A2AB", "#FFFFFF", "#23232A", "#E5E0D8"], "#f0ece4", "#7c7468"),  # frajola (clara)
+        2: ([None, "#43434E", "#2B2B33", "#14100E", "#F2A2AB", "#FFFFFF", "#1E1E25", "#55555F"], "#b0a397", "#3b2219"),  # preto (escura)
+        3: ([None, "#B9BDC4", "#7E858F", "#3B2219", "#F2A2AB", "#FFFFFF", "#5E646E", "#CDD1D7"], "#e3e4e6", "#7d8289"),  # cinza (média)
+        4: ([None, "#F1E3CC", "#8A5A33", "#3B2219", "#F2A2AB", "#FFFFFF", "#5E3B1F", "#E3D2B4"], "#f6e1c6", "#8d6238"),  # siamês (clara)
+        5: ([None, "#F0A35E", "#DE864A", "#3B2219", "#F2A2AB", "#FFFFFF", "#B85820", "#F7BE8A"], "#f9d4a6", "#b66828"),  # laranja (média)
+        6: ([None, "#FFE9A8", "#F5C542", "#3B2219", "#F2A2AB", "#FFFFFF", "#C98A12", "#FFF3C4"], "#fff1a3", "#b88310"),  # dourado raro (clara)
+    }
+    sheet_cache: Dict[Tuple[str, int], Tuple[Image.Image, int, int, int]] = {}
+    def get_s(mkey: str, bidx: int):
+        ck = (mkey, bidx)
+        if ck not in sheet_cache:
+            sheet_cache[ck] = make_sheet(models[mkey], BREED_PALS[bidx][0])
+        return sheet_cache[ck]
     hat_sheets = {k: make_sheet(models[k], HAT_PALS[k]) for k in HAT_PALS}
-    paw_s = sheets["paw"]
 
-    def draw_paws_for(stack, coords, wx, wy, lift_z, angle, cx, cy):
+    def draw_paws_for(stack, coords, wx, wy, lift_z, angle, bidx, cx, cy):
+        paw_s = get_s("paw", bidx)
         ca, sa = math.cos(angle), math.sin(angle)
         for lx, ly in coords:
             draw_stack(stack, paw_s, wx + lx * ca - ly * sa, wy + lx * sa + ly * ca, lift_z, angle, cx, cy)
 
+    # Actor tuple: (ax_u, ay_u, lift_z, angle, model_key, breed_idx, paws, cell_indices, [hat], [paw_z])
     specs = [
-        ("um (1×1)",       [(0,0)], [(0, 0, 0, 0, "cat1", False, [(-4,-4),(3,-4),(-4,3),(3,3)])]),
-        ("andarilho",      [(0,0)], [(0, 0, 0, 0, "cat1", False, [(-4,-4),(3,-4),(-4,3),(3,3)], "crown")]),
-        ("barriguinha",    [(0,0)], [(0, 0, 0.5, 0, "belly", False, [(-4,-4),(3,-4),(-4,2.5),(3,2.5)], None, 7.5)]),
-        ("domino (1×2)",   [(0,0),(0,1)], [(0, 10, 0, 0, "cat2", False, [(-4,-11),(3,-11),(-4,13),(3,13)])]),
-        ("linha3 (1×3)",   [(0,0),(0,1),(0,2)], [(0, 20, 0, 0, "cat3", False, [(-4,-21),(3,-21),(-4,23),(3,23)])]),
-        ("linha4 (1×4)",   [(0,0),(0,1),(0,2),(0,3)], [(0, 30, 0, 0, "cat4", False, [(-4,-31),(3,-31),(-4,33),(3,33)])]),
-        ("quad2 (2×2)",    [(0,0),(1,0),(0,1),(1,1)], [(10, 10, 0, 0, "catQuad2", False, [(-11,-8),(11,-8),(-10,12),(10,12)])]),
-        ("cantinho (3)",   [(0,0),(1,0),(0,1)], [(10, 10, 0, 0, "catCorner", False, [])]),
-        ("ele (L, 4)",     [(0,0),(0,1),(0,2),(1,2)], [(10, 20, 0, 0, "catL", False, [])]),
-        ("te (composto)",  [(0,0),(1,0),(2,0),(1,1)], [
-            (20, 0, 0, -math.pi/2, "cat3", False, []),
-            (20, 10, 2.2, math.pi, "cat2", True, []),
+        ("um (1×1)",       [(0,0)], [(0, 0, 0, 0, "cat1", 0, [(-4,-4),(3,-4),(-4,3),(3,3)], [0])]),
+        ("andarilho",      [(0,0)], [(0, 0, 0, 0, "cat1", 3, [(-4,-4),(3,-4),(-4,3),(3,3)], [0], "crown")]),
+        ("barriguinha",    [(0,0)], [(0, 0, 0.5, 0, "belly", 0, [(-4,-4),(3,-4),(-4,2.5),(3,2.5)], [0], None, 7.5)]),
+        ("domino (1×2)",   [(0,0),(0,1)], [(0, 10, 0, 0, "cat2", 4, [(-4,-11),(3,-11),(-4,13),(3,13)], [0,1])]),
+        ("linha3 (1×3)",   [(0,0),(0,1),(0,2)], [(0, 20, 0, 0, "cat3", 0, [(-4,-21),(3,-21),(-4,23),(3,23)], [0,1,2])]),
+        ("linha4 (1×4)",   [(0,0),(0,1),(0,2),(0,3)], [(0, 30, 0, 0, "cat4", 5, [(-4,-31),(3,-31),(-4,33),(3,33)], [0,1,2,3])]),
+        ("quad2 (2×2)",    [(0,0),(1,0),(0,1),(1,1)], [(10, 10, 0, 0, "catQuad2", 6, [(-11,-8),(11,-8),(-10,12),(10,12)], [0,1,2,3])]),
+        ("cantinho (3)",   [(0,0),(1,0),(0,1)], [(10, 10, 0, 0, "catCorner", 1, [], [0,1,2])]),
+        ("ele (L, 4)",     [(0,0),(0,1),(0,2),(1,2)], [(10, 20, 0, 0, "catL", 5, [], [0,1,2,3])]),
+        ("te (cores dif.)",[(0,0),(1,0),(2,0),(1,1)], [
+            (20, 0, 0, -math.pi/2, "cat3", 0, [], [0,1,2]),
+            (20, 10, 2.2, math.pi, "cat2", 2, [], [3]),
         ]),
         ("zigue (dupla)",  [(1,0),(2,0),(0,1),(1,1)], [
-            (30, 0, 0, math.pi/2, "cat2", False, []),
-            (10, 20, 0, -math.pi/2, "cat2", True, []),
+            (30, 0, 0, math.pi/2, "cat2", 1, [], [0,1]),
+            (10, 20, 0, -math.pi/2, "cat2", 2, [], [2,3]),
         ]),
         ("linha5 (comp.)", [(0,0),(1,0),(2,0),(3,0),(4,0)], [
-            (20, 0, 0, -math.pi/2, "cat3", False, []),
-            (70, 0, 0, -math.pi/2, "cat2", True, []),
+            (20, 0, 0, -math.pi/2, "cat3", 0, [], [0,1,2]),
+            (70, 0, 0, -math.pi/2, "cat2", 2, [], [3,4]),
         ]),
         ("ele3 (comp.)",   [(0,0),(0,1),(0,2),(1,2),(2,2)], [
-            (0, 20, 0, 0, "cat3", False, []),
-            (30, 40, 0, -math.pi/2, "cat2", True, []),
+            (0, 20, 0, 0, "cat3", 1, [], [0,1,2]),
+            (30, 40, 0, -math.pi/2, "cat2", 5, [], [3,4]),
         ]),
-        ("quad3 (3 gatos)",[(x,y) for y in range(3) for x in range(3)], [
-            (20, 0, 0, -math.pi/2, "cat3", False, []),
-            (20, 20, 0, math.pi/2, "cat3", True, []),
-            (20, 40, 0, -math.pi/2, "cat3", False, []),
+        ("3×3 v1: 3 gatos",[(x,y) for y in range(3) for x in range(3)], [
+            (20, 0, 0, math.pi/2, "cat3", 0, [], [0,1,2]),
+            (20, 20, 0, -math.pi/2, "cat3", 2, [], [3,4,5]),
+            (20, 40, 0, math.pi/2, "cat3", 5, [], [6,7,8]),
+        ]),
+        ("3×3 v2: gatão",  [(x,y) for y in range(3) for x in range(3)], [
+            (20, 20, 0, 0, "catQuad3", 0, [(-15,-12),(15,-12),(-14,16),(14,16)], list(range(9))),
+        ]),
+        ("3×3 v3: 2L + 1", [(x,y) for y in range(3) for x in range(3)], [
+            (10, 20, 0, 0, "catL", 0, [], [0,3,6,7]),
+            (30, 20, 0, math.pi, "catL", 2, [], [1,2,5,8]),
+            (20, 20, 0.2, 0, "cat1", 5, [(-4,-4),(3,-4),(-4,3),(3,3)], [4]),
+        ]),
+        ("3×3 v4: família",[(x,y) for y in range(3) for x in range(3)], [
+            (10, 10, 0, 0, "catQuad2", 4, [(-11,-8),(11,-8),(-10,12),(10,12)], [0,1,3,4]),
+            (40, 20, 0, 0, "cat3", 2, [], [2,5,8]),
+            (10, 40, 0, math.pi/2, "cat2", 5, [], [6,7]),
         ]),
     ]
 
     cols = 4
     rows = math.ceil(len(specs) / cols)
-    cw, ch = 156, 130
+    cw, ch = 156, 134
     scale = 2
     sheet_img = Image.new("RGBA", (cols * cw * scale, 52 + rows * ch * scale), hex_to_rgba("#fff6e8"))
     d = ImageDraw.Draw(sheet_img)
     try:
         font = ImageFont.truetype("arialbd.ttf", 14)
-        title_font = ImageFont.truetype("arialbd.ttf", 20)
+        title_font = ImageFont.truetype("arialbd.ttf", 19)
     except OSError:
         font = ImageFont.load_default()
         title_font = font
 
-    d.text((20, 14), "CatBoard — Catálogo Diorama Isométrico (PixelArtSkill turn=-45°, squash=0.75)", fill=OUTLINE_RGBA, font=title_font)
+    d.text((20, 14), "CatBoard — Catálogo Diorama (cores distintas em compostos + 4 variações do 3×3)", fill=OUTLINE_RGBA, font=title_font)
 
     for idx, (label, cells, actors) in enumerate(specs):
         col = idx % cols
@@ -548,36 +680,36 @@ def render_catalog(models: Dict[str, List[List[List[int]]]]) -> None:
         cd = ImageDraw.Draw(card)
         cd.rounded_rectangle([3, 3, cw - 4, ch - 4], radius=10, fill=hex_to_rgba("#e8bf88"), outline=OUTLINE_RGBA, width=1)
 
-        # Center cells in card
         avg_gx = sum(gx for gx, _ in cells) / len(cells)
         avg_gy = sum(gy for _, gy in cells) / len(cells)
         ccx, ccy = cw / 2, ch / 2 + 12
 
-        for gx, gy in cells:
-            draw_iso_pad(cd, gx - avg_gx, gy - avg_gy, ccx, ccy, "#fdf1dc", "#b8763a")
+        cell_breed = {}
+        for a in actors:
+            for ci in a[7]:
+                cell_breed[ci] = a[5]
+        for ci, (gx, gy) in enumerate(cells):
+            bidx = cell_breed.get(ci, 0)
+            _, pad_fill, pad_border = BREED_PALS[bidx]
+            draw_iso_pad(cd, gx - avg_gx, gy - avg_gy, ccx, ccy, pad_fill, pad_border)
 
         stack = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
-        # Sort actors back-to-front by screen depth
         actor_order = []
         for a in actors:
             ax = a[0] - avg_gx * TILE
             ay = a[1] - avg_gy * TILE
             _, _, dep = project(ax, ay, 0, ccx, ccy)
-            actor_order.append((dep, a))
+            actor_order.append((dep + a[2] * 0.6, a))
         actor_order.sort(key=lambda t: t[0])
 
         for _, a in actor_order:
             ax = a[0] - avg_gx * TILE
             ay = a[1] - avg_gy * TILE
-            lz = a[2]
-            ang = a[3]
-            mkey = a[4]
-            alt = a[5]
-            paws = a[6]
-            hat = a[7] if len(a) > 7 else None
-            paw_z = a[8] if len(a) > 8 else 0.0
-            sh = alt_sheets[mkey] if (alt and mkey in alt_sheets) else sheets[mkey]
-            draw_paws_for(stack, paws, ax, ay, lz + paw_z, ang, ccx, ccy)
+            lz, ang, mkey, bidx, paws = a[2], a[3], a[4], a[5], a[6]
+            hat = a[8] if len(a) > 8 else None
+            paw_z = a[9] if len(a) > 9 else 0.0
+            sh = get_s(mkey, bidx)
+            draw_paws_for(stack, paws, ax, ay, lz + paw_z, ang, bidx, ccx, ccy)
             draw_stack(stack, sh, ax, ay, lz, ang, ccx, ccy, scale=1.0)
             if hat:
                 draw_stack(stack, hat_sheets[hat], ax, ay + 4.5, lz + 13.5, ang, ccx, ccy, scale=1.0)
@@ -592,6 +724,10 @@ def render_catalog(models: Dict[str, List[List[List[int]]]]) -> None:
     out_path = ARTIFACT_DIR / "diorama_cats_catalog.png"
     sheet_img.save(out_path)
     print(f"Saved {out_path} ({sheet_img.width}x{sheet_img.height})")
+
+    bw_path = ARTIFACT_DIR / "diorama_cats_catalog_bw.png"
+    to_rec709_grayscale(sheet_img).save(bw_path)
+    print(f"Saved {bw_path} ({sheet_img.width}x{sheet_img.height})")
 
 
 def main() -> None:
@@ -610,6 +746,7 @@ def main() -> None:
         "catCorner": build_corner_cat(body),
         "catL": build_l_cat(body),
         "catQuad2": build_quad2_cat(body),
+        "catQuad3": build_quad3_giant(body),
         "headPeek": crop_submodel(body, 8, 25, 17, 26, 2, 16),
         "tailPeek": crop_submodel(body, 13, 19, 3, 9, 4, 10),
     }

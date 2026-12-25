@@ -40,7 +40,9 @@
   }
   .menu-btn span { display: block; width: 20px; height: 3px; border-radius: 2px; background: var(--ink); }
   .menu-panel {
-    position: absolute; top: 50px; right: 0; z-index: 20; width: min(260px, 100%);
+    position: absolute; top: 50px; right: 0; z-index: 20; width: min(344px, 100%);
+    max-height: min(620px, calc(100dvh - 92px)); overflow-y: auto; overscroll-behavior: contain;
+    touch-action: pan-y; scrollbar-gutter: stable;
     background: var(--paper); border: 2px solid var(--ink); border-radius: 16px;
     box-shadow: 0 12px 32px rgba(59,34,25,.28); padding: 14px;
     display: flex; flex-direction: column; gap: 12px;
@@ -52,6 +54,27 @@
   .toggle { min-height: 44px; min-width: 96px; padding: 6px 14px; background: #d8c7ae; color: var(--ink); }
   .toggle[aria-pressed="true"] { background: var(--accent); color: var(--paper); }
   .menu-panel .reiniciar { width: 100%; padding: 8px 12px; background: var(--paper); color: var(--ink); }
+  .menu-section { border-top: 1px solid rgba(59,34,25,.18); padding-top: 12px; }
+  .menu-section h3 { margin: 0 0 8px; font-size: 14px; }
+  .metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .metric {
+    min-height: 52px; padding: 7px 9px; border: 1px solid rgba(59,34,25,.18);
+    border-radius: 11px; background: rgba(222,134,74,.10);
+  }
+  .metric span { display: block; font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; opacity: .62; }
+  .metric strong { display: block; margin-top: 2px; font-size: 17px; line-height: 1.15; overflow-wrap: anywhere; }
+  .metric small { display: block; margin-top: 1px; font-size: 11px; font-weight: 650; opacity: .68; }
+  .history-empty { margin: 0; font-size: 13px; line-height: 1.4; opacity: .72; }
+  .history-list { display: flex; flex-direction: column; gap: 7px; margin: 0; padding: 0; list-style: none; }
+  .history-item {
+    padding: 8px 9px; border: 1px solid rgba(59,34,25,.16); border-radius: 11px;
+    background: rgba(255,255,255,.34); font-size: 12px; line-height: 1.45;
+  }
+  .history-item strong { font-size: 14px; }
+  .history-item time { float: right; margin-left: 8px; font-weight: 700; opacity: .62; }
+  .history-item .detail { display: block; opacity: .78; }
+  .clear-history { width: 100%; margin-top: 9px; padding: 7px 12px; background: transparent; color: var(--ink); }
+  .clear-history:disabled { opacity: .42; cursor: default; }
   .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .stat {
     height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -102,6 +125,15 @@
       <button id="som" class="toggle" type="button" aria-pressed="true">Ligado</button>
     </div>
     <button id="reiniciar" class="reiniciar" type="button">Reiniciar partida</button>
+    <section class="menu-section" aria-labelledby="metricasTitulo">
+      <h3 id="metricasTitulo">Métricas</h3>
+      <div id="metricas" class="metric-grid"></div>
+    </section>
+    <section class="menu-section" aria-labelledby="historicoTitulo">
+      <h3 id="historicoTitulo">Histórico de partidas</h3>
+      <div id="historico"></div>
+      <button id="limparHistorico" class="clear-history" type="button">Apagar histórico</button>
+    </section>
   </div>
   <div class="stats" aria-label="Placar">
     <div class="stat"><span>Pontos</span><strong><span id="pontos">0</span><small>recorde <span id="recorde">0</span></small></strong></div>
@@ -320,10 +352,114 @@ const low = document.createElement('canvas'); low.width = LOW_W; low.height = LO
 const lctx = low.getContext('2d'); lctx.imageSmoothingEnabled = false;
 
 let grid, placed, hand, score, record, turns, turnRecord, drag, selected, over, combo;
+let partida, partidaSalva = true;
+const demoMode = new URLSearchParams(location.search).has('demo');
 let somLigado = localStorage.getItem('gatinhos-som') !== 'nao';
 let audioCtx = null, statusTimer = null;
 record = +(localStorage.getItem('gatinhos-recorde') || 0);
 turnRecord = +(localStorage.getItem('gatinhos-recorde-turnos') || 0);
+
+/* Histórico e métricas ficam só neste aparelho/navegador. Guardamos as
+   últimas 200 partidas encerradas ou reiniciadas no meio; o modo demo de
+   print nunca entra no histórico. */
+const HISTORICO_KEY = 'catboard-historico-v1', HISTORICO_MAX = 200;
+function carregarHistorico() {
+  try {
+    const dados = JSON.parse(localStorage.getItem(HISTORICO_KEY) || '[]');
+    return Array.isArray(dados) ? dados.filter(p => p && Number.isFinite(p.pontos)) : [];
+  } catch (e) { return []; }
+}
+let historico = carregarHistorico();
+function novaPartidaStats() {
+  return {
+    inicio: null, gatos: 0, celulas: 0, linhas: 0, fechamentos: 0,
+    maiorFechamento: 0, comboMaximo: 0, douradas: 0,
+    pontosColocacao: 0, pontosLinhas: 0, bonusCombo: 0,
+    racas: Array(BREEDS.length).fill(0)
+  };
+}
+function duracaoPartida(agora = Date.now()) {
+  return partida && partida.inicio ? Math.max(0, Math.round((agora - partida.inicio) / 1000)) : 0;
+}
+function salvarPartida(resultado) {
+  if (demoMode || partidaSalva || !partida || turns === 0) return;
+  const fim = Date.now();
+  historico.unshift({
+    data: new Date(fim).toISOString(), resultado,
+    pontos: score, turnos: turns, linhas: partida.linhas,
+    fechamentos: partida.fechamentos, maiorFechamento: partida.maiorFechamento,
+    comboMaximo: partida.comboMaximo, douradas: partida.douradas,
+    gatos: partida.gatos, celulas: partida.celulas,
+    pontosColocacao: partida.pontosColocacao, pontosLinhas: partida.pontosLinhas,
+    bonusCombo: partida.bonusCombo, racas: partida.racas,
+    duracaoSegundos: duracaoPartida(fim)
+  });
+  historico = historico.slice(0, HISTORICO_MAX);
+  partidaSalva = true;
+  try { localStorage.setItem(HISTORICO_KEY, JSON.stringify(historico)); } catch (e) { /* histórico é bônus */ }
+  renderHistorico();
+}
+function formatarDuracao(segundos) {
+  segundos = Math.max(0, Math.round(segundos || 0));
+  const h = Math.floor(segundos / 3600), m = Math.floor((segundos % 3600) / 60), s = segundos % 60;
+  if (h) return h + 'h ' + String(m).padStart(2, '0') + 'min';
+  if (m) return m + 'min ' + String(s).padStart(2, '0') + 's';
+  return s + 's';
+}
+function numero(valor, casas = 0) {
+  return Number(valor || 0).toLocaleString('pt-BR', {
+    minimumFractionDigits: casas, maximumFractionDigits: casas
+  });
+}
+function renderHistorico() {
+  const metricasEl = document.getElementById('metricas');
+  const historicoEl = document.getElementById('historico');
+  const limparEl = document.getElementById('limparHistorico');
+  if (!metricasEl || !historicoEl) return;
+
+  const total = historico.length;
+  const soma = campo => historico.reduce((s, p) => s + (+p[campo] || 0), 0);
+  const media = campo => total ? soma(campo) / total : 0;
+  const melhor = campo => historico.reduce((m, p) => Math.max(m, +p[campo] || 0), 0);
+  const racas = Array(BREEDS.length).fill(0);
+  for (const p of historico) (p.racas || []).forEach((n, i) => { racas[i] += +n || 0; });
+  const racaFavorita = racas.indexOf(Math.max(...racas));
+  const tempoTotal = soma('duracaoSegundos');
+  const metricas = [
+    ['Partidas', numero(total), total ? numero(media('pontos')) + ' pts/partida' : 'nenhuma salva'],
+    ['Tempo jogado', formatarDuracao(tempoTotal), total ? formatarDuracao(media('duracaoSegundos')) + '/partida' : '—'],
+    ['Melhor partida', numero(melhor('pontos')) + ' pts', numero(melhor('turnos')) + ' turnos no máximo'],
+    ['Média de turnos', numero(media('turnos'), 1), numero(soma('turnos')) + ' turnos no total'],
+    ['Gatos colocados', numero(soma('gatos')), numero(soma('celulas')) + ' células ocupadas'],
+    ['Linhas fechadas', numero(soma('linhas')), numero(media('linhas'), 1) + '/partida'],
+    ['Combo máximo', 'x' + numero(melhor('comboMaximo')), numero(soma('bonusCombo')) + ' pts de bônus'],
+    ['Douradas', numero(soma('douradas')), soma('gatos') ? numero(100 * soma('douradas') / soma('gatos'), 1) + '% dos gatos' : '—'],
+    ['Maior fechamento', numero(melhor('maiorFechamento')) + ' linhas', numero(soma('fechamentos')) + ' fechamentos'],
+    ['Raça mais colocada', total && racas[racaFavorita] ? BREEDS[racaFavorita].nome : '—',
+      total && racas[racaFavorita] ? numero(racas[racaFavorita]) + ' gatos' : '—']
+  ];
+  metricasEl.innerHTML = metricas.map(([rotulo, valor, detalhe]) =>
+    '<div class="metric"><span>' + rotulo + '</span><strong>' + valor +
+    '</strong><small>' + detalhe + '</small></div>').join('');
+
+  if (!total) {
+    historicoEl.innerHTML = '<p class="history-empty">Nenhuma partida salva ainda. Termine uma partida ou reinicie no meio para ela entrar aqui.</p>';
+  } else {
+    historicoEl.innerHTML = '<ol class="history-list">' + historico.slice(0, 20).map(p => {
+      const data = new Date(p.data);
+      const quando = Number.isNaN(data.getTime()) ? '' :
+        data.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' +
+        data.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      return '<li class="history-item"><time datetime="' + p.data + '">' + quando + '</time>' +
+        '<strong>' + numero(p.pontos) + ' pts</strong> · ' + numero(p.turnos) + ' turnos' +
+        '<span class="detail">' + numero(p.linhas) + ' linhas · combo x' + numero(p.comboMaximo) +
+        ' · ' + numero(p.douradas) + ' dourada(s) · ' + formatarDuracao(p.duracaoSegundos) +
+        ' · ' + (p.resultado === 'abandonada' ? 'reiniciada no meio' : 'encerrada') + '</span></li>';
+    }).join('') + '</ol>' +
+      (total > 20 ? '<p class="history-empty">Mostrando as 20 mais recentes de ' + numero(total) + '.</p>' : '');
+  }
+  if (limparEl) limparEl.disabled = !total;
+}
 
 function randomPiece() {
   const total = VARIANTS.reduce((s, v) => s + v.w, 0);
@@ -337,9 +473,11 @@ function randomPiece() {
 }
 function newHand() { hand = [randomPiece(), randomPiece(), randomPiece()]; }
 function reset() {
+  salvarPartida('abandonada');       // reiniciar no meio também vira histórico
   grid = Array.from({ length: 64 }, () => null);
   placed = []; score = 0; turns = 0; combo = 0; drag = null; selected = -1; over = false;
-  newHand(); updateHud(); mostrarStatusPadrao();
+  partida = novaPartidaStats(); partidaSalva = false;
+  newHand(); updateHud(); mostrarStatusPadrao(); renderHistorico();
   document.getElementById('fim').classList.remove('aberto');
 }
 function updateHud() {
@@ -456,7 +594,14 @@ function place(piece, ox, oy) {
   for (const c of entry.cells) grid[c.y * 8 + c.x] = entry;
   placed.push(entry);
   turns++;
-  score += entry.cells.length * (piece.golden ? 3 : 1);   // dourada vale o triplo por célula
+  if (!partida.inicio) partida.inicio = Date.now();   // duração conta do primeiro gato
+  partida.gatos++;
+  partida.celulas += entry.cells.length;
+  partida.racas[piece.breed]++;
+  if (piece.golden) partida.douradas++;
+  const pontosColocacao = entry.cells.length * (piece.golden ? 3 : 1);
+  partida.pontosColocacao += pontosColocacao;
+  score += pontosColocacao;   // dourada vale o triplo por célula
   const fullRows = [], fullCols = [];
   for (let y = 0; y < 8; y++) if ([0,1,2,3,4,5,6,7].every(x => grid[y*8+x])) fullRows.push(y);
   for (let x = 0; x < 8; x++) if ([0,1,2,3,4,5,6,7].every(y => grid[y*8+x])) fullCols.push(x);
@@ -464,8 +609,15 @@ function place(piece, ox, oy) {
   let comboBonus = 0;
   if (lines) {
     combo++;                                               // limpou de novo no turno seguinte
+    partida.linhas += lines;
+    partida.fechamentos++;
+    partida.maiorFechamento = Math.max(partida.maiorFechamento, lines);
+    partida.comboMaximo = Math.max(partida.comboMaximo, combo);
     comboBonus = combo >= 2 ? (combo - 1) * 20 : 0;
-    score += (lines * 10 + (lines - 1) * 10) * (piece.golden ? 2 : 1) + comboBonus;
+    const pontosLinhas = (lines * 10 + (lines - 1) * 10) * (piece.golden ? 2 : 1);
+    partida.pontosLinhas += pontosLinhas;
+    partida.bonusCombo += comboBonus;
+    score += pontosLinhas + comboBonus;
     for (const y of fullRows) for (let x = 0; x < 8; x++) clearCell(x, y);
     for (const x of fullCols) for (let y = 0; y < 8; y++) clearCell(x, y);
   } else {
@@ -492,8 +644,11 @@ function afterMove() {
     setTimeout(mostrarStatusPadrao, 1600);   // deixa o combo aparecer antes do aviso
   if (!hand.some(p => p && fitsAnywhere(p.variant))) {
     over = true;
+    salvarPartida('encerrada');
     document.getElementById('fimTexto').textContent =
-      'Você fez ' + score + ' pontos em ' + turns + ' turnos. Recordes: ' +
+      'Você fez ' + score + ' pontos em ' + turns + ' turnos, fechou ' +
+      partida.linhas + ' linha(s), combo máximo x' + partida.comboMaximo +
+      ' em ' + formatarDuracao(duracaoPartida()) + '. Recordes: ' +
       record + ' pontos e ' + turnRecord + ' turnos.';
     document.getElementById('fim').classList.add('aberto');
   }
@@ -731,6 +886,7 @@ function fecharMenu(devolverFoco) {
 }
 menuBtn.addEventListener('click', () => {
   const abrir = menuPanel.hidden;
+  if (abrir) renderHistorico();
   menuPanel.hidden = !abrir;
   menuBtn.setAttribute('aria-expanded', String(abrir));
   if (abrir) document.getElementById('som').focus();
@@ -743,6 +899,11 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') fecharMenu(true);
 });
 document.getElementById('reiniciar').addEventListener('click', () => { fecharMenu(false); reset(); });
+document.getElementById('limparHistorico').addEventListener('click', () => {
+  historico = [];
+  try { localStorage.removeItem(HISTORICO_KEY); } catch (e) { /* sem storage, segue */ }
+  renderHistorico();
+});
 document.getElementById('deNovo').addEventListener('click', reset);
 const botaoSom = document.getElementById('som');
 function pintarBotaoSom() {
@@ -778,6 +939,25 @@ if (new URLSearchParams(location.search).has('demo')) {
   turnRecord = Math.max(turnRec0, turns); localStorage.setItem('gatinhos-recorde-turnos', turnRec0);
   combo = 3; updateHud();                       // demo mostra combo e dourada no print
   mostrarMensagem('Combo x3! +40 de bônus');
+  if (new URLSearchParams(location.search).has('historico')) {
+    // só pra print: dados de exemplo em memória, sem tocar no localStorage
+    const agora = Date.now();
+    historico = [
+      { data: new Date(agora - 36e5).toISOString(), resultado: 'encerrada', pontos: 486, turnos: 42,
+        linhas: 18, fechamentos: 13, maiorFechamento: 3, comboMaximo: 4, douradas: 3, gatos: 42,
+        celulas: 171, pontosColocacao: 198, pontosLinhas: 228, bonusCombo: 60,
+        racas: [15, 6, 4, 5, 4, 5, 3], duracaoSegundos: 754 },
+      { data: new Date(agora - 864e5).toISOString(), resultado: 'encerrada', pontos: 352, turnos: 35,
+        linhas: 12, fechamentos: 10, maiorFechamento: 2, comboMaximo: 3, douradas: 2, gatos: 35,
+        celulas: 139, pontosColocacao: 151, pontosLinhas: 161, bonusCombo: 40,
+        racas: [12, 5, 3, 4, 3, 6, 2], duracaoSegundos: 603 },
+      { data: new Date(agora - 1728e5).toISOString(), resultado: 'abandonada', pontos: 97, turnos: 14,
+        linhas: 3, fechamentos: 3, maiorFechamento: 1, comboMaximo: 1, douradas: 0, gatos: 14,
+        celulas: 52, pontosColocacao: 52, pontosLinhas: 45, bonusCombo: 0,
+        racas: [6, 2, 1, 2, 1, 2, 0], duracaoSegundos: 218 }
+    ];
+    renderHistorico();
+  }
   if (new URLSearchParams(location.search).has('menu')) menuBtn.click();
   if (new URLSearchParams(location.search).has('aviso')) {
     for (let i = 0; i < 64; i++) if (!grid[i]) grid[i] = { cells: [] };  // lota a grade

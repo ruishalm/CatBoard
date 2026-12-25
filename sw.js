@@ -1,6 +1,6 @@
 'use strict';
 /* CatBoard: offline depois da primeira visita servida por http(s). */
-const CACHE = 'catboard-v7';
+const CACHE = 'catboard-v8';
 const ARQUIVOS = ['./', './index.html', './manifest.webmanifest', './firebase-config.js', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

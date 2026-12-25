@@ -11,8 +11,7 @@
         "print-*.png",
         "README.md",
         "AGENTS.md",
-        "firestore.rules",
-        "deploy-automatico-workflow.yml"
+        "firestore.rules"
       ],
       "headers": [
         {
@@ -46,8 +45,7 @@
         "print-*.png",
         "README.md",
         "AGENTS.md",
-        "firestore.rules",
-        "deploy-automatico-workflow.yml"
+        "firestore.rules"
       ],
       "headers": [
         {

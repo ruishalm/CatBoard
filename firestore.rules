@@ -47,7 +47,7 @@ service cloud.firestore {
         && (ultimo == null || ultimo.date() < request.time.date())
         && depois.dailyStreak ==
              ((ultimo != null && ultimo.date() == ontem) ? streakAntes + 1 : 1)
-        && depois.ajudasExtras == extrasAntes + 1;
+        && depois.ajudasExtras == (extrasAntes < 99 ? extrasAntes + 1 : 99);
     }
 
     match /users/{uid} {

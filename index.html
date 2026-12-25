@@ -655,8 +655,51 @@ function storageRemove(key) {
 }
 
 let grid, placed, hand, score, record, turns, turnRecord, drag, boardGrab, selected, over, combo, beatenRecord = false;
-let ajudasRerolar, ajudasApagar, ajudasDesfazer, ajudasRacao, linhasParaRacao, apagarModo;   // ajudas com limite por partida
-const AJUDAS_POR_PARTIDA = 2, DESFAZER_POR_PARTIDA = 1, RACAO_INICIAL = 1, LINHAS_POR_RACAO = 5;
+let ajudasRerolar, ajudasApagar, ajudasDesfazer, ajudasRacao, linhasParaRacao, apagarModo;
+const RACAO_INICIAL = 1, LINHAS_POR_RACAO = 10, WALLET_CAP = 99;
+const WALLET_KEY = 'catboard-wallet-v1';
+const LARGE_SHAPE_IDS = new Set(['quad3', 'linha5', 'ele3', 'te', 'zigue']);
+function clampWallet(n) { return Math.max(0, Math.min(WALLET_CAP, Math.floor(+n || 0))); }
+function carregarCarteira() {
+  try {
+    const raw = JSON.parse(storageGet(WALLET_KEY, 'null'));
+    if (raw && typeof raw === 'object') {
+      return {
+        rerolar: clampWallet(raw.rerolar ?? 1),
+        apagar: clampWallet(raw.apagar ?? 1),
+        desfazer: clampWallet(raw.desfazer ?? 1),
+      };
+    }
+  } catch (e) { /* usa kit inicial */ }
+  return { rerolar: 1, apagar: 1, desfazer: 1 };
+}
+let wallet = carregarCarteira();
+function salvarCarteira() {
+  if (!demoMode) storageSet(WALLET_KEY, JSON.stringify(wallet));
+  ajudasRerolar = wallet.rerolar;
+  ajudasApagar = wallet.apagar;
+  ajudasDesfazer = wallet.desfazer;
+  if (typeof atualizarCarteiraUI === 'function') atualizarCarteiraUI();
+}
+function sincronizarVarsCarteira() {
+  ajudasRerolar = wallet.rerolar;
+  ajudasApagar = wallet.apagar;
+  ajudasDesfazer = wallet.desfazer;
+}
+function gastarDaCarteira(tipo) {
+  if (!(wallet[tipo] > 0)) return false;
+  wallet[tipo] = clampWallet(wallet[tipo] - 1);
+  salvarCarteira();
+  if (typeof window.catboardOnWalletSpend === 'function') window.catboardOnWalletSpend(tipo);
+  return true;
+}
+let escalationStartTurn = null, escalationNoticeShown = false;
+function getDifficultyEscalation() {
+  if (turns < 10) return 0;
+  if (!beatenRecord && turns < 25) return 0;
+  if (escalationStartTurn === null) escalationStartTurn = turns;
+  return Math.max(0, Math.min(1, (turns - escalationStartTurn) / 20));
+}
 let undoSnapshot = null;
 let packAnim = { mode: 'open', t: 0 };
 let lastPlacedBreed = 0, cerimoniaTimer = null, fimStage = 'closed';
@@ -816,9 +859,11 @@ function randomPiece() {
     const hat = HAT_KEYS[Math.floor(Math.random() * HAT_KEYS.length)];
     return { variant, breed, actorBreeds: [breed], q3Style: 0, golden: false, wanderer: true, heavyWanderer: isHeavy, hat };
   }
-  const total = VARIANTS.reduce((s, v) => s + v.w, 0);
+  const esc = getDifficultyEscalation();
+  const effWeight = v => LARGE_SHAPE_IDS.has(v.vars[0].id) ? v.w * (1 + 0.45 * esc) : v.w;
+  const total = VARIANTS.reduce((s, v) => s + effWeight(v), 0);
   let r = Math.random() * total, group = VARIANTS[0];
-  for (const v of VARIANTS) { if ((r -= v.w) <= 0) { group = v; break; } }
+  for (const v of VARIANTS) { if ((r -= effWeight(v)) <= 0) { group = v; break; } }
   const variant = group.vars[Math.floor(Math.random() * group.vars.length)];
   const golden = Math.random() < GOLDEN_CHANCE;
   const breed = golden ? GOLDEN_BREED
@@ -845,6 +890,8 @@ function pickPlayableVariantWeighted() {
 }
 function applyMercyHand(h) {
   if (!grid || h.some(p => p && fitsAnywhere(p.variant))) return h;
+  const esc = getDifficultyEscalation();
+  if (esc > 0 && Math.random() > (1 - 0.55 * esc)) return h;
   const idxList = h.map((p, i) => p ? i : -1).filter(i => i >= 0);
   if (!idxList.length) return h;
   const playableVar = pickPlayableVariantWeighted();
@@ -904,9 +951,10 @@ function reset() {
   placed = []; score = 0; turns = 0; combo = 0; drag = null; boardGrab = null; selected = -1; over = false;
   hearts = []; speechQueue = []; leapers = []; trayDeleteAnim = [null, null, null]; nextEntryId = 1; lastFrameMs = 0;
   boxShakeUntil = 0; boxShakeAmp = 0; beatenRecord = false; wandererNoticeShown = false;
+  escalationStartTurn = null; escalationNoticeShown = false;
   undoSnapshot = null; packAnim = { mode: 'open', t: 0 }; fimStage = 'closed'; lastPlacedBreed = 0;
-  ajudasRerolar = AJUDAS_POR_PARTIDA; ajudasApagar = AJUDAS_POR_PARTIDA;
-  ajudasDesfazer = DESFAZER_POR_PARTIDA; ajudasRacao = RACAO_INICIAL; linhasParaRacao = 0;
+  sincronizarVarsCarteira();
+  ajudasRacao = RACAO_INICIAL; linhasParaRacao = 0;
   apagarModo = false;
   partida = novaPartidaStats(); partidaSalva = false; partidaEncerradaItem = null;
   newHand(); updateHud(); pintarAjudas(); mostrarStatusPadrao(); renderHistorico();
@@ -979,10 +1027,31 @@ function atualizarBotoesModalDecisao() {
 /* Ponte pro módulo do perfil: ajuda extra do login diário entra na
    partida atual como +1 rerolar e +1 apagar (inclusive pra salvar no fim). */
 window.catboardPodeUsarAjudaExtra = () => turns > 0 || !over;
+window.catboardGetWallet = () => ({ ...wallet });
+window.catboardSyncWalletFromCloud = cloudW => {
+  if (!cloudW || typeof cloudW !== 'object') return;
+  wallet = {
+    rerolar: clampWallet(cloudW.rerolar),
+    apagar: clampWallet(cloudW.apagar),
+    desfazer: clampWallet(cloudW.desfazer),
+  };
+  salvarCarteira();
+  pintarAjudas();
+};
+window.catboardAddWalletReward = delta => {
+  if (!delta) return;
+  wallet = {
+    rerolar: clampWallet(wallet.rerolar + (+delta.rerolar || 0)),
+    apagar: clampWallet(wallet.apagar + (+delta.apagar || 0)),
+    desfazer: clampWallet(wallet.desfazer + (+delta.desfazer || 0)),
+  };
+  salvarCarteira();
+  pintarAjudas();
+};
 window.catboardAplicarAjudaExtra = () => {
   if (over || packAnim.mode !== 'open') reabrirCaixa();
-  ajudasRerolar++; ajudasApagar++; pintarAjudas();
-  mostrarMensagem('Ajuda extra usada: +1 rerolar e +1 apagar nesta partida.');
+  window.catboardAddWalletReward({ rerolar: 1, apagar: 1 });
+  mostrarMensagem('Ajuda extra usada: +1 rerolar e +1 apagar na carteira.');
   afterMove();
   return true;
 };
@@ -1000,16 +1069,16 @@ function captureUndoSnapshot() {
     })),
     hand: hand.map(p => p ? { ...p, actorBreeds: p.actorBreeds ? [...p.actorBreeds] : [] } : null),
     score, record, turns, turnRecord, combo, beatenRecord, wandererNoticeShown,
-    lastPlacedBreed, ajudasRerolar, ajudasApagar, ajudasRacao, linhasParaRacao,
+    escalationStartTurn, escalationNoticeShown,
+    lastPlacedBreed, ajudasRacao, linhasParaRacao,
     partida: { ...partida, racas: [...partida.racas] }
   };
 }
 function desfazerUltimaJogada() {
-  if (!undoSnapshot || ajudasDesfazer <= 0) return;
+  if (!undoSnapshot || !gastarDaCarteira('desfazer')) return;
   cancelarFechamentoPendente();
   const s = undoSnapshot;
   undoSnapshot = null;
-  ajudasDesfazer--;
   if (over || packAnim.mode !== 'open') reabrirCaixa();
   grid = Array.from({ length: 64 }, () => null);
   placed = s.placed.map(e => ({
@@ -1027,13 +1096,14 @@ function desfazerUltimaJogada() {
   hand = s.hand.map(p => p ? { ...p, actorBreeds: [...p.actorBreeds] } : null);
   score = s.score; record = s.record; turns = s.turns; turnRecord = s.turnRecord;
   combo = s.combo; beatenRecord = s.beatenRecord; wandererNoticeShown = s.wandererNoticeShown;
+  escalationStartTurn = s.escalationStartTurn ?? null;
+  escalationNoticeShown = !!s.escalationNoticeShown;
   lastPlacedBreed = s.lastPlacedBreed;
-  ajudasRerolar = s.ajudasRerolar; ajudasApagar = s.ajudasApagar;
   ajudasRacao = s.ajudasRacao; linhasParaRacao = s.linhasParaRacao;
   partida = { ...s.partida, racas: [...s.partida.racas], ajudasDesfazer: (s.partida.ajudasDesfazer || 0) + 1 };
   selected = -1; drag = null; boardGrab = null; apagarModo = false;
   updateHud(); pintarAjudas();
-  mostrarMensagem('↶ Última jogada desfeita!');
+  mostrarMensagem('↶ Última jogada desfeita! Restam ' + wallet.desfazer + '.');
   afterMove();
 }
 function usarRacao() {
@@ -1077,28 +1147,28 @@ function usarRacao() {
   afterMove();
 }
 function rerolarPecas() {
-  if (ajudasRerolar <= 0 || !hand.some(p => p)) return;
+  if (!hand.some(p => p) || !gastarDaCarteira('rerolar')) return;
   cancelarFechamentoPendente();
   if (over || packAnim.mode !== 'open') reabrirCaixa();
-  ajudasRerolar--; partida.ajudasRerolar++;
+  partida.ajudasRerolar++;
   hand = stampHandSpawn(applyMercyHand(hand.map(p => p ? randomPiece() : null)));   // só rerola o que ainda está na mão
   selected = -1; drag = null; apagarModo = false;
   pintarAjudas(); mostrarStatusPadrao();
-  mostrarMensagem('Peças reroladas. Restam ' + ajudasRerolar + '.');
+  mostrarMensagem('Peças reroladas. Restam ' + wallet.rerolar + '.');
   afterMove();   // rerolar pode salvar (ou não) uma mão travada
 }
 function apagarPeca(i) {
-  if (ajudasApagar <= 0 || !hand[i]) return;
+  if (!hand[i] || !gastarDaCarteira('apagar')) return;
   cancelarFechamentoPendente();
   if (over || packAnim.mode !== 'open') reabrirCaixa();
   const sx = TRAY_X + i * (SLOT_W + SLOT_GAP) + SLOT_W / 2;
   const sy = TRAY_Y + (SLOT_H - 18) / 2 + 5;
   trayDeleteAnim[i] = { piece: hand[i], startAt: performance.now(), dur: 280 };
   if (!REDUCED) spawnHearts(sx, sy, 3);
-  ajudasApagar--; partida.ajudasApagar++;
+  partida.ajudasApagar++;
   hand[i] = null; selected = -1; drag = null; apagarModo = false;
   pintarAjudas();
-  mostrarMensagem('Peça apagada. Restam ' + ajudasApagar + '.');
+  mostrarMensagem('Peça apagada. Restam ' + wallet.apagar + '.');
   afterMove();
 }
 function mostrarMensagem(txt) {
@@ -1496,6 +1566,10 @@ function place(piece, ox, oy) {
   else if (lines) mostrarMensagem(lines > 1 ? lines + ' fileiras de uma vez!' : 'Fileira fechada!');
   if (score > record) { record = score; beatenRecord = true; if (!demoMode) storageSet('gatinhos-recorde', record); }
   if (turns > turnRecord) { turnRecord = turns; if (!demoMode) storageSet('gatinhos-recorde-turnos', turnRecord); }
+  if (!escalationNoticeShown && getDifficultyEscalation() > 0) {
+    escalationNoticeShown = true;
+    mostrarMensagem('🔥 Caixona agitada! Gatos maiores estão chegando.');
+  }
   updateHud();
   return entry;
 }
@@ -2594,7 +2668,7 @@ function draw(now) {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText('CatBoard · ↑↑ frágil', tela.width * 0.34, (BOARD_CY + 96) * scY);
 
-  // pílula clicável da tigelinha de ração (Pspsps!)
+  // pílula clicável da tigelinha de ração (Pspsps!) + barra de progresso X/10
   const bowlUrgent = !over && ajudasRacao > 0 && hand.some(p => p && !fitsAnywhere(p.variant));
   const bowlPulse = (!REDUCED && bowlUrgent) ? (1 + Math.sin(now / 180) * 0.07) : 1;
   const bbx = bowlP.x * scX;
@@ -2604,7 +2678,7 @@ function draw(now) {
   ctx.scale(bowlPulse, bowlPulse);
   const bLabel = '🥣 ' + ajudasRacao;
   ctx.font = 'bold 14px system-ui, sans-serif';
-  const bw = Math.max(54, ctx.measureText(bLabel).width + 18), bh = 25;
+  const bw = Math.max(60, ctx.measureText(bLabel).width + 18), bh = 25;
   ctx.fillStyle = ajudasRacao > 0 ? '#fff3c4' : '#e8dfd0';
   ctx.strokeStyle = ajudasRacao > 0 ? OUTLINE : 'rgba(59,34,25,.42)';
   ctx.lineWidth = ajudasRacao > 0 ? 2.2 : 1.5;
@@ -2612,6 +2686,20 @@ function draw(now) {
   ctx.fillStyle = ajudasRacao > 0 ? OUTLINE : 'rgba(59,34,25,.55)';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(bLabel, 0, 1);
+  // mini progresso das 10 linhas pra recarregar ração
+  const progTxt = linhasParaRacao + '/' + LINHAS_POR_RACAO;
+  const barW = 54, barH = 6, barY = bh / 2 + 5;
+  ctx.fillStyle = 'rgba(255,248,236,.92)';
+  ctx.strokeStyle = OUTLINE; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.roundRect(-barW / 2, barY, barW, barH, 999); ctx.fill(); ctx.stroke();
+  const fillW = Math.max(0, Math.min(1, linhasParaRacao / LINHAS_POR_RACAO)) * (barW - 2);
+  if (fillW > 0) {
+    ctx.fillStyle = '#a94d18';
+    ctx.beginPath(); ctx.roundRect(-barW / 2 + 1, barY + 1, fillW, barH - 2, 999); ctx.fill();
+  }
+  ctx.font = 'bold 10px system-ui, sans-serif';
+  ctx.fillStyle = OUTLINE;
+  ctx.fillText(progTxt, 0, barY + barH + 7);
   ctx.restore();
 
   // rótulos nítidos da bandeja (sem pixelizar)
@@ -2705,7 +2793,7 @@ tela.addEventListener('pointerdown', e => {
   if (Math.hypot(p.x - bowlScreen.x, p.y - bowlScreen.y) <= 18
       || (p.x >= bowlScreen.x - 20 && p.x <= bowlScreen.x + 20 && p.y >= bowlScreen.y + 4 && p.y <= bowlScreen.y + 26)) {
     if (ajudasRacao > 0) usarRacao();
-    else mostrarMensagem('Sem ração agora. Feche 5 linhas para ganhar +1 🥣!');
+    else mostrarMensagem('Sem ração agora. Feche ' + (LINHAS_POR_RACAO - linhasParaRacao) + ' linha(s) para ganhar +1 🥣!');
     e.preventDefault();
     return;
   }

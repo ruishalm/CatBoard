@@ -122,6 +122,11 @@
   .perfil .perfil-acoes button { flex: 1; padding: 8px 10px; }
   .perfil .sair { background: var(--paper); color: var(--ink); }
   .perfil-status { margin: 0; font-size: 12px; line-height: 1.4; opacity: .75; }
+  .perfil-diario { display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    background: var(--panel); border: 2px solid rgba(59,34,25,.35);
+    border-radius: 12px; padding: 8px 10px; font-size: 13px; font-weight: 750; }
+  .perfil-diario button { margin-left: auto; min-height: 44px; padding: 6px 12px; font-size: 13px; }
+  .perfil-diario button:disabled { opacity: .42; cursor: default; }
   .ajudas { width: var(--w); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .ajudas button {
     min-height: 48px; padding: 6px 8px; font-size: 14px;
@@ -164,6 +169,11 @@
         <button id="perfilEntrar" type="button">Entrar com Google</button>
         <button id="perfilSalvar" type="button" hidden>Salvar nome</button>
         <button id="perfilSair" class="sair" type="button" hidden>Sair</button>
+      </div>
+      <div id="perfilDiario" class="perfil-diario" hidden>
+        <span id="perfilStreak">🔥 1 dia seguido</span>
+        <span id="perfilExtras">ajudas extras: 0</span>
+        <button id="perfilUsarExtra" type="button">Usar ajuda extra</button>
       </div>
       <p id="perfilStatus" class="perfil-status" role="status" aria-live="polite"></p>
     </section>
@@ -556,6 +566,15 @@ function pintarAjudas() {
     ? 'toque numa peça da bandeja'
     : ajudasApagar + ' nesta partida';
 }
+/* Ponte pro módulo do perfil: ajuda extra do login diário entra na
+   partida atual como +1 rerolar e +1 apagar. */
+window.catboardPodeUsarAjudaExtra = () => !over;
+window.catboardAplicarAjudaExtra = () => {
+  if (over) return false;
+  ajudasRerolar++; ajudasApagar++; pintarAjudas();
+  mostrarMensagem('Ajuda extra usada: +1 rerolar e +1 apagar nesta partida.');
+  return true;
+};
 function rerolarPecas() {
   if (over || ajudasRerolar <= 0 || !hand.some(p => p)) return;
   ajudasRerolar--; partida.ajudasRerolar++;
@@ -1072,17 +1091,19 @@ requestAnimationFrame(draw);
 
 <script src="firebase-config.js"></script>
 <script type="module">
-/* Meu perfil: login Google + perfil no Firestore (users/{uid}).
-   Só identidade: nome no jogo e foto. Recorde/stack/entitlement NÃO vão
-   pro cliente gravar — stacks é subcoleção fechada nas regras, pra
-   servidor escrever depois. Sem config (ex.: arquivo local sem
+/* Meu perfil: login Google + perfil no Firestore (users/{uid}) +
+   login diário por data do servidor (streak e banco de ajudas extras,
+   transitions travadas nas rules). Recorde/stack NÃO vão pro cliente
+   gravar — stacks é subcoleção fechada nas regras, pra servidor depois. Sem config (ex.: arquivo local sem
    firebase-config.js preenchido), o jogo segue normal e o perfil avisa. */
 const el = id => document.getElementById(id);
 const ui = {
   avatar: el('perfilAvatar'), avatarVazio: el('perfilAvatarVazio'),
   nome: el('perfilNome'), sub: el('perfilSub'), editar: el('perfilEditar'),
   input: el('perfilNomeInput'), entrar: el('perfilEntrar'),
-  salvar: el('perfilSalvar'), sair: el('perfilSair'), status: el('perfilStatus')
+  salvar: el('perfilSalvar'), sair: el('perfilSair'), status: el('perfilStatus'),
+  diario: el('perfilDiario'), streak: el('perfilStreak'),
+  extras: el('perfilExtras'), usarExtra: el('perfilUsarExtra')
 };
 let auth = null, db = null, usuario = null, perfil = null;
 let fb = null;   // funções do SDK, carregadas sob demanda
@@ -1106,6 +1127,14 @@ function pintarPerfil() {
     : 'Entre com o Google pra salvar seu perfil.';
   if (logado && document.activeElement !== ui.input)
     ui.input.value = (perfil && perfil.displayName) || usuario.displayName || '';
+  const temDiario = logado && perfil && typeof perfil.dailyStreak === 'number';
+  ui.diario.hidden = !temDiario;
+  if (temDiario) {
+    ui.streak.textContent = '🔥 ' + perfil.dailyStreak +
+      (perfil.dailyStreak === 1 ? ' dia seguido' : ' dias seguidos');
+    ui.extras.textContent = 'ajudas extras: ' + (perfil.ajudasExtras || 0);
+    ui.usarExtra.disabled = !(perfil.ajudasExtras > 0);
+  }
 }
 
 async function carregarConfig() {
@@ -1143,27 +1172,56 @@ async function iniciarFirebase() {
   return true;
 }
 
+function diaUTC(data) {
+  return Date.UTC(data.getUTCFullYear(), data.getUTCMonth(), data.getUTCDate());
+}
 async function garantirPerfil(user) {
   try {
     const ref = fb.doc(db, 'users', user.uid);
     const snap = await fb.getDoc(ref);
     const agora = fb.serverTimestamp();
     if (!snap.exists()) {
+      // Primeiro login conta como dia 1 e ganha a primeira ajuda extra.
+      // As rules exigem esses valores exatos com timestamp do servidor.
       perfil = {
         uid: user.uid,
         displayName: (user.displayName || 'Jogador').slice(0, 40),
         photoURL: user.photoURL || null,
-        createdAt: agora, lastLoginAt: agora
+        createdAt: agora, lastLoginAt: agora,
+        dailyStreak: 1, dailyLastAt: agora, ajudasExtras: 1
       };
       await fb.setDoc(ref, perfil);
-      statusPerfil('Perfil criado e salvo.');
+      perfil = { ...perfil, dailyStreak: 1, ajudasExtras: 1 };
+      statusPerfil('Perfil criado. Dia 1 do login diário: +1 ajuda extra no banco.');
     } else {
       perfil = snap.data();
-      await fb.updateDoc(ref, {
-        lastLoginAt: agora,
-        photoURL: user.photoURL || perfil.photoURL || null
-      });
-      statusPerfil('Perfil carregado da nuvem.');
+      const ultimo = perfil.dailyLastAt && perfil.dailyLastAt.toDate
+        ? perfil.dailyLastAt.toDate() : null;
+      const hoje = diaUTC(new Date());
+      const ultimoDia = ultimo ? diaUTC(ultimo) : null;
+      if (ultimoDia === hoje) {
+        await fb.updateDoc(ref, {
+          lastLoginAt: agora,
+          photoURL: user.photoURL || perfil.photoURL || null
+        });
+        statusPerfil('Perfil carregado. Login diário de hoje já resgatado.');
+      } else {
+        // Claim do dia: a data que vale é a do servidor (serverTimestamp
+        // + rules conferindo request.time), não a do aparelho. Streak
+        // sobe se ontem foi o último dia; senão recomeça em 1.
+        const streak = ultimoDia === hoje - 864e5
+          ? (perfil.dailyStreak || 0) + 1 : 1;
+        const extras = (perfil.ajudasExtras || 0) + 1;
+        await fb.updateDoc(ref, {
+          lastLoginAt: agora,
+          photoURL: user.photoURL || perfil.photoURL || null,
+          dailyStreak: streak, dailyLastAt: agora, ajudasExtras: extras
+        });
+        perfil = { ...perfil, dailyStreak: streak, ajudasExtras: extras };
+        statusPerfil('Login diário resgatado: ' + streak +
+          (streak === 1 ? ' dia seguido' : ' dias seguidos') +
+          ', +1 ajuda extra no banco.');
+      }
     }
   } catch (e) {
     statusPerfil('Logado, mas não consegui salvar o perfil: ' + erroAmigavel(e));
@@ -1213,11 +1271,39 @@ ui.salvar.addEventListener('click', async () => {
   finally { ui.salvar.disabled = false; }
 });
 
-pintarPerfil();
-iniciarFirebase().catch(e => {
-  ui.entrar.disabled = true;
-  statusPerfil('Login indisponível agora: ' + erroAmigavel(e));
+ui.usarExtra.addEventListener('click', async () => {
+  if (!usuario || !db || !perfil || !(perfil.ajudasExtras > 0)) return;
+  if (window.catboardPodeUsarAjudaExtra && !window.catboardPodeUsarAjudaExtra()) {
+    statusPerfil('Partida encerrada: guarda a ajuda extra pra próxima.');
+    return;
+  }
+  ui.usarExtra.disabled = true;
+  try {
+    // As rules só deixam decrementar 1 e mais nada: sem farm pelo cliente.
+    await fb.updateDoc(fb.doc(db, 'users', usuario.uid),
+      { ajudasExtras: perfil.ajudasExtras - 1 });
+    perfil.ajudasExtras--;
+    if (window.catboardAplicarAjudaExtra) window.catboardAplicarAjudaExtra();
+    statusPerfil('Ajuda extra usada nesta partida.');
+  } catch (e) {
+    statusPerfil('Não consegui usar a ajuda extra: ' + erroAmigavel(e));
+  }
+  pintarPerfil();
 });
+
+if (new URLSearchParams(location.search).has('diario')) {
+  // só pra print: perfil de exemplo em memória, sem Firebase
+  usuario = { displayName: 'Rui', email: 'perfil de exemplo', photoURL: '' };
+  perfil = { displayName: 'Rui', photoURL: null, dailyStreak: 4, ajudasExtras: 2 };
+  pintarPerfil();
+  statusPerfil('Login diário resgatado: 4 dias seguidos, +1 ajuda extra no banco.');
+} else {
+  pintarPerfil();
+  iniciarFirebase().catch(e => {
+    ui.entrar.disabled = true;
+    statusPerfil('Login indisponível agora: ' + erroAmigavel(e));
+  });
+}
 </script>
 </body>
 </html>

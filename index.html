@@ -1137,7 +1137,8 @@ tela.addEventListener('pointerdown', e => {
       apagarPeca(i);
     } else if (i >= 0 && i < 3 && hand[i]) {
       selected = i;
-      drag = { index: i, piece: hand[i], cx: p.x, cy: p.y - 44, moved: false, startX: p.x, startY: p.y };
+      const lift = e.pointerType === 'touch' ? 24 : 0;
+      drag = { index: i, piece: hand[i], lift, cx: p.x, cy: p.y - lift, moved: false, startX: p.x, startY: p.y };
       const o = dragOrigin(drag.piece, drag.cx, drag.cy);
       drag.ox = o.ox; drag.oy = o.oy; drag.valid = fits(drag.piece.variant, o.ox, o.oy);
       tela.setPointerCapture(e.pointerId);
@@ -1156,7 +1157,7 @@ tela.addEventListener('pointermove', e => {
   if (!drag) return;
   const p = toLow(e);
   if (Math.hypot(p.x - drag.startX, p.y - drag.startY) > 4) drag.moved = true;
-  drag.cx = p.x; drag.cy = p.y - 44;
+  drag.cx = p.x; drag.cy = p.y - drag.lift;
   const o = dragOrigin(drag.piece, drag.cx, drag.cy);
   drag.ox = o.ox; drag.oy = o.oy; drag.valid = fits(drag.piece.variant, o.ox, o.oy);
   e.preventDefault();

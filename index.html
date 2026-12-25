@@ -306,9 +306,9 @@ function catSprite(variant, breedIdx) {
   const pal = BREEDS[breedIdx].pal;
   let bboxScale = 0.92, sliceLift = SPACING;
   if (variant.mode === 'bbox') {
-    if (cols >= 3 || rows >= 3) { bboxScale = 2.15; sliceLift = 1.45; }
-    else if (cols >= 2 || rows >= 2) { bboxScale = 1.55; sliceLift = 1.15; }
-    else { bboxScale = 0.92; sliceLift = 0.85; }
+    if (cols >= 3 || rows >= 3) { bboxScale = 2.65; sliceLift = 1.55; }
+    else if (cols >= 2 || rows >= 2) { bboxScale = 1.85; sliceLift = 1.25; }
+    else { bboxScale = 1.02; sliceLift = 0.90; }
   }
   const padX = 10;
   const padTop = Math.max(20, Math.ceil(BODY.length * sliceLift) + 6);
@@ -1035,13 +1035,13 @@ function draw(now) {
     lctx.restore();
     if (!piece || (drag && drag.index === i)) continue;
     const s = piece.sprite;
-    const scale = Math.min((SLOT_W - 4) / s.w, (SLOT_H - 14) / s.h, 1.0);
+    const scale = Math.min((SLOT_W - 4) / s.w, (SLOT_H - 12) / s.h, 1.05);
     const bob = REDUCED ? 0 : Math.round(Math.sin(now / 600 + i * 2.1) * 1);
     lctx.save();
     lctx.beginPath(); lctx.roundRect(sx + 1, TRAY_Y + 1, SLOT_W - 2, SLOT_H - 2, 6); lctx.clip();
     if (!cabe) lctx.globalAlpha = .4;
     lctx.drawImage(s.canvas, Math.round(sx + (SLOT_W - s.w * scale) / 2),
-                   Math.round(TRAY_Y + (SLOT_H - 14 - s.h * scale) / 2) + bob,
+                   Math.round(TRAY_Y + (SLOT_H - 12 - s.h * scale) / 2) + bob,
                    Math.round(s.w * scale), Math.round(s.h * scale));
     lctx.restore();
     lctx.font = 'bold 8px system-ui, sans-serif';

@@ -15,7 +15,9 @@
         "print-*.png",
         "README.md",
         "AGENTS.md",
-        "firestore.rules"
+        "firestore.rules",
+        "scripts/**",
+        "**/scripts/**"
       ],
       "headers": [
         {
@@ -53,7 +55,9 @@
         "print-*.png",
         "README.md",
         "AGENTS.md",
-        "firestore.rules"
+        "firestore.rules",
+        "scripts/**",
+        "**/scripts/**"
       ],
       "headers": [
         {

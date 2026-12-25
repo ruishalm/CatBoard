@@ -336,14 +336,15 @@ const TILE = VOXELS.tile || 20;
 const BOARD_HALF = TILE * 4;                   // 80u (8x8 vai de -80 a +80)
 const OUTLINE = '#3B2219';
 const SQUASH = 0.75;                           // Fator oficial PixelArtSkill
-let turn = -Math.PI * 0.25;                    // Câmera fixa 3/4 (-45°), pronta pra girar no futuro
+const BASE_TURN = -Math.PI * 0.25;             // Ângulo padrão da caixona (-45°)
+let turn = BASE_TURN;                          // Rotaciona +90° antes de fechar a caixa
 const LOW_W = 272, LOW_H = 384;
 const BOARD_CX = 136, BOARD_CY = 126;
 const WALL_H = 26;
 const TRAY_X = 10, TRAY_Y = 236, SLOT_W = 80, SLOT_H = 136, SLOT_GAP = 6;
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HAT_KEYS = Object.keys(VOXELS.hats);
-const WANDERER_CHANCE = 0.12;
+const WANDERER_CHANCE = 0.16;
 
 /* Paletas: índices 1 corpo, 2 manchas, 3 olhos/nariz, 4 rosa, 5 brilho, 6 mancha escura, 7 sombra. */
 const BREEDS = [
@@ -357,35 +358,36 @@ const BREEDS = [
 ];
 const GOLDEN_BREED = BREEDS.length - 1, GOLDEN_CHANCE = 0.08;
 
-/* Faixas de luminância Rec. 709 para contraste alto em P&B (daltônico-safe):
-   Claras: original(0), frajola(1), siamês(4) (+ dourado(6))
-   Médias: cinza(3), laranja(5)
-   Escura: preto(2) */
+/* Mapa de contraste alto para peças compostas (|ΔL| ≥ 0.30 e SEM original(0)+laranja(5) juntos,
+   pois ambos compartilham o mesmo laranja #DE864A nas costas!). */
+const PAIR_CONTRAST_MAP = {
+  0: [2],
+  1: [2, 5],
+  2: [0, 1, 4],
+  3: [2],
+  4: [2],
+  5: [1, 2],
+  6: [2],
+};
 const BREED_LIGHT = [0, 1, 4], BREED_MID = [3, 5], BREED_DARK = [2];
 function pickFrom(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 function pickCompositeBreeds(primary, count) {
   if (count <= 1) return [primary];
-  const isDark = BREED_DARK.includes(primary);
-  const isMid = BREED_MID.includes(primary);
-  const pool = [primary];
   if (count === 2) {
-    // Alto contraste de luminância garantido entre os 2 gatos
-    const second = isDark ? pickFrom(BREED_LIGHT)
-      : isMid ? pickFrom([0, 1, 2])
-      : pickFrom([2, 2, 5]);
-    pool.push(second);
-    return pool;
+    const allowed = PAIR_CONTRAST_MAP[primary] || [2];
+    return [primary, pickFrom(allowed)];
   }
-  // 3+ gatos: garante 1 Clara + 1 Escura + 1 Média sem repetir raça
-  const needLight = BREED_LIGHT.includes(primary) || primary === GOLDEN_BREED;
-  const needDark = isDark;
-  const needMid = isMid;
-  if (!needDark) pool.push(pickFrom(BREED_DARK));
-  if (!needLight) pool.push(pickFrom(BREED_LIGHT));
-  if (!needMid) pool.push(pickFrom(BREED_MID));
+  // 3+ gatos: garante contraste com preto(2) no meio [clara, 2, média] e sem 0 junto com 5
+  const light = primary === 5 ? pickFrom([1, 4])
+    : (BREED_LIGHT.includes(primary) || primary === GOLDEN_BREED) ? primary
+    : pickFrom([0, 1, 4]);
+  const mid = primary === 5 ? 5
+    : light === 0 ? 3
+    : (BREED_MID.includes(primary) ? primary : pickFrom([3, 5]));
+  const pool = [light, 2, mid];
   while (pool.length < count) {
-    const rest = [0, 1, 2, 3, 4, 5].filter(b => !pool.includes(b));
-    pool.push(pickFrom(rest.length ? rest : [0, 2, 5]));
+    const rest = [0, 1, 2, 3, 4, 5].filter(b => !pool.includes(b) && !(pool[pool.length - 1] === 0 && b === 5) && !(pool[pool.length - 1] === 5 && b === 0));
+    pool.push(pickFrom(rest.length ? rest : [2, 3, 1]));
   }
   return pool.slice(0, count);
 }
@@ -422,16 +424,28 @@ function getQuad3Meta(q3Style = 0) {
 }
 
 /* ---------- projeção global PixelArtSkill ---------- */
-function project(wx, wy, wz = 0, cx = BOARD_CX, cy = BOARD_CY) {
-  const cosA = Math.cos(turn), sinA = Math.sin(turn);
+function projectAtTurn(wx, wy, wz, ang, cx = BOARD_CX, cy = BOARD_CY) {
+  const cosA = Math.cos(ang), sinA = Math.sin(ang);
   const rx = wx * cosA - wy * sinA;
   const ry = wx * sinA + wy * cosA;
   return { x: Math.round(cx + rx), y: Math.round(cy + ry * SQUASH - wz), depth: ry, rx };
+}
+function project(wx, wy, wz = 0, cx = BOARD_CX, cy = BOARD_CY) {
+  return projectAtTurn(wx, wy, wz, turn, cx, cy);
+}
+function projectTable(wx, wy, wz = 0, cx = BOARD_CX, cy = BOARD_CY) {
+  return projectAtTurn(wx, wy, wz, BASE_TURN, cx, cy);
 }
 function unproject(sx, sy, cx = BOARD_CX, cy = BOARD_CY) {
   const rx = sx - cx;
   const ry = (sy - cy) / SQUASH;
   const cosA = Math.cos(turn), sinA = Math.sin(turn);
+  return { x: rx * cosA + ry * sinA, y: -rx * sinA + ry * cosA };
+}
+function unprojectTable(sx, sy, cx = BOARD_CX, cy = BOARD_CY) {
+  const rx = sx - cx;
+  const ry = (sy - cy) / SQUASH;
+  const cosA = Math.cos(BASE_TURN), sinA = Math.sin(BASE_TURN);
   return { x: rx * cosA + ry * sinA, y: -rx * sinA + ry * cosA };
 }
 function cellCenter(gx, gy) {
@@ -620,6 +634,8 @@ const actCtx = actorCanvas.getContext('2d'); actCtx.imageSmoothingEnabled = fals
 let hearts = [], speechQueue = [], leapers = [], nextEntryId = 1, lastFrameMs = 0;
 let boxShakeUntil = 0, boxShakeAmp = 0;
 let wandererNoticeShown = false;
+let pendingCloseTimer = null;
+let trayDeleteAnim = [null, null, null];
 const BOWL_POS = { x: -2, y: 134 };
 const BOWL_SPOTS = [
   { x: -18, y: 134, eatAngle: -Math.PI / 2 },
@@ -792,7 +808,7 @@ function hasActiveWanderer() {
 }
 function randomPiece() {
   if (!hasActiveWanderer() && Math.random() < WANDERER_CHANCE) {
-    const isHeavy = Math.random() < 0.30;
+    const isHeavy = Math.random() < 0.50;
     const grpId = isHeavy ? 'quad2' : 'um';
     const grp = VARIANTS.find(v => v.vars[0].id === grpId);
     const variant = grp.vars[0];
@@ -843,8 +859,15 @@ function applyMercyHand(h) {
   h[slot] = { variant: playableVar, breed, actorBreeds, q3Style, golden, wanderer: false, heavyWanderer: false, hat: null };
   return h;
 }
+function stampHandSpawn(arr, baseNow = performance.now()) {
+  arr.forEach((p, i) => { if (p) p.spawnAt = baseNow + i * 95; });
+  return arr;
+}
 function newHand() {
-  hand = applyMercyHand([randomPiece(), randomPiece(), randomPiece()]);
+  hand = stampHandSpawn(applyMercyHand([randomPiece(), randomPiece(), randomPiece()]));
+}
+function cancelarFechamentoPendente() {
+  if (pendingCloseTimer) { clearTimeout(pendingCloseTimer); pendingCloseTimer = null; }
 }
 function pararCerimoniaTurnos() {
   if (cerimoniaTimer) { clearInterval(cerimoniaTimer); cerimoniaTimer = null; }
@@ -852,6 +875,7 @@ function pararCerimoniaTurnos() {
   if (statTurnos) statTurnos.classList.remove('stat-turns-expand');
 }
 function reabrirCaixa() {
+  cancelarFechamentoPendente();
   pararCerimoniaTurnos();
   over = false; fimStage = 'closed';
   packAnim = { mode: 'open', t: 0 };
@@ -873,10 +897,12 @@ function reabrirCaixa() {
 }
 function reset() {
   salvarPartida('abandonada');       // reiniciar no meio também vira histórico
+  cancelarFechamentoPendente();
   pararCerimoniaTurnos();
+  turn = BASE_TURN;
   grid = Array.from({ length: 64 }, () => null);
   placed = []; score = 0; turns = 0; combo = 0; drag = null; boardGrab = null; selected = -1; over = false;
-  hearts = []; speechQueue = []; leapers = []; nextEntryId = 1; lastFrameMs = 0;
+  hearts = []; speechQueue = []; leapers = []; trayDeleteAnim = [null, null, null]; nextEntryId = 1; lastFrameMs = 0;
   boxShakeUntil = 0; boxShakeAmp = 0; beatenRecord = false; wandererNoticeShown = false;
   undoSnapshot = null; packAnim = { mode: 'open', t: 0 }; fimStage = 'closed'; lastPlacedBreed = 0;
   ajudasRerolar = AJUDAS_POR_PARTIDA; ajudasApagar = AJUDAS_POR_PARTIDA;
@@ -980,6 +1006,7 @@ function captureUndoSnapshot() {
 }
 function desfazerUltimaJogada() {
   if (!undoSnapshot || ajudasDesfazer <= 0) return;
+  cancelarFechamentoPendente();
   const s = undoSnapshot;
   undoSnapshot = null;
   ajudasDesfazer--;
@@ -1011,6 +1038,7 @@ function desfazerUltimaJogada() {
 }
 function usarRacao() {
   if (ajudasRacao <= 0) return;
+  cancelarFechamentoPendente();
   const actorsList = [];
   for (const en of placed) {
     const actors = getPieceActors(en.variant, en.q3Style);
@@ -1050,9 +1078,10 @@ function usarRacao() {
 }
 function rerolarPecas() {
   if (ajudasRerolar <= 0 || !hand.some(p => p)) return;
+  cancelarFechamentoPendente();
   if (over || packAnim.mode !== 'open') reabrirCaixa();
   ajudasRerolar--; partida.ajudasRerolar++;
-  hand = applyMercyHand(hand.map(p => p ? randomPiece() : null));   // só rerola o que ainda está na mão
+  hand = stampHandSpawn(applyMercyHand(hand.map(p => p ? randomPiece() : null)));   // só rerola o que ainda está na mão
   selected = -1; drag = null; apagarModo = false;
   pintarAjudas(); mostrarStatusPadrao();
   mostrarMensagem('Peças reroladas. Restam ' + ajudasRerolar + '.');
@@ -1060,7 +1089,12 @@ function rerolarPecas() {
 }
 function apagarPeca(i) {
   if (ajudasApagar <= 0 || !hand[i]) return;
+  cancelarFechamentoPendente();
   if (over || packAnim.mode !== 'open') reabrirCaixa();
+  const sx = TRAY_X + i * (SLOT_W + SLOT_GAP) + SLOT_W / 2;
+  const sy = TRAY_Y + (SLOT_H - 18) / 2 + 5;
+  trayDeleteAnim[i] = { piece: hand[i], startAt: performance.now(), dur: 280 };
+  if (!REDUCED) spawnHearts(sx, sy, 3);
   ajudasApagar--; partida.ajudasApagar++;
   hand[i] = null; selected = -1; drag = null; apagarModo = false;
   pintarAjudas();
@@ -1289,7 +1323,7 @@ function packCellsIntoIntactEntries(coords, breed, hat = null, wanderer = false)
 }
 function spawnLeapingCat(wx, wy, breed, hat = null) {
   if (REDUCED) {
-    const bp = project(BOWL_POS.x, BOWL_POS.y, 12);
+    const bp = projectTable(BOWL_POS.x, BOWL_POS.y, 12);
     spawnHearts(bp.x, bp.y, 2);
     return;
   }
@@ -1300,16 +1334,19 @@ function spawnLeapingCat(wx, wy, breed, hat = null) {
     if (!usedSpots.has(i)) { spotIdx = i; break; }
   }
   const sp = BOWL_SPOTS[spotIdx];
+  // Converte posição da caixa (que pode estar girada!) pro referencial fixo da mesa
+  const scr = project(wx, wy, 0);
+  const tStart = unprojectTable(scr.x, scr.y);
   leapers.push({
     id: nextEntryId++,
-    startX: wx, startY: wy,
-    x: wx, y: wy, z: 4,
+    startX: tStart.x, startY: tStart.y,
+    x: tStart.x, y: tStart.y, z: 4,
     spotIdx,
     targetX: sp.x, targetY: sp.y, eatAngle: sp.eatAngle,
     breed, hat: hat || null,
     phase: 'jump',
     timer: 0,
-    heading: Math.atan2(-(sp.x - wx), sp.y - wy),
+    heading: Math.atan2(-(sp.x - tStart.x), sp.y - tStart.y),
     walkCycle: 0,
     bubble: null
   });
@@ -1424,6 +1461,7 @@ function checkAndClearLines(goldenFlag = false, silentNoCombo = false) {
   return { lines, comboBonus };
 }
 function place(piece, ox, oy) {
+  cancelarFechamentoPendente();
   if (!demoMode) captureUndoSnapshot();
   const entry = createEntry(piece, ox, oy);
   lastPlacedBreed = piece.breed || 0;
@@ -1438,6 +1476,9 @@ function place(piece, ox, oy) {
   const pontosColocacao = entry.cells.length * (piece.golden ? 3 : 1);
   partida.pontosColocacao += pontosColocacao;
   score += pontosColocacao;
+  if (piece.variant.id === 'quad3') triggerBoxShake(performance.now(), 3.2, 320);
+  else if (piece.variant.id === 'quad2') triggerBoxShake(performance.now(), 2.1, 240);
+  else if (entry.cells.length >= 5) triggerBoxShake(performance.now(), 1.8, 220);
   const { lines, comboBonus } = checkAndClearLines(piece.golden, false);
   ronrono(piece.golden, lines);
   if (combo >= 2) mostrarMensagem('Combo x' + combo + '! +' + comboBonus + ' de bônus' +
@@ -1491,6 +1532,7 @@ function abrirModalDecisao() {
   pintarAjudas();
 }
 function iniciarFechamentoCaixa() {
+  cancelarFechamentoPendente();
   if (over) return;
   over = true;
   drag = null; boardGrab = null; apagarModo = false;
@@ -1498,7 +1540,7 @@ function iniciarFechamentoCaixa() {
     packAnim = { mode: 'sealed', t: 1 };
     abrirModalDecisao();
   } else {
-    packAnim = { mode: 'closing', t: 0 };
+    packAnim = { mode: 'rotating', t: 0, startTurn: turn, endTurn: turn + Math.PI / 2 };
   }
   pintarAjudas();
 }
@@ -1610,6 +1652,7 @@ function aplicarTagDaPartida(novaTag) {
   }
 }
 function afterMove() {
+  cancelarFechamentoPendente();
   if (hand.every(p => !p)) newHand();
   if (!over && hand.some(p => p && !fitsAnywhere(p.variant))) {
     const wBoard = placed.find(e => e.wanderer && e.cells.some(c => c.alive));
@@ -1622,15 +1665,25 @@ function afterMove() {
     }
   }
   pintarAjudas();
-  if (!over && !hand.some(p => p && fitsAnywhere(p.variant))) {
-    iniciarFechamentoCaixa();
+  if (!over && hand.some(Boolean) && !hand.some(p => p && fitsAnywhere(p.variant))) {
+    const delay = REDUCED ? 0 : (leapers.length > 0 ? 1050 : 480);
+    if (delay === 0) {
+      iniciarFechamentoCaixa();
+    } else {
+      pendingCloseTimer = setTimeout(() => {
+        pendingCloseTimer = null;
+        if (!over && hand.some(Boolean) && !hand.some(p => p && fitsAnywhere(p.variant))) {
+          iniciarFechamentoCaixa();
+        }
+      }, delay);
+    }
   }
 }
 
 /* ---------- sprite stacking & contorno único ---------- */
-function drawStackObject(targetCtx, model, wx, wy, liftZ = 0, selfAngle = 0, scale = 1.0, cx = BOARD_CX, cy = BOARD_CY) {
-  const p = project(wx, wy, liftZ, cx, cy);
-  const totalAngle = selfAngle + turn;
+function drawStackObjectAt(targetCtx, model, wx, wy, liftZ = 0, selfAngle = 0, scale = 1.0, ang = turn, cx = BOARD_CX, cy = BOARD_CY) {
+  const p = projectAtTurn(wx, wy, liftZ, ang, cx, cy);
+  const totalAngle = selfAngle + ang;
   const { sheet, count, w, h } = model;
   const originX = w / 2, originY = h / 2;
   for (let z = 0; z < count; z++) {
@@ -1641,6 +1694,12 @@ function drawStackObject(targetCtx, model, wx, wy, liftZ = 0, selfAngle = 0, sca
     targetCtx.drawImage(sheet, z * w, 0, w, h, -originX, -originY, w, h);
     targetCtx.restore();
   }
+}
+function drawStackObject(targetCtx, model, wx, wy, liftZ = 0, selfAngle = 0, scale = 1.0, cx = BOARD_CX, cy = BOARD_CY) {
+  drawStackObjectAt(targetCtx, model, wx, wy, liftZ, selfAngle, scale, turn, cx, cy);
+}
+function drawStackObjectTable(targetCtx, model, wx, wy, liftZ = 0, selfAngle = 0, scale = 1.0) {
+  drawStackObjectAt(targetCtx, model, wx, wy, liftZ, selfAngle, scale, BASE_TURN, BOARD_CX, BOARD_CY);
 }
 function compositeWithSingleOutline(targetCtx, srcCanvas, color = OUTLINE) {
   outCtx.globalCompositeOperation = 'source-over';
@@ -1708,9 +1767,16 @@ function drawBoxBack(hl) {
 
   // chão da caixona (papelão claro e quentinho)
   drawWorldPoly(lctx, [[-H, -H, 0], [H, -H, 0], [H, H, 0], [-H, H, 0]], '#e3b276', 'rgba(110,64,24,.6)');
-  // sombra suave projetada pelas paredes traseiras no chão
-  drawWorldPoly(lctx, [[-H, -H, 0], [H, -H, 0], [H, -H + 14, 0], [-H, -H + 14, 0]], 'rgba(82,42,10,.18)', null);
-  drawWorldPoly(lctx, [[H - 14, -H, 0], [H, -H, 0], [H, H, 0], [H - 14, H, 0]], 'rgba(82,42,10,.12)', null);
+  // sombra suave projetada dinamicamente pelas paredes traseiras (suporta rotação 90°!)
+  for (const w of backWalls) {
+    const nx = w.normal[0], ny = w.normal[1];
+    drawWorldPoly(lctx, [
+      [w.a[0], w.a[1], 0],
+      [w.b[0], w.b[1], 0],
+      [w.b[0] - nx * 13, w.b[1] - ny * 13, 0],
+      [w.a[0] - nx * 13, w.a[1] - ny * 13, 0],
+    ], w.name === 'N' || w.name === 'W' ? 'rgba(82,42,10,.17)' : 'rgba(82,42,10,.12)', null);
+  }
   // vinco central das abas inferiores
   const m1 = project(0, -H, 0), m2 = project(0, H, 0);
   lctx.strokeStyle = 'rgba(140,88,38,.26)';
@@ -1858,9 +1924,47 @@ function triggerBoxShake(now, amp = 2.2, dur = 260) {
   boxShakeAmp = amp;
 }
 function updateLiveBehaviors(dt, now) {
+  // 0. Gatos pulando pra fora da caixa até a tigelinha de ração — NUNCA congelam no over!
+  if (!REDUCED) {
+    for (let i = leapers.length - 1; i >= 0; i--) {
+      const l = leapers[i];
+      l.timer += dt;
+      if (l.phase === 'jump') {
+        const t = Math.min(1, l.timer / 0.65);
+        l.x = l.startX + (l.targetX - l.startX) * t;
+        l.y = l.startY + (l.targetY - l.startY) * t;
+        l.z = 4 * 34 * t * (1 - t);
+        if (t >= 1) {
+          l.phase = 'eat'; l.timer = 0; l.z = 0;
+          l.heading = l.eatAngle;
+          const someoneTalking = leapers.some(o => o !== l && o.bubble && o.bubble.until > now);
+          if (!someoneTalking) {
+            l.bubble = { text: BOWL_PHRASES[Math.floor(Math.random() * BOWL_PHRASES.length)], until: now + 1400 };
+          }
+          const sp = projectTable(l.x, l.y, 16);
+          spawnHearts(sp.x, sp.y, 3);
+        }
+      } else if (l.phase === 'eat') {
+        l.heading = lerpAngle(l.heading, l.eatAngle, Math.min(1, dt * 12));
+        if (l.timer >= 1.65) {
+          l.phase = 'exit'; l.timer = 0;
+          l.startX = l.x; l.startY = l.y;
+          l.targetX = 36; l.targetY = 176;
+        }
+      } else if (l.phase === 'exit') {
+        const t = Math.min(1, l.timer / 0.9);
+        l.x = l.startX + (l.targetX - l.startX) * t;
+        l.y = l.startY + (l.targetY - l.startY) * t;
+        l.z = 0;
+        l.walkCycle += dt * 12;
+        l.heading = lerpAngle(l.heading, Math.atan2(-(l.targetX - l.startX), l.targetY - l.startY), Math.min(1, dt * 10));
+        if (t >= 1) leapers.splice(i, 1);
+      }
+    }
+  }
   if (over || REDUCED) return;
   for (const entry of placed) {
-    // 1. Gatos andarilhos (1x1 ou 2x2 pesado com tremor na caixa!)
+    // 1. Gatos andarilhos (1x1 ou 2x2 pesado: viram pro destino ANTES de andar — sem modo siri!)
     if (entry.wanderer && entry.wander && !(drag && drag.fromBoard === entry)) {
       if (entry.bellyUntil > now) continue;
       const w = entry.wander;
@@ -1875,16 +1979,24 @@ function updateLiveBehaviors(dt, now) {
             const [nx, ny] = free[Math.floor(Math.random() * free.length)];
             w.fromGx = entry.ox; w.fromGy = entry.oy;
             w.toGx = nx; w.toGy = ny;
-            w.prog = 0; w.state = 'walking';
             w.targetHeading = Math.atan2(-(nx - entry.ox), ny - entry.oy);
+            w.startHeading = w.heading;
+            w.prog = 0; w.state = 'turning';
           } else {
             w.timer = heavy ? (2.2 + Math.random() * 1.2) : (1.6 + Math.random() * 1.2);
           }
         }
+      } else if (w.state === 'turning') {
+        w.prog += dt / 0.16;
+        w.heading = lerpAngle(w.startHeading, w.targetHeading, Math.min(1, w.prog));
+        if (w.prog >= 1) {
+          w.heading = w.targetHeading;
+          w.prog = 0; w.state = 'walking';
+        }
       } else if (w.state === 'walking') {
         w.prog += dt / (heavy ? 1.15 : 0.85);
         w.walkCycle += dt * (heavy ? 7.5 : 11);
-        w.heading = lerpAngle(w.heading, w.targetHeading, Math.min(1, dt * (heavy ? 7 : 10)));
+        w.heading = w.targetHeading;
         if (w.prog >= 1) {
           if (entryFitsAt(entry, w.toGx, w.toGy)) {
             moveEntryCells(entry, w.toGx, w.toGy);
@@ -1934,43 +2046,6 @@ function updateLiveBehaviors(dt, now) {
         entry.nextTussleAt = now + 6500 + Math.random() * 4000;
         entry.bubble = { text: 'Zzz... ♪', until: now + 2000, tint: '#FFFDF7' };
       }
-    }
-  }
-
-  // 4. Gatos pulando pra fora da caixa até a tigelinha de ração
-  for (let i = leapers.length - 1; i >= 0; i--) {
-    const l = leapers[i];
-    l.timer += dt;
-    if (l.phase === 'jump') {
-      const t = Math.min(1, l.timer / 0.65);
-      l.x = l.startX + (l.targetX - l.startX) * t;
-      l.y = l.startY + (l.targetY - l.startY) * t;
-      l.z = 4 * 34 * t * (1 - t);
-      if (t >= 1) {
-        l.phase = 'eat'; l.timer = 0; l.z = 0;
-        l.heading = l.eatAngle;
-        const someoneTalking = leapers.some(o => o !== l && o.bubble && o.bubble.until > now);
-        if (!someoneTalking) {
-          l.bubble = { text: BOWL_PHRASES[Math.floor(Math.random() * BOWL_PHRASES.length)], until: now + 1400 };
-        }
-        const sp = project(l.x, l.y, 16);
-        spawnHearts(sp.x, sp.y, 3);
-      }
-    } else if (l.phase === 'eat') {
-      l.heading = lerpAngle(l.heading, l.eatAngle, Math.min(1, dt * 12));
-      if (l.timer >= 1.65) {
-        l.phase = 'exit'; l.timer = 0;
-        l.startX = l.x; l.startY = l.y;
-        l.targetX = 36; l.targetY = 176;
-      }
-    } else if (l.phase === 'exit') {
-      const t = Math.min(1, l.timer / 0.9);
-      l.x = l.startX + (l.targetX - l.startX) * t;
-      l.y = l.startY + (l.targetY - l.startY) * t;
-      l.z = 0;
-      l.walkCycle += dt * 12;
-      l.heading = lerpAngle(l.heading, Math.atan2(-(l.targetX - l.startX), l.targetY - l.startY), Math.min(1, dt * 10));
-      if (t >= 1) leapers.splice(i, 1);
     }
   }
 }
@@ -2044,19 +2119,29 @@ function drawBoxSealedFlaps(t, now) {
   const e = 1 - Math.pow(1 - Math.min(1, t), 3);
   const zEdge = WALL_H;
   const zTip = WALL_H + (1 - e) * 14;
-  // paredes frontais sobem junto com o fechamento pra caixa virar cubo 3D fechado
+  // paredes frontais dinâmicas (suportam qualquer rotação de 90°!)
   const wallNow = Math.round(6 + (WALL_H - 6) * e);
-  drawWorldPoly(lctx, [[-H, H, 0], [H, H, 0], [H, H, wallNow], [-H, H, wallNow]], '#dda968', '#6b3e18', 1);
-  drawWorldPoly(lctx, [[-H, -H, 0], [-H, H, 0], [-H, H, wallNow], [-H, -H, wallNow]], '#d39e5d', '#6b3e18', 1);
+  const frontWalls = BOX_WALLS.map(wallInfo).filter(w => w.isFront).sort((a, b) => a.depth - b.depth);
+  for (const w of frontWalls) {
+    drawWorldPoly(lctx, [
+      [w.a[0], w.a[1], 0],
+      [w.b[0], w.b[1], 0],
+      [w.b[0], w.b[1], wallNow],
+      [w.a[0], w.a[1], wallNow],
+    ], w.fill, '#6b3e18', 1);
+  }
   // 4 abas fechando sobre o topo da caixona até o vinco central
   drawWorldPoly(lctx, [[-H, -H, zEdge], [0, -H, zEdge], [0, -H + H * e, zTip], [-H, -H + H * e, zTip]], '#d9a466', '#6b3e18', 1);
   drawWorldPoly(lctx, [[0, -H, zEdge], [H, -H, zEdge], [H, -H + H * e, zTip], [0, -H + H * e, zTip]], '#cf9757', '#6b3e18', 1);
   drawWorldPoly(lctx, [[-H, H, zEdge], [0, H, zEdge], [0, H - H * e, zTip], [-H, H - H * e, zTip]], '#e3b276', '#6b3e18', 1);
   drawWorldPoly(lctx, [[0, H, zEdge], [H, H, zEdge], [H, H - H * e, zTip], [0, H - H * e, zTip]], '#dda968', '#6b3e18', 1);
   if (t > 0.55) {
-    // fita crepe central selando a caixona (topo + descendo na frente)
+    // fita crepe central selando a caixona (topo + descendo na frente visível)
     drawWorldPoly(lctx, [[-11, -H, WALL_H + 1], [11, -H, WALL_H + 1], [11, H, WALL_H + 1], [-11, H, WALL_H + 1]], 'rgba(248,229,186,.94)', 'rgba(140,88,38,.55)', 1);
-    drawWorldPoly(lctx, [[-11, H, WALL_H - 10], [11, H, WALL_H - 10], [11, H, WALL_H + 1], [-11, H, WALL_H + 1]], 'rgba(248,229,186,.92)', 'rgba(140,88,38,.48)', 1);
+    for (const w of frontWalls) {
+      if (w.name === 'S') drawWorldPoly(lctx, [[-11, H, WALL_H - 10], [11, H, WALL_H - 10], [11, H, WALL_H + 1], [-11, H, WALL_H + 1]], 'rgba(248,229,186,.92)', 'rgba(140,88,38,.48)', 1);
+      if (w.name === 'N') drawWorldPoly(lctx, [[-11, -H, WALL_H - 10], [11, -H, WALL_H - 10], [11, -H, WALL_H + 1], [-11, -H, WALL_H + 1]], 'rgba(248,229,186,.92)', 'rgba(140,88,38,.48)', 1);
+    }
   }
   if (t > 0.75) {
     // patinha teimosa saindo pela fresta e acenando!
@@ -2071,7 +2156,15 @@ function draw(now) {
   const dt = lastFrameMs ? Math.min(0.05, (now - lastFrameMs) / 1000) : 0.016;
   lastFrameMs = now;
   updateLiveBehaviors(dt, now);
-  if (packAnim.mode === 'closing') {
+  if (packAnim.mode === 'rotating') {
+    packAnim.t = Math.min(1, packAnim.t + dt / 0.55);
+    const e = packAnim.t < 0.5 ? 2 * packAnim.t * packAnim.t : 1 - Math.pow(-2 * packAnim.t + 2, 2) / 2;
+    turn = packAnim.startTurn + (packAnim.endTurn - packAnim.startTurn) * e;
+    if (packAnim.t >= 1) {
+      turn = packAnim.endTurn;
+      packAnim = { mode: 'closing', t: 0 };
+    }
+  } else if (packAnim.mode === 'closing') {
     packAnim.t = Math.min(1, packAnim.t + dt / 0.65);
     if (packAnim.t >= 1) {
       packAnim.mode = 'sealed';
@@ -2196,7 +2289,7 @@ function draw(now) {
       const t = w.walkCycle;
       const bodyBob = walking ? Math.abs(Math.sin(t * 2)) * (heavy ? 1.5 : 1.1) : Math.sin(now / (heavy ? 640 : 520)) * 0.35;
       const bodyRoll = walking ? Math.sin(t) * (heavy ? 0.08 : 0.06) : 0;
-      const heading = heavy ? 0 : w.heading;
+      const heading = w.heading;
       renderList.push({
         depth: p.depth, rx: p.rx, id: entry.id,
         draw: () => {
@@ -2212,7 +2305,8 @@ function draw(now) {
             drawStackObject(stackCtx, bodyS, cc.x, cc.y, bodyBob + dropLift + petLift, heading + bodyRoll, 1.0);
             if (entry.hat) {
               const hatS = getSliceSheet(entry.hat, 0, false, true);
-              drawStackObject(stackCtx, hatS, cc.x, cc.y + 13.0, 13.8 + bodyBob + dropLift + petLift, heading + bodyRoll, 1.15);
+              const ca = Math.cos(heading), sa = Math.sin(heading);
+              drawStackObject(stackCtx, hatS, cc.x - 13.0 * sa, cc.y + 13.0 * ca, 13.8 + bodyBob + dropLift + petLift, heading + bodyRoll, 1.15);
             }
           } else {
             const paws = walking ? [
@@ -2273,7 +2367,7 @@ function draw(now) {
   compositeWithSingleOutline(lctx, stackCanvas, OUTLINE);
 
   drawBoxFront();
-  if (packAnim.mode !== 'open') drawBoxSealedFlaps(packAnim.t, now);
+  if (packAnim.mode === 'closing' || packAnim.mode === 'sealed') drawBoxSealedFlaps(packAnim.t, now);
   lctx.restore();
 
   // bandeja (3 slots usando o mesmo drawStackObject + contorno único!)
@@ -2295,15 +2389,53 @@ function draw(now) {
     lctx.stroke();
     lctx.restore();
 
+    const delAnim = trayDeleteAnim[i];
+    if (delAnim) {
+      const elp = now - delAnim.startAt;
+      if (REDUCED || elp >= delAnim.dur) {
+        trayDeleteAnim[i] = null;
+      } else {
+        const dp = delAnim.piece, dv = dp.variant;
+        const dtNorm = Math.max(0, Math.min(1, elp / delAnim.dur));
+        const eShrink = 1 - dtNorm * dtNorm;
+        const baseSpanW = (dv.cols + dv.rows) * TILE * 0.7071 + 14;
+        const baseSpanH = (dv.cols + dv.rows) * TILE * 0.7071 * SQUASH + 24;
+        const dsc = Math.min((SLOT_W - 10) / baseSpanW, (SLOT_H - 28) / baseSpanH, 1.0) * eShrink;
+        const dccx = sx + SLOT_W / 2, dccy = TRAY_Y + (SLOT_H - 18) / 2 + 5;
+        stackCtx.clearRect(0, 0, LOW_W, LOW_H);
+        const da = getPieceActors(dv, dp.q3Style);
+        const db = (dp.actorBreeds && dp.actorBreeds.length === da.length) ? dp.actorBreeds : [dp.breed];
+        for (let ai = 0; ai < da.length; ai++) {
+          const a = da[ai], bIdx = db[ai] !== undefined ? db[ai] : dp.breed;
+          const wx = (a.ax - dv.avgX) * TILE * dsc, wy = (a.ay - dv.avgY) * TILE * dsc;
+          drawStackObjectAt(stackCtx, getSliceSheet(a.model, bIdx, false, false), wx, wy, a.liftZ * dsc, a.angle + dtNorm * 0.35, dsc, BASE_TURN, dccx, dccy);
+        }
+        lctx.save();
+        lctx.globalAlpha = eShrink;
+        compositeWithSingleOutline(lctx, stackCanvas, OUTLINE);
+        lctx.restore();
+      }
+    }
     if (!piece || (drag && drag.index === i)) continue;
     const v = piece.variant;
-    // escala adaptada ao footprint isométrico pra caber folgado no slot
+    // escala adaptada ao footprint isométrico + pulinho parabólico ao entrar na bandeja!
     const spanIsoW = (v.cols + v.rows) * TILE * 0.7071 + 14;
     const spanIsoH = (v.cols + v.rows) * TILE * 0.7071 * SQUASH + 24;
-    const sc = Math.min((SLOT_W - 10) / spanIsoW, (SLOT_H - 28) / spanIsoH, 1.0);
+    let sc = Math.min((SLOT_W - 10) / spanIsoW, (SLOT_H - 28) / spanIsoH, 1.0);
+    let jumpDy = 0;
+    if (!REDUCED && piece.spawnAt) {
+      const spElp = now - piece.spawnAt;
+      if (spElp < 0) { continue; }
+      if (spElp < 380) {
+        const spT = spElp / 380;
+        jumpDy = (1 - spT) * 42 - Math.sin(spT * Math.PI) * 24;
+        const pop = spT < 0.75 ? (0.55 + (spT / 0.75) * 0.53) : (1.08 - ((spT - 0.75) / 0.25) * 0.08);
+        sc *= pop;
+      }
+    }
     const bob = REDUCED ? 0 : Math.sin(now / 620 + i * 2.1) * 1.1;
     const ccx = sx + SLOT_W / 2;
-    const ccy = TRAY_Y + (SLOT_H - 18) / 2 + 5 + bob;
+    const ccy = TRAY_Y + (SLOT_H - 18) / 2 + 5 + bob + jumpDy;
 
     // pads isométricos sob a peça no slot (com a cor de cada gato composto!)
     const pActors = getPieceActors(v, piece.q3Style);
@@ -2396,16 +2528,16 @@ function draw(now) {
     lctx.restore();
   }
 
-  // tigelinha de ração + gatinhos pulando pra fora da caixa pra comer!
-  const bowlP = project(BOWL_POS.x, BOWL_POS.y, 0);
+  // tigelinha de ração + gatinhos pulando (referencial fixo da mesa — não gira com a caixa!)
+  const bowlP = projectTable(BOWL_POS.x, BOWL_POS.y, 0);
   lctx.fillStyle = 'rgba(59,34,25,.18)';
   lctx.beginPath(); lctx.ellipse(bowlP.x, bowlP.y + 1, 8, 5, 0, 0, Math.PI * 2); lctx.fill();
   const bowlItems = [{
     depth: bowlP.depth, id: -1,
-    draw: () => drawStackObject(stackCtx, getSliceSheet('bowl', 0, false, 'prop'), BOWL_POS.x, BOWL_POS.y, 0, 0, 1.0)
+    draw: () => drawStackObjectTable(stackCtx, getSliceSheet('bowl', 0, false, 'prop'), BOWL_POS.x, BOWL_POS.y, 0, 0, 1.0)
   }];
   for (const l of leapers) {
-    const lp = project(l.x, l.y, 0);
+    const lp = projectTable(l.x, l.y, 0);
     // sombra no chão enquanto pula/come/sai
     lctx.fillStyle = l.phase === 'jump' ? 'rgba(59,34,25,.12)' : 'rgba(59,34,25,.18)';
     lctx.beginPath(); lctx.ellipse(lp.x, lp.y + 1, l.phase === 'jump' ? 6 : 9, l.phase === 'jump' ? 4 : 5, 0, 0, Math.PI * 2); lctx.fill();
@@ -2425,16 +2557,19 @@ function draw(now) {
           [-4.2,  3.5 - Math.cos(t) * 2.2,                 Math.max(0, Math.sin(t) * 3.0)],
           [ 3.2,  3.5 - Math.cos(t + Math.PI) * 2.2,       Math.max(0, Math.sin(t + Math.PI) * 3.0)],
         ] : [[-4,-4, l.phase === 'jump' ? -1.5 : 0],[3,-4, l.phase === 'jump' ? -1.5 : 0],[-4,3,0],[3,3,0]];
-        drawPaws(stackCtx, paws, l.x, l.y, l.z + bob, l.heading, l.breed, 0.92);
-        drawStackObject(stackCtx, getSliceSheet('cat1', l.breed, false, false), l.x, l.y, l.z + bob, l.heading + roll, 0.92);
+        const pawS = getSliceSheet('paw', l.breed, false, false);
+        const ca0 = Math.cos(l.heading), sa0 = Math.sin(l.heading);
+        for (const [lx, ly, exZ = 0] of paws) {
+          drawStackObjectTable(stackCtx, pawS, l.x + lx * ca0 - ly * sa0, l.y + lx * sa0 + ly * ca0, l.z + bob + exZ, l.heading, 0.92);
+        }
+        drawStackObjectTable(stackCtx, getSliceSheet('cat1', l.breed, false, false), l.x, l.y, l.z + bob, l.heading + roll, 0.92);
         if (l.hat) {
-          const ca = Math.cos(l.heading), sa = Math.sin(l.heading);
-          drawStackObject(stackCtx, getSliceSheet(l.hat, 0, false, true), l.x - 3.8 * sa, l.y + 3.8 * ca, l.z + bob + 12.6, l.heading + roll, 0.92);
+          drawStackObjectTable(stackCtx, getSliceSheet(l.hat, 0, false, true), l.x - 3.8 * sa0, l.y + 3.8 * ca0, l.z + bob + 12.6, l.heading + roll, 0.92);
         }
       }
     });
     if (l.bubble && l.bubble.until > now) {
-      const bp = project(l.x, l.y, l.z + 20);
+      const bp = projectTable(l.x, l.y, l.z + 20);
       queueSpeech(bp.x, bp.y, l.bubble.text, '#FFFDF7');
     }
   }
@@ -2565,8 +2700,8 @@ tela.addEventListener('pointerdown', e => {
   prepararAudio();
   if (over) return;
   const p = toLow(e);
-  // 0. Clique na tigelinha de ração (Pspsps!)
-  const bowlScreen = project(BOWL_POS.x, BOWL_POS.y, 2);
+  // 0. Clique na tigelinha de ração (Pspsps!) — referencial fixo da mesa
+  const bowlScreen = projectTable(BOWL_POS.x, BOWL_POS.y, 2);
   if (Math.hypot(p.x - bowlScreen.x, p.y - bowlScreen.y) <= 18
       || (p.x >= bowlScreen.x - 20 && p.x <= bowlScreen.x + 20 && p.y >= bowlScreen.y + 4 && p.y <= bowlScreen.y + 26)) {
     if (ajudasRacao > 0) usarRacao();
@@ -2655,6 +2790,7 @@ function endDrag() {
   }
   if (!drag) { boardGrab = null; return; }
   if (drag.fromBoard) {
+    cancelarFechamentoPendente();
     const en = drag.fromBoard;
     if (drag.valid && drag.ox >= 0 && drag.ox < 8 && drag.oy >= 0 && drag.oy < 8) {
       moveEntryCells(en, drag.ox, drag.oy);
@@ -2837,6 +2973,9 @@ if (new URLSearchParams(location.search).has('demo')) {
   if (params.has('aviso')) {
     for (let i = 0; i < 64; i++) if (!grid[i]) grid[i] = { cells: [], breed: 0, golden: false };
     mostrarStatusPadrao();
+  }
+  if (params.has('rot')) {
+    turn = BASE_TURN + Math.PI / 2;
   }
   if (params.has('pack')) {
     undoSnapshot = { placed: [] };

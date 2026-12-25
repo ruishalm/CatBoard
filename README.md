@@ -10,10 +10,10 @@ Abra o `index.html` num navegador, ou sirva a pasta por http(s) pra instalar com
 
 - Arraste a peça da bandeja pra caixona, ou toque pra selecionar e toque na grade.
 - Toque rápido num gatinho dentro da caixa pra fazer carinho (`1×1` vira de barriguinha!).
-- O **andarilho** (`1×1` de chapéu) anda sozinho se houver tile livre — pegue e recoloque ele sem gastar turno!
-- Peça que não cabe fica apagada com aviso.
-- Limpar fileiras em turnos seguidos acumula combo. Peça dourada rara vale mais.
-- Pontos, turnos e recordes ficam salvos no aparelho.
+- Os **andarilhos** (`1×1` e `2×2` pesado que treme a caixa!) andam sozinhos se houver espaço — pegue e recoloque sem gastar turno!
+- Peça que não cabe fica apagada com aviso. Quando nenhuma peça couber, a caixa fecha com a patinha na fresta e oferece ajudas (`Desfazer`, `Pspsps! Ração` clicando na tigelinha, `Rerolar`, `Apagar`) ou empacotar e enviar com etiqueta pro Livrinho local.
+- Limpar fileiras em turnos seguidos acumula combo e recarrega a tigelinha (`+1 🥣` a cada 5 linhas). Peça dourada rara vale mais.
+- Sorteio justo (Mercy Hand garante ao menos 1 peça encaixável se alguma do jogo couber). Pontos, ★ Best Score, turnos, etiquetas e histórico ficam salvos no aparelho.
 
 ## Estrutura
 

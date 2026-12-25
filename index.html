@@ -766,6 +766,7 @@ let wandererNoticeShown = false;
 let pendingCloseTimer = null;
 let trayDeleteAnim = [null, null, null];
 let trayCatnipAnim = [null, null, null];
+let boardTussle = null, nextBoardTussleAt = 0;
 let ajudaModo = null;   // null | 'catnip' | 'laser' | 'churu'
 const CHURU_PHRASES = ['Churu!! ♥', 'Miau! ♪', 'Quero! 🐾', 'Nyaa! ♥'];
 const LASER_PHRASES = ['! 🔴', 'Pega! 🐾', 'Mrrp!'];
@@ -1090,6 +1091,7 @@ function reset() {
   sincronizarVarsCarteira();
   ajudasRacao = RACAO_INICIAL; linhasParaRacao = 0;
   ajudaModo = null;
+  boardTussle = null; nextBoardTussleAt = performance.now() + 5500 + Math.random() * 3000;
   partida = novaPartidaStats(); partidaSalva = false; partidaEncerradaItem = null;
   newHand(); updateHud(); pintarAjudas(); mostrarStatusPadrao(); renderHistorico();
   document.getElementById('fim').classList.remove('aberto');
@@ -2345,7 +2347,28 @@ function updateLiveBehaviors(dt, now) {
       if (t >= 1) churuMarchers.splice(i, 1);
     }
   }
-  if (over || REDUCED) return;
+  if (over || REDUCED) { boardTussle = null; return; }
+  // Brigas emergentes em QUALQUER matriz cheia 3x3 ou 2x2 com 2+ gatos distintos!
+  if (boardTussle && (drag || now >= boardTussle.until || !isBoardTussleStillValid(boardTussle))) {
+    boardTussle = null;
+    nextBoardTussleAt = now + 5800 + Math.random() * 4200;
+  } else if (!boardTussle && !drag && now >= nextBoardTussleAt) {
+    const cands = findBoardTussleCandidates();
+    if (cands.length) {
+      const c3 = cands.filter(c => c.size === 3);
+      const c2 = cands.filter(c => c.size === 2);
+      const pool = (c3.length && (!c2.length || Math.random() < 0.70)) ? c3 : c2;
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      boardTussle = {
+        ...pick,
+        until: now + (pick.size === 3 ? 2500 : 1700),
+        bubble: TUSSLE_PHRASES[Math.floor(Math.random() * TUSSLE_PHRASES.length)],
+        tint: '#fff1d0'
+      };
+    } else {
+      nextBoardTussleAt = now + 2600;
+    }
+  }
   for (const entry of placed) {
     // 1. Gatos andarilhos (1x1 ou 2x2 pesado: viram pro destino ANTES de andar — sem modo siri!)
     if (entry.wanderer && entry.wander && !(drag && drag.fromBoard === entry)) {
@@ -2418,14 +2441,10 @@ function updateLiveBehaviors(dt, now) {
       }
     }
 
-    // 3. 3x3: variações compostas brigam em nuvem de fumaça; gatão enorme tira soneca Zzz!
+    // 3. Gatão 3x3 gigante tira soneca Zzz! (brigas agora são emergentes em qualquer 3x3 / 2x2 cheio!)
     if (entry.variant.id === 'quad3' && entry.cells.every(c => c.alive)) {
       const qm = getQuad3Meta(entry.q3Style);
-      if (qm.tussle && now >= entry.nextTussleAt && now > entry.tussleUntil) {
-        entry.tussleUntil = now + 2400;
-        entry.nextTussleAt = now + 8000 + Math.random() * 4500;
-        entry.bubble = { text: TUSSLE_PHRASES[Math.floor(Math.random() * TUSSLE_PHRASES.length)], until: now + 2200, tint: '#fff1d0' };
-      } else if (qm.giant && now >= entry.nextTussleAt) {
+      if (qm.giant && now >= entry.nextTussleAt) {
         entry.nextTussleAt = now + 6500 + Math.random() * 4000;
         entry.bubble = { text: 'Zzz... ♪', until: now + 2000, tint: '#FFFDF7' };
       }
@@ -2449,7 +2468,49 @@ function drawActorWithClip(targetCtx, entry, actor, actorBreed, wx, wy, liftZ, a
   }
   drawStackObject(targetCtx, sheet, wx, wy, liftZ, angle, scale);
 }
-function drawTussleCloud(targetCtx, wx, wy, now, breeds) {
+function findBoardTussleCandidates() {
+  const out = [];
+  for (const size of [3, 2]) {
+    for (let oy = 0; oy <= 8 - size; oy++) {
+      for (let ox = 0; ox <= 8 - size; ox++) {
+        const actorKeys = new Set();
+        const breedSet = [];
+        const cellKeys = [];
+        let full = true;
+        for (let dy = 0; dy < size && full; dy++) {
+          for (let dx = 0; dx < size && full; dx++) {
+            const gx = ox + dx, gy = oy + dy;
+            const en = grid[gy * 8 + gx];
+            if (!en) { full = false; break; }
+            const { owner } = getEntryActorOwner(en);
+            const ci = en.cells.findIndex(c => c.x === gx && c.y === gy && c.alive);
+            if (ci < 0) { full = false; break; }
+            const ai = owner.has(ci) ? owner.get(ci) : 0;
+            const key = en.id + ':' + ai;
+            if (!actorKeys.has(key)) {
+              actorKeys.add(key);
+              const bIdx = (en.actorBreeds && en.actorBreeds[ai] !== undefined) ? en.actorBreeds[ai] : en.breed;
+              if (!breedSet.includes(bIdx)) breedSet.push(bIdx);
+            }
+            cellKeys.push(gy * 8 + gx);
+          }
+        }
+        if (full && actorKeys.size >= 2) {
+          out.push({ size, ox, oy, cellKeys, breeds: breedSet });
+        }
+      }
+    }
+  }
+  return out;
+}
+function isBoardTussleStillValid(tussle) {
+  if (!tussle) return false;
+  return tussle.cellKeys.every(k => !!grid[k]);
+}
+function clearBoardTussleIfNeeded() {
+  if (boardTussle && !isBoardTussleStillValid(boardTussle)) boardTussle = null;
+}
+function drawTussleCloud(targetCtx, wx, wy, now, breeds, scale = 1.0) {
   const c = project(wx, wy, 10);
   const bList = (breeds && breeds.length) ? breeds : [0, 2, 5];
   const t = now / 95;
@@ -2465,31 +2526,32 @@ function drawTussleCloud(targetCtx, wx, wy, now, breeds) {
   ];
   for (let i = 0; i < puffs.length; i++) {
     const [dx, dy, r, col] = puffs[i];
-    const px = Math.round(c.x + dx + Math.sin(t * 1.7 + i * 2.3) * 2.5);
-    const py = Math.round(c.y + dy + Math.cos(t * 1.9 + i * 1.7) * 2.2);
-    const rr = Math.round(r + Math.sin(t * 2.5 + i) * 1.6);
+    const px = Math.round(c.x + dx * scale + Math.sin(t * 1.7 + i * 2.3) * 2.5 * scale);
+    const py = Math.round(c.y + dy * scale + Math.cos(t * 1.9 + i * 1.7) * 2.2 * scale);
+    const rr = Math.max(4, Math.round((r + Math.sin(t * 2.5 + i) * 1.6) * scale));
     targetCtx.fillStyle = col;
     targetCtx.beginPath(); targetCtx.arc(px, py, rr, 0, Math.PI * 2); targetCtx.fill();
   }
 
   // 2. rabinhos, patinhas e cabecinhas reais (nas CORES REAIS dos gatos brigando!) saindo pra fora
-  for (let i = 0; i < 6; i++) {
+  const peekCount = scale >= 0.9 ? 6 : 4;
+  for (let i = 0; i < peekCount; i++) {
     const bIdx = bList[i % bList.length];
-    const ang = t * (i % 2 === 0 ? 0.55 : -0.45) + i * (Math.PI * 2 / 6);
-    const out = 21 + Math.sin(t * 2.1 + i * 1.9) * 6;
+    const ang = t * (i % 2 === 0 ? 0.55 : -0.45) + i * (Math.PI * 2 / peekCount);
+    const out = (21 + Math.sin(t * 2.1 + i * 1.9) * 6) * scale;
     const ox = wx + Math.cos(ang) * out;
     const oy = wy + Math.sin(ang) * out;
-    const oz = 7 + Math.abs(Math.sin(t * 2.6 + i)) * 7;
+    const oz = (7 + Math.abs(Math.sin(t * 2.6 + i)) * 7) * Math.max(0.75, scale);
     const key = i % 3 === 0 ? 'headPeek' : i % 3 === 1 ? 'tailPeek' : 'paw';
     const item = getSliceSheet(key, bIdx, false, false);
-    drawStackObject(targetCtx, item, ox, oy, oz, ang + Math.PI / 2, 1.0);
+    drawStackObject(targetCtx, item, ox, oy, oz, ang + Math.PI / 2, Math.max(0.78, scale));
   }
 
   // 3. estrelinhas / faíscas cartoon nas bordas
   for (let i = 0; i < 4; i++) {
     const ang = t * 0.9 + i * (Math.PI / 2);
-    const sx = Math.round(c.x + Math.cos(ang) * 26);
-    const sy = Math.round(c.y + Math.sin(ang) * 19);
+    const sx = Math.round(c.x + Math.cos(ang) * 26 * scale);
+    const sy = Math.round(c.y + Math.sin(ang) * 19 * scale);
     targetCtx.fillStyle = i % 2 === 0 ? '#F5C542' : '#EB5E78';
     targetCtx.fillRect(sx - 2, sy, 5, 1);
     targetCtx.fillRect(sx, sy - 2, 1, 5);
@@ -2613,19 +2675,7 @@ function draw(now) {
     const dropLift = (!REDUCED && dropAge < 260) ? Math.abs(Math.sin(dropAge / 260 * Math.PI * 2)) * (1 - dropAge / 260) * 4 : 0;
     const petLift = (!REDUCED && petActive) ? Math.sin((now - entry.petAt) / 60) * 1.4 * (1 - (now - entry.petAt) / 700) : 0;
 
-    // 3x3 em briga cartoon!
-    if (entry.variant.id === 'quad3' && getQuad3Meta(entry.q3Style).tussle && entry.tussleUntil > now && entry.cells.every(c => c.alive)) {
-      const cc = cellCenter(entry.ox + entry.variant.avgX, entry.oy + entry.variant.avgY);
-      const p = project(cc.x, cc.y, 0);
-      renderList.push({
-        depth: p.depth, rx: p.rx, id: entry.id,
-        draw: () => drawTussleCloud(stackCtx, cc.x, cc.y, now, entry.actorBreeds)
-      });
-      if (entry.bubble && entry.bubble.until > now) {
-        queueSpeech(p.x, p.y - 26, entry.bubble.text, entry.bubble.tint || '#FFFDF7');
-      }
-      continue;
-    }
+    // Briga emergente: oculta gatos somente quando estiver dentro da nuvem ativa? (nuvem desenha por cima!)
 
     // 1x1 virando de barriguinha (BELLY_SLICES + 4 patas chutando!)
     if ((entry.variant.id === 'um' || (entry.wanderer && !entry.heavyWanderer)) && entry.bellyUntil > now && entry.cells.some(c => c.alive)) {
@@ -2744,6 +2794,19 @@ function draw(now) {
     }
   }
 
+  // Briga emergente 3x3 / 2x2 desenhada por cima dos gatos daquela matriz
+  if (boardTussle && isBoardTussleStillValid(boardTussle) && !drag) {
+    const tc = cellCenter(boardTussle.ox + (boardTussle.size - 1) / 2, boardTussle.oy + (boardTussle.size - 1) / 2);
+    const tp = project(tc.x, tc.y, 0);
+    const tScale = boardTussle.size === 3 ? 1.0 : 0.68;
+    renderList.push({
+      depth: tp.depth + 26, rx: tp.rx, id: 999999,
+      draw: () => drawTussleCloud(stackCtx, tc.x, tc.y, now, boardTussle.breeds, tScale)
+    });
+    if (boardTussle.bubble) {
+      queueSpeech(tp.x, tp.y - (boardTussle.size === 3 ? 26 : 18), boardTussle.bubble, boardTussle.tint || '#fff1d0');
+    }
+  }
   renderList.sort((a, b) => a.depth - b.depth || a.rx - b.rx || a.id - b.id);
   stackCtx.clearRect(0, 0, LOW_W, LOW_H);
   for (const item of renderList) item.draw();
@@ -3220,20 +3283,24 @@ function dragOrigin(piece, cx, cy) {
     oy: Math.round(w.y / TILE + 3.5 - v.avgY)
   };
 }
-function petEntry(entry, now) {
+function petEntry(entry, now, gx = null, gy = null) {
   if (!entry) return;
+  if (boardTussle && gx !== null && gy !== null && boardTussle.cellKeys.includes(gy * 8 + gx)) {
+    const tc = cellCenter(boardTussle.ox + (boardTussle.size - 1) / 2, boardTussle.oy + (boardTussle.size - 1) / 2);
+    const tp = project(tc.x, tc.y, 16);
+    boardTussle = null;
+    nextBoardTussleAt = now + 9000 + Math.random() * 3500;
+    spawnHearts(tp.x, tp.y, 5);
+    ronrono(false, 0);
+    entry.bubble = { text: 'Purrr... calminhos ♥', until: now + 1800 };
+    mostrarMensagem('Carinho acalmou a briga!');
+    return;
+  }
   entry.petAt = now;
   const cc = cellCenter(entry.ox + entry.variant.avgX, entry.oy + entry.variant.avgY);
   const p = project(cc.x, cc.y, 16);
   spawnHearts(p.x, p.y, 5);
   ronrono(entry.golden, 0);
-  if (entry.variant.id === 'quad3' && entry.tussleUntil > now) {
-    entry.tussleUntil = 0;
-    entry.nextTussleAt = now + 9000 + Math.random() * 4000;
-    entry.bubble = { text: 'Purrr... calminhos ♥', until: now + 1800 };
-    mostrarMensagem('Carinho acalmou a briga do 3×3!');
-    return;
-  }
   if (entry.variant.id === 'um' || (entry.wanderer && !entry.heavyWanderer)) {
     entry.bellyUntil = now + 2200;
     entry.bubble = { text: PET_PHRASES[Math.floor(Math.random() * PET_PHRASES.length)], until: now + 2000 };
@@ -3308,7 +3375,7 @@ tela.addEventListener('pointerdown', e => {
     const entry = grid[gy * 8 + gx];
     if (entry) {
       boardGrab = {
-        entry, prevGx: entry.ox, prevGy: entry.oy,
+        entry, prevGx: entry.ox, prevGy: entry.oy, gx, gy,
         startX: p.x, startY: p.y,
         lift: e.pointerType === 'touch' ? 22 : 0,
         lifted: false
@@ -3351,7 +3418,7 @@ tela.addEventListener('pointermove', e => {
 });
 function endDrag() {
   if (boardGrab && !boardGrab.lifted) {
-    petEntry(boardGrab.entry, performance.now());
+    petEntry(boardGrab.entry, performance.now(), boardGrab.gx, boardGrab.gy);
     boardGrab = null;
     return;
   }
@@ -3686,11 +3753,40 @@ if (new URLSearchParams(location.search).has('demo')) {
   turnRecord = Math.max(turnRec0, turns);
   combo = 3; updateHud();
   mostrarMensagem('Combo x3! +40 de bônus');
+  if (params.has('cathelps')) {
+    trayCatnipAnim[0] = { startAt: performance.now() - 160, dur: 60000, oldPiece: hand[0] };
+    const c2 = findBoardTussleCandidates().filter(c => c.size === 2);
+    if (c2.length) {
+      boardTussle = { ...c2[0], until: performance.now() + 60000, bubble: 'Mrrrow!!', tint: '#fff1d0' };
+      nextBoardTussleAt = performance.now() + 60000;
+    }
+    ajudaModo = 'catnip'; pintarAjudas(); mostrarStatusPadrao();
+  }
+  if (params.has('churu')) {
+    const start0 = cellCenter(4, 1), start1 = cellCenter(4, 3), start2 = cellCenter(1, 5);
+    spawnChuruMarcher(start0.x, start0.y, 2, null, 0);
+    spawnChuruMarcher(start1.x, start1.y, 2, null, 1);
+    spawnChuruMarcher(start2.x, start2.y, 2, null, 2);
+    churuMarchers.forEach((m, idx) => {
+      m.timer = 0.55 + idx * 0.09;
+      m.bubble = { text: CHURU_PHRASES[idx % CHURU_PHRASES.length], until: performance.now() + 60000 };
+    });
+  }
+  if (params.has('laser')) {
+    const st = cellCenter(4, 3);
+    spawnLaserChaser(st.x, st.y, 5, null);
+    const ch = laserChasers[0];
+    ch.timer = 0.35;
+    ch.dotX = st.x + 28; ch.dotY = st.y + 42;
+    ch.x = st.x + 8; ch.y = st.y + 14;
+    ch.heading = Math.atan2(-(ch.dotX - ch.x), ch.dotY - ch.y);
+    ch.bubble = { text: 'Pega! 🐾', until: performance.now() + 60000 };
+  }
   if (params.has('tussle')) {
-    const q3 = placed.find(e => e.variant.id === 'quad3');
-    if (q3 && getQuad3Meta(q3.q3Style).tussle) {
-      q3.tussleUntil = performance.now() + 60000;
-      q3.bubble = { text: 'Mrrrow!!', until: performance.now() + 60000, tint: '#fff1d0' };
+    const c3 = findBoardTussleCandidates().filter(c => c.size === 3);
+    if (c3.length) {
+      boardTussle = { ...c3[0], until: performance.now() + 60000, bubble: 'Mrrrow!!', tint: '#fff1d0' };
+      nextBoardTussleAt = performance.now() + 60000;
     }
   }
   if (params.has('belly')) {

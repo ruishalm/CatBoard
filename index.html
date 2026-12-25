@@ -95,6 +95,9 @@
     text-align: center; padding: 24px; border-radius: 18px;
   }
   #fim.aberto { display: flex; }
+  #fim [hidden] { display: none !important; }
+  #fim button { padding: 8px 18px; }
+  #fim .fim-extra { background: var(--paper); color: var(--ink); }
   #fim h2 { margin: 0; font-size: 26px; line-height: 1.15; }
   #fim p { margin: 0; font-size: 16px; line-height: 1.4; }
   button {
@@ -203,6 +206,7 @@
   <div id="fim" role="dialog" aria-label="Fim de jogo">
     <h2>Nenhum gatinho cabe mais</h2>
     <p id="fimTexto"></p>
+    <button id="fimUsarExtra" class="fim-extra" type="button" hidden>Usar ajuda extra e continuar</button>
     <button id="deNovo" type="button">Jogar de novo</button>
   </div>
 </div>
@@ -463,7 +467,7 @@ const lctx = low.getContext('2d'); lctx.imageSmoothingEnabled = false;
 let grid, placed, hand, score, record, turns, turnRecord, drag, selected, over, combo;
 let ajudasRerolar, ajudasApagar, apagarModo;   // ajudas com limite por partida
 const AJUDAS_POR_PARTIDA = 2;
-let partida, partidaSalva = true;
+let partida, partidaSalva = true, partidaEncerradaItem = null;
 const demoMode = new URLSearchParams(location.search).has('demo');
 let somLigado = localStorage.getItem('gatinhos-som') !== 'nao';
 let audioCtx = null, statusTimer = null;
@@ -495,7 +499,7 @@ function duracaoPartida(agora = Date.now()) {
 function salvarPartida(resultado) {
   if (demoMode || partidaSalva || !partida || turns === 0) return;
   const fim = Date.now();
-  historico.unshift({
+  const item = {
     data: new Date(fim).toISOString(), resultado,
     pontos: score, turnos: turns, linhas: partida.linhas,
     fechamentos: partida.fechamentos, maiorFechamento: partida.maiorFechamento,
@@ -505,7 +509,9 @@ function salvarPartida(resultado) {
     bonusCombo: partida.bonusCombo, racas: partida.racas,
     ajudasRerolar: partida.ajudasRerolar, ajudasApagar: partida.ajudasApagar,
     duracaoSegundos: duracaoPartida(fim)
-  });
+  };
+  historico.unshift(item);
+  partidaEncerradaItem = resultado === 'encerrada' ? item : null;
   historico = historico.slice(0, HISTORICO_MAX);
   partidaSalva = true;
   try { localStorage.setItem(HISTORICO_KEY, JSON.stringify(historico)); } catch (e) { /* histórico é bônus */ }
@@ -589,9 +595,11 @@ function reset() {
   grid = Array.from({ length: 64 }, () => null);
   placed = []; score = 0; turns = 0; combo = 0; drag = null; selected = -1; over = false;
   ajudasRerolar = AJUDAS_POR_PARTIDA; ajudasApagar = AJUDAS_POR_PARTIDA; apagarModo = false;
-  partida = novaPartidaStats(); partidaSalva = false;
+  partida = novaPartidaStats(); partidaSalva = false; partidaEncerradaItem = null;
   newHand(); updateHud(); pintarAjudas(); mostrarStatusPadrao(); renderHistorico();
   document.getElementById('fim').classList.remove('aberto');
+  const fimExtra = document.getElementById('fimUsarExtra');
+  if (fimExtra) fimExtra.hidden = true;
 }
 function updateHud() {
   document.getElementById('pontos').textContent = score;
@@ -614,13 +622,31 @@ function pintarAjudas() {
     : ajudasApagar + ' nesta partida';
 }
 /* Ponte pro módulo do perfil: ajuda extra do login diário entra na
-   partida atual como +1 rerolar e +1 apagar. */
-window.catboardPodeUsarAjudaExtra = () => !over;
+   partida atual como +1 rerolar e +1 apagar (inclusive pra salvar no fim). */
+window.catboardPodeUsarAjudaExtra = () => turns > 0 || !over;
 window.catboardAplicarAjudaExtra = () => {
-  if (over) return false;
+  if (over) {
+    over = false;
+    if (partidaEncerradaItem) {
+      const idx = historico.indexOf(partidaEncerradaItem);
+      if (idx >= 0) historico.splice(idx, 1);
+      partidaEncerradaItem = null;
+      partidaSalva = false;
+      try { localStorage.setItem(HISTORICO_KEY, JSON.stringify(historico)); } catch (e) { /* histórico é bônus */ }
+      renderHistorico();
+    }
+    document.getElementById('fim').classList.remove('aberto');
+    const fimExtra = document.getElementById('fimUsarExtra');
+    if (fimExtra) fimExtra.hidden = true;
+  }
   ajudasRerolar++; ajudasApagar++; pintarAjudas();
   mostrarMensagem('Ajuda extra usada: +1 rerolar e +1 apagar nesta partida.');
   return true;
+};
+window.catboardAtualizarBotaoFimExtra = () => {
+  const fimExtra = document.getElementById('fimUsarExtra');
+  if (!fimExtra) return;
+  fimExtra.hidden = !over || !(window.catboardTemAjudaExtra && window.catboardTemAjudaExtra());
 };
 function rerolarPecas() {
   if (over || ajudasRerolar <= 0 || !hand.some(p => p)) return;
@@ -648,12 +674,14 @@ function mostrarMensagem(txt) {
 function mostrarStatusPadrao() {
   const el = document.getElementById('status');
   if (!el || !hand) return;
+  const restantes = hand.filter(Boolean).length;
   const travada = !over && hand.some(p => p && !fitsAnywhere(p.variant));
+  const podeSalvar = ajudasRerolar > 0 || ajudasApagar >= restantes;
   el.textContent = apagarModo
     ? 'Toque numa peça da bandeja pra apagar.'
     : travada
-      ? (ajudasRerolar > 0
-          ? '⚠ Um gatinho não cabe. Rerolar pode salvar a partida.'
+      ? (podeSalvar
+          ? '⚠ Um gatinho não cabe. Rerolar ou Apagar peça pode salvar a partida.'
           : '⚠ Um gatinho não cabe em lugar nenhum.')
       : 'Arraste um gatinho pra caixona.';
 }
@@ -806,7 +834,8 @@ function afterMove() {
       !document.getElementById('status').textContent.startsWith('⚠'))
     setTimeout(mostrarStatusPadrao, 1600);   // deixa o combo aparecer antes do aviso
   pintarAjudas();
-  if (!hand.some(p => p && fitsAnywhere(p.variant)) && ajudasRerolar <= 0) {
+  const restantes = hand.filter(Boolean).length;
+  if (!hand.some(p => p && fitsAnywhere(p.variant)) && ajudasRerolar <= 0 && ajudasApagar < restantes) {
     over = true;
     salvarPartida('encerrada');
     document.getElementById('fimTexto').textContent =
@@ -815,6 +844,7 @@ function afterMove() {
       ' em ' + formatarDuracao(duracaoPartida()) + '. Recordes: ' +
       record + ' pontos e ' + turnRecord + ' turnos.';
     document.getElementById('fim').classList.add('aberto');
+    if (window.catboardAtualizarBotaoFimExtra) window.catboardAtualizarBotaoFimExtra();
     pintarAjudas();
   }
 }

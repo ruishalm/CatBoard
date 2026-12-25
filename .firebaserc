@@ -1,0 +1,13 @@
+{
+  "projects": {
+    "default": "playcatboard"
+  },
+  "targets": {
+    "playcatboard": {
+      "hosting": {
+        "main": ["playcatboard"],
+        "dev": ["playcatboard-dev"]
+      }
+    }
+  }
+}

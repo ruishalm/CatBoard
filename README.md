@@ -10,10 +10,12 @@ Abra o `index.html` num navegador, ou sirva a pasta por http(s) pra instalar com
 
 - Arraste a peça da bandeja pra caixona, ou toque pra selecionar e toque na grade.
 - Toque rápido num gatinho dentro da caixa pra fazer carinho (`1×1` vira de barriguinha!).
-- Os **andarilhos** (`1×1` e `2×2` pesado que treme a caixa!) andam sozinhos se houver espaço — pegue e recoloque sem gastar turno!
-- Peça que não cabe fica apagada com aviso. Quando nenhuma peça couber, a caixa fecha com a patinha na fresta e oferece ajudas (`Desfazer`, `Pspsps! Ração` clicando na tigelinha, `Rerolar`, `Apagar`) ou empacotar e enviar com etiqueta pro Livrinho local.
-- Limpar fileiras em turnos seguidos acumula combo e recarrega a tigelinha (`+1 🥣` a cada 5 linhas). Peça dourada rara vale mais.
-- Sorteio justo (Mercy Hand garante ao menos 1 peça encaixável se alguma do jogo couber). Pontos, ★ Best Score, turnos, etiquetas e histórico ficam salvos no aparelho.
+- Os **andarilhos** (`1×1` e `2×2` pesado — 50/50!) viram na direção que vão andar e tremem a caixa quando pesados — pegue e recoloque sem gastar turno! Peças grandes (`3×3`, `2×2` e 5+ tiles) também balançam a caixona ao encaixar.
+- **Carteira persistente** (`🌿 Catnip` troca 1 peça na bandeja com nuvenzinha verde, `🔴 Laser` faz 1 gato sair correndo atrás da luzinha vermelha, `🥫 Churu` chama **todos os gatos da mesma cor** caminhando pra baixo da tela!), kit inicial `1/1/1`, recarregável pela **Roleta Diária** (2 Catnip, 2 Laser, 1 Churu, 1 dourada `★ +1 de cada`!) e sincronizada no Firestore quando logado.
+- **Brigas emergentes:** qualquer matriz cheia **`3×3`** ou **`2×2`** com 2+ gatos distintos pode virar nuvem de fumaça cartoon — carinho acalma na hora!
+- **`🥣 Pspsps! Ração`** é a ajuda grátis por partida (`1` inicial + `+1` a cada **10 fileiras** fechadas, com barrinha de progresso).
+- Peça que não cabe fica apagada com aviso. Quando nenhuma peça couber (após checar linhas e gatinhos pulando pra tigelinha!), a caixa gira 90° e fecha com a patinha na fresta.
+- **Menu inicial suave**, **Livrinho** com Gatos da Casa (metas NPC honestas) + suas caixas etiquetadas, e escalada justa de dificuldade pós-Best Score.
 
 ## Estrutura
 

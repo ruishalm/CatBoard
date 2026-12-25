@@ -1,90 +1,297 @@
 rules_version = '2';
 
-// CatBoard — perfil do jogador + login diário.
-// Protótipo de regras: revisar antes de divulgar o jogo amplamente.
-// Desenho: cada jogador só lê/escreve o PRÓPRIO perfil (users/{uid}).
-// Login diário por DATA DO SERVIDOR: dailyLastAt só aceita
-// serverTimestamp() (== request.time), claim no máximo 1x por dia
-// (data UTC do servidor), streak só +1 em dia consecutivo ou volta
-// pra 1, e a recompensa é +1 ajuda extra no banco (ajudasExtras),
-// que o cliente só consegue GASTAR decrementando de 1 em 1.
-// Nada de saldo/stack/recorde livre: stacks segue fechado pro cliente.
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users
+// Document ID: {uid} (must match request.auth.uid)
+// Fields:
+//   - uid: string (required, immutable, == {uid})
+//   - displayName: string (required, 1..40 chars)
+//   - photoURL: string | null (required, null or https:// URL <= 500 chars)
+//   - createdAt: timestamp (required, immutable, == request.time on create)
+//   - lastLoginAt: timestamp (required, == request.time on create/when updated)
+//   - dailyStreak: int (required, 0..36500; 1 on legacy create, 0 on Fase 2 create)
+//   - dailyLastAt: timestamp | null (required; == request.time on legacy create/claims, null on Fase 2 create)
+//   - ajudasExtras: int (optional/legacy, 0..99; 1 on legacy create, absent or 0 on Fase 2 create, 0 after migration)
+//   - walletRerolar: int (optional all-or-none with other wallet*, 0..99; 1 on Fase 2 create)
+//   - walletApagar: int (optional all-or-none with other wallet*, 0..99; 1 on Fase 2 create)
+//   - walletDesfazer: int (optional all-or-none with other wallet*, 0..99; 1 on Fase 2 create)
+//
+// Collection: users/{uid}/boxes
+// Document ID: {boxId}
+// Fields:
+//   - pontos: int (required, 0..1000000)
+//   - turnos: int (required, 1..100000)
+//   - linhas: int (required, 0..100000)
+//   - tag: string (required, 0..24 chars)
+//   - data: string (required, 1..40 chars)
+//
+// Collection: users/{uid}/stacks
+// Document ID: {stackId}
+// Access: closed to clients (reserved for future server-side use).
+//
+// ===============================================================
+
+// CatBoard — perfil do jogador + carteira persistente + roda diária + caixas salvas.
+// Protótipo de regras: revisar e testar antes de divulgar o jogo amplamente.
+// Mantém 100% de retrocompatibilidade com main (playcatboard.web.app)
+// enquanto suporta a Fase 2 (wallet + roda diária + subcoleção boxes).
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
 
     function dono(uid) {
       return request.auth != null && request.auth.uid == uid;
     }
 
-    function perfilValido(uid) {
-      let d = request.resource.data;
-      return d.keys().hasOnly(['uid', 'displayName', 'photoURL', 'createdAt',
-                               'lastLoginAt', 'dailyStreak', 'dailyLastAt',
-                               'ajudasExtras'])
-        && d.uid == uid
-        && d.displayName is string
-        && d.displayName.size() >= 1 && d.displayName.size() <= 40
-        && (d.photoURL == null
-            || (d.photoURL is string && d.photoURL.size() <= 500
-                && d.photoURL.matches('https://.*')))
-        && d.createdAt is timestamp
-        && d.lastLoginAt is timestamp
-        && d.dailyStreak is int && d.dailyStreak >= 1 && d.dailyStreak <= 36500
-        && d.dailyLastAt is timestamp
-        && d.ajudasExtras is int && d.ajudasExtras >= 0 && d.ajudasExtras <= 99;
+    function isValidHttpsUrlOrNull(val) {
+      return val == null
+        || (val is string && val.size() <= 500 && val.matches('^https://.*'));
     }
 
-    // Claim do dia: data anterior (servidor) antes de hoje, streak
-    // coerente com ontem/hoje e recompensa de exatamente +1 ajuda.
-    function claimDiarioValido() {
+    function inteiroFaixa(val, minimo, maximo) {
+      return val is int && val >= minimo && val <= maximo;
+    }
+
+    function temCarteira(d) {
+      return ('walletRerolar' in d)
+        && ('walletApagar' in d)
+        && ('walletDesfazer' in d);
+    }
+
+    function semCarteira(d) {
+      return !('walletRerolar' in d)
+        && !('walletApagar' in d)
+        && !('walletDesfazer' in d);
+    }
+
+    function carteiraValida(d) {
+      return semCarteira(d)
+        || (temCarteira(d)
+            && inteiroFaixa(d.walletRerolar, 0, 99)
+            && inteiroFaixa(d.walletApagar, 0, 99)
+            && inteiroFaixa(d.walletDesfazer, 0, 99));
+    }
+
+    function lastLoginCoerenteSeMudou() {
+      let chaves = request.resource.data.diff(resource.data).affectedKeys();
+      return !('lastLoginAt' in chaves)
+        || request.resource.data.lastLoginAt == request.time;
+    }
+
+    function camposImutaveisIntactos(uid) {
+      return request.resource.data.uid == uid
+        && (!('uid' in resource.data) || request.resource.data.uid == resource.data.uid)
+        && request.resource.data.createdAt == resource.data.createdAt;
+    }
+
+    // ===============================================================
+    // Domain Validators (usados em create E update)
+    // ===============================================================
+
+    function perfilValido(uid) {
+      let d = request.resource.data;
+      return d.keys().hasAll([
+               'uid', 'displayName', 'photoURL', 'createdAt',
+               'lastLoginAt', 'dailyStreak', 'dailyLastAt'
+             ])
+        && d.keys().hasOnly([
+             'uid', 'displayName', 'photoURL', 'createdAt',
+             'lastLoginAt', 'dailyStreak', 'dailyLastAt',
+             'ajudasExtras',
+             'walletRerolar', 'walletApagar', 'walletDesfazer'
+           ])
+        && d.uid is string && d.uid == uid
+        && d.displayName is string
+        && d.displayName.size() >= 1 && d.displayName.size() <= 40
+        && isValidHttpsUrlOrNull(d.photoURL)
+        && d.createdAt is timestamp
+        && d.lastLoginAt is timestamp
+        && inteiroFaixa(d.dailyStreak, 0, 36500)
+        && (d.dailyLastAt == null || d.dailyLastAt is timestamp)
+        && (!('ajudasExtras' in d) || inteiroFaixa(d.ajudasExtras, 0, 99))
+        && carteiraValida(d);
+    }
+
+    function caixaValida() {
+      let d = request.resource.data;
+      return d.keys().hasAll(['pontos', 'turnos', 'linhas', 'tag', 'data'])
+        && d.keys().hasOnly(['pontos', 'turnos', 'linhas', 'tag', 'data'])
+        && inteiroFaixa(d.pontos, 0, 1000000)
+        && inteiroFaixa(d.turnos, 1, 100000)
+        && inteiroFaixa(d.linhas, 0, 100000)
+        && d.tag is string && d.tag.size() >= 0 && d.tag.size() <= 24
+        && d.data is string && d.data.size() >= 1 && d.data.size() <= 40;
+    }
+
+    // ===============================================================
+    // Regras de Criação (legacy main + Fase 2)
+    // ===============================================================
+
+    function criacaoLegadaValida() {
+      let d = request.resource.data;
+      return semCarteira(d)
+        && ('ajudasExtras' in d)
+        && d.createdAt == request.time
+        && d.lastLoginAt == request.time
+        && d.dailyLastAt == request.time
+        && d.dailyStreak == 1
+        && d.ajudasExtras == 1;
+    }
+
+    function criacaoFase2Valida() {
+      let d = request.resource.data;
+      return temCarteira(d)
+        && (!('ajudasExtras' in d) || d.ajudasExtras == 0)
+        && d.createdAt == request.time
+        && d.lastLoginAt == request.time
+        && d.dailyLastAt == null
+        && d.dailyStreak == 0
+        && d.walletRerolar == 1
+        && d.walletApagar == 1
+        && d.walletDesfazer == 1;
+    }
+
+    // ===============================================================
+    // Regras de Atualização (edição, legado, migração, roda, gasto)
+    // ===============================================================
+
+    // Claim diário legado (main): +1 ajuda extra por dia UTC.
+    function claimDiarioLegadoValido() {
       let antes = resource.data;
       let depois = request.resource.data;
       let ultimo = antes.get('dailyLastAt', null);
       let streakAntes = antes.get('dailyStreak', 0);
       let extrasAntes = antes.get('ajudasExtras', 0);
       let ontem = (request.time - duration.value(1, 'd')).date();
-      return depois.dailyLastAt == request.time
+      return ('ajudasExtras' in depois)
+        && extrasAntes is int
+        && streakAntes is int
+        && depois.dailyLastAt == request.time
         && (ultimo == null || ultimo.date() < request.time.date())
         && depois.dailyStreak ==
              ((ultimo != null && ultimo.date() == ontem) ? streakAntes + 1 : 1)
-        && depois.ajudasExtras == (extrasAntes < 99 ? extrasAntes + 1 : 99);
+        && depois.ajudasExtras == (extrasAntes < 99 ? extrasAntes + 1 : 99)
+        && lastLoginCoerenteSeMudou();
+    }
+
+    // Migração única de perfil legado para carteira Fase 2.
+    function migracaoCarteiraValida() {
+      let antes = resource.data;
+      let depois = request.resource.data;
+      let oldExtras = antes.get('ajudasExtras', 0);
+      let esperado = (1 + oldExtras) < 99 ? (1 + oldExtras) : 99;
+      return semCarteira(antes)
+        && temCarteira(depois)
+        && oldExtras is int
+        && ('ajudasExtras' in depois)
+        && depois.ajudasExtras == 0
+        && depois.walletRerolar == esperado
+        && depois.walletApagar == esperado
+        && depois.walletDesfazer == esperado
+        && lastLoginCoerenteSeMudou();
+    }
+
+    // Claim da Roda Diária (Fase 2): +0 ou +1 em cada tipo (máx. 99),
+    // total entre 1 e 3 por dia UTC (ou 0 se algum campo já estiver em 99).
+    function claimRodaDiariaValido() {
+      let antes = resource.data;
+      let depois = request.resource.data;
+      let ultimo = antes.get('dailyLastAt', null);
+      let streakAntes = antes.get('dailyStreak', 0);
+      let ontem = (request.time - duration.value(1, 'd')).date();
+      let beforeR = antes.walletRerolar;
+      let beforeA = antes.walletApagar;
+      let beforeD = antes.walletDesfazer;
+      let dR = depois.walletRerolar - beforeR;
+      let dA = depois.walletApagar - beforeA;
+      let dD = depois.walletDesfazer - beforeD;
+      return temCarteira(antes)
+        && temCarteira(depois)
+        && beforeR is int && beforeA is int && beforeD is int
+        && streakAntes is int
+        && depois.dailyLastAt == request.time
+        && (ultimo == null || ultimo.date() < request.time.date())
+        && depois.dailyStreak ==
+             ((ultimo != null && ultimo.date() == ontem) ? streakAntes + 1 : 1)
+        && (dR == 0 || dR == 1)
+        && (dA == 0 || dA == 1)
+        && (dD == 0 || dD == 1)
+        && (
+          (dR + dA + dD >= 1 && dR + dA + dD <= 3)
+          || (dR + dA + dD == 0 && (beforeR == 99 || beforeA == 99 || beforeD == 99))
+        )
+        && lastLoginCoerenteSeMudou();
+    }
+
+    // Gasto atômico de 1 unidade de ajuda (legado ou carteira).
+    function gastoUnidadeValido(campo) {
+      let chaves = request.resource.data.diff(resource.data).affectedKeys();
+      return chaves.size() == 1
+        && chaves.hasOnly([campo])
+        && (campo in resource.data)
+        && (campo in request.resource.data)
+        && resource.data[campo] is int
+        && resource.data[campo] > 0
+        && request.resource.data[campo] == resource.data[campo] - 1;
     }
 
     match /users/{uid} {
       allow get: if dono(uid);
       allow list: if false;  // ninguém enumera jogadores
-      // Primeiro login já conta como dia 1 e ganha a primeira ajuda.
+
       allow create: if dono(uid) && perfilValido(uid)
-        && request.resource.data.createdAt == request.time
-        && request.resource.data.lastLoginAt == request.time
-        && request.resource.data.dailyLastAt == request.time
-        && request.resource.data.dailyStreak == 1
-        && request.resource.data.ajudasExtras == 1;
+        && (criacaoLegadaValida() || criacaoFase2Valida());
+
       allow update: if dono(uid) && perfilValido(uid)
-        && request.resource.data.createdAt == resource.data.createdAt
+        && camposImutaveisIntactos(uid)
         && (
-          // edição comum: nome/foto/último login, diário intocado
-          request.resource.data.diff(resource.data).affectedKeys()
+          // Edição comum: nome/foto/último login, diário e carteira intocados
+          (request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['displayName', 'photoURL', 'lastLoginAt'])
-          // claim diário (pode vir junto do lastLoginAt/foto)
+            && lastLoginCoerenteSeMudou())
+          // Claim diário legado (main)
           || (request.resource.data.diff(resource.data).affectedKeys()
                 .hasOnly(['dailyStreak', 'dailyLastAt', 'ajudasExtras',
                           'lastLoginAt', 'photoURL'])
-              && claimDiarioValido())
-          // gastar ajuda extra: só decrementa 1, mais nada muda
+              && claimDiarioLegadoValido())
+          // Gasto legado (main): só decrementa ajudasExtras em 1
+          || gastoUnidadeValido('ajudasExtras')
+          // Migração única legado -> carteira Fase 2
           || (request.resource.data.diff(resource.data).affectedKeys()
-                .hasOnly(['ajudasExtras'])
-              && resource.data.ajudasExtras > 0
-              && request.resource.data.ajudasExtras
-                   == resource.data.ajudasExtras - 1)
+                .hasOnly(['walletRerolar', 'walletApagar', 'walletDesfazer',
+                          'ajudasExtras', 'lastLoginAt', 'photoURL'])
+              && migracaoCarteiraValida())
+          // Claim da Roda Diária (Fase 2)
+          || (request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['dailyStreak', 'dailyLastAt', 'lastLoginAt', 'photoURL',
+                          'walletRerolar', 'walletApagar', 'walletDesfazer'])
+              && claimRodaDiariaValido())
+          // Gasto de 1 ajuda da carteira (Fase 2)
+          || gastoUnidadeValido('walletRerolar')
+          || gastoUnidadeValido('walletApagar')
+          || gastoUnidadeValido('walletDesfazer')
         );
-      // Sem delete pelo cliente: apagar e recriar farmaria o diário.
+
+      // Sem delete pelo cliente: apagar e recriar farmaria o diário/carteira.
       allow delete: if false;
+
+      // Subcoleção de caixas favoritadas/marcadas do jogador (Fase 2).
+      match /boxes/{boxId} {
+        allow get, list, delete: if dono(uid);
+        allow create, update: if dono(uid) && caixaValida();
+      }
 
       // Base pra stacks depois: fechado pro cliente de propósito.
       match /stacks/{stackId} {
         allow read, write: if false;
       }
+
       match /{document=**} {
         allow read, write: if false;
       }

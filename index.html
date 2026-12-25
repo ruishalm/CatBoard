@@ -32,6 +32,12 @@
   header, #wrap, footer { width: var(--w); }
   header { position: relative; z-index: 25; display: flex; flex-direction: column; gap: 8px; }
   .title-row { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .header-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+  .icon-btn {
+    width: 44px; height: 44px; min-height: 44px; flex: none; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--paper); color: var(--ink); border-radius: 12px; font-size: 19px; line-height: 1;
+  }
   h1 { font-size: 21px; line-height: 1.1; margin: 0; white-space: nowrap; letter-spacing: -.2px; }
   .menu-btn {
     width: 44px; height: 44px; min-height: 44px; flex: none; padding: 0;
@@ -40,14 +46,16 @@
   }
   .menu-btn span { display: block; width: 20px; height: 3px; border-radius: 2px; background: var(--ink); }
   .menu-panel {
-    position: absolute; top: 50px; right: 0; z-index: 20; width: min(344px, 100%);
+    position: absolute; top: 50px; right: 0; z-index: 45; width: min(344px, 100%);
     max-height: min(620px, calc(100dvh - 92px)); overflow-y: auto; overscroll-behavior: contain;
     touch-action: pan-y; scrollbar-gutter: stable;
     background: var(--paper); border: 2px solid var(--ink); border-radius: 16px;
     box-shadow: 0 12px 32px rgba(59,34,25,.28); padding: 14px;
     display: flex; flex-direction: column; gap: 12px;
+    opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(-6px) scale(.98);
+    transition: opacity .22s cubic-bezier(.22,.8,.36,1), transform .22s cubic-bezier(.22,.8,.36,1), visibility .22s;
   }
-  .menu-panel[hidden] { display: none; }
+  .menu-panel.aberto { opacity: 1; visibility: visible; pointer-events: auto; transform: translateY(0) scale(1); }
   .menu-panel h2 { margin: 0; font-size: 16px; }
   .menu-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 700; }
   .menu-row small { display: block; font-weight: 600; font-size: 12px; opacity: .65; }
@@ -111,11 +119,83 @@
   }
   canvas { display: block; width: 100%; height: auto; border-radius: 12px; image-rendering: pixelated; touch-action: none; }
   #fim {
-    position: absolute; inset: 0; display: none; flex-direction: column; gap: 10px;
+    position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px;
     align-items: center; justify-content: flex-end; background: rgba(59,34,25,.38); color: var(--paper);
     text-align: center; padding: 12px 12px 14px; border-radius: 18px; overflow-y: auto; z-index: 30;
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity .24s cubic-bezier(.22,.8,.36,1), visibility .24s;
   }
-  #fim.aberto { display: flex; }
+  #fim.aberto { opacity: 1; visibility: visible; pointer-events: auto; }
+  #fim .fim-card { transform: translateY(12px) scale(.97); transition: transform .24s cubic-bezier(.22,.8,.36,1); }
+  #fim.aberto .fim-card { transform: translateY(0) scale(1); }
+  .overlay-sheet {
+    position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center;
+    padding: max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
+    background: rgba(59,34,25,.48);
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity .24s cubic-bezier(.22,.8,.36,1), visibility .24s;
+  }
+  .overlay-sheet.aberto { opacity: 1; visibility: visible; pointer-events: auto; }
+  .overlay-card {
+    width: 100%; max-width: 332px; max-height: calc(100dvh - 28px); overflow-y: auto; touch-action: pan-y;
+    background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 20px;
+    padding: 16px 14px; box-shadow: 0 16px 36px rgba(59,34,25,.36);
+    display: flex; flex-direction: column; gap: 10px; text-align: center;
+    transform: translateY(12px) scale(.97); transition: transform .24s cubic-bezier(.22,.8,.36,1);
+  }
+  .overlay-sheet.aberto .overlay-card { transform: translateY(0) scale(1); }
+  .overlay-card h2 { margin: 0; font-size: 22px; line-height: 1.15; }
+  .overlay-card p { margin: 0; font-size: 13px; line-height: 1.35; opacity: .82; }
+  .overlay-card button { width: 100%; min-height: 46px; padding: 8px 14px; font-size: 14.5px; }
+  .home-logo { font-size: 30px !important; letter-spacing: -.4px; }
+  .home-wallet {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
+    padding: 8px; border-radius: 13px; background: var(--panel); border: 1.5px solid rgba(59,34,25,.35);
+  }
+  .home-wallet div { display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 11px; font-weight: 800; }
+  .home-wallet strong { font-size: 16px; line-height: 1.1; }
+  .home-wallet .hw-best { color: #6e4a00; }
+  .home-btn-primary { background: #a94d18; color: #fff8ec; font-size: 16px !important; min-height: 50px !important; }
+  .home-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .home-btn-sec {
+    background: var(--paper); color: var(--ink); position: relative;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  }
+  .home-btn-sec.destaque { background: #fff3c4; border-color: #8a5f00; }
+  .pill-badge {
+    position: absolute; top: -8px; right: -4px; padding: 2px 6px; border-radius: 999px;
+    background: var(--ink); color: #fff3c4; font-size: 9px; font-weight: 900; letter-spacing: .04em;
+  }
+  .roleta-wrap { position: relative; width: 240px; height: 240px; margin: 2px auto 0; }
+  #roletaCanvas { width: 240px; height: 240px; image-rendering: auto; border-radius: 50%; display: block; }
+  .roleta-ponteiro {
+    position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+    font-size: 26px; line-height: 1; filter: drop-shadow(0 2px 0 rgba(59,34,25,.5)); pointer-events: none;
+  }
+  .roleta-status { font-size: 12.5px; font-weight: 700; min-height: 18px; }
+  .roleta-dourada-tag {
+    display: inline-block; margin: 0 auto; padding: 2px 9px; border-radius: 999px;
+    background: #fff3c4; border: 2px solid #8a5f00; color: #3b2219; font-size: 11px; font-weight: 900;
+  }
+  .livrinho-list {
+    margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px;
+    text-align: left; max-height: 300px; overflow-y: auto; touch-action: pan-y;
+  }
+  .livrinho-list li {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 6px 8px; border-radius: 10px; border: 1px solid rgba(59,34,25,.2);
+    background: rgba(222,134,74,.08); font-size: 12.5px;
+  }
+  .livrinho-list li.is-npc { background: var(--panel); border-style: dashed; border-color: rgba(59,34,25,.45); }
+  .livrinho-list li.is-new { background: #fff3c4; border: 2px solid #8a5f00; font-weight: 800; }
+  .livrinho-list .rk-left { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
+  .livrinho-list .lk-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .livrinho-list .rk-tag { font-size: 11px; opacity: .78; flex: none; margin-left: 2px; }
+  .fim-badge.npc { background: #5a4236; color: #fff8ec; }
+  .overlay-close { background: var(--paper); color: var(--ink); }
+  @media (prefers-reduced-motion: reduce) {
+    .menu-panel, #fim, #fim .fim-card, .overlay-sheet, .overlay-card { transition: none !important; }
+  }
   #fim [hidden] { display: none !important; }
   .fim-card {
     width: 100%; max-width: 318px; display: flex; flex-direction: column; gap: 7px;
@@ -223,12 +303,15 @@
 <header>
   <div class="title-row">
     <h1>CatBoard</h1>
-    <button id="menuBtn" class="menu-btn" type="button" aria-label="Configurações"
-            aria-expanded="false" aria-controls="menuPanel">
-      <span></span><span></span><span></span>
-    </button>
+    <div class="header-actions">
+      <button id="homeBtn" class="icon-btn" type="button" aria-label="Menu inicial">🏠</button>
+      <button id="menuBtn" class="menu-btn" type="button" aria-label="Configurações"
+              aria-expanded="false" aria-controls="menuPanel">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
   </div>
-  <div id="menuPanel" class="menu-panel" role="dialog" aria-label="Configurações" hidden>
+  <div id="menuPanel" class="menu-panel" role="dialog" aria-label="Configurações" aria-hidden="true">
     <section class="perfil" aria-labelledby="perfilTitulo">
       <h2 id="perfilTitulo">Meu perfil</h2>
       <div class="perfil-topo">
@@ -284,10 +367,10 @@
       <h2>Caixa cheia! 📦</h2>
       <p id="fimDecisaoTexto">Nenhuma peça cabe agora. Quer usar uma ajuda para reabrir ou empacotar?</p>
       <div class="fim-ajudas">
-        <button id="fimBtnDesfazer" type="button" hidden><span>↶ Desfazer última jogada</span><small id="fimDesfazerQtd">1</small></button>
-        <button id="fimBtnRacao" type="button" hidden><span>🥣 Pspsps! Ração</span><small id="fimRacaoQtd">1</small></button>
-        <button id="fimBtnRerolar" type="button" hidden><span>↻ Rerolar peças</span><small id="fimRerolarQtd">2</small></button>
-        <button id="fimBtnApagar" type="button" hidden><span>✕ Apagar peça</span><small id="fimApagarQtd">2</small></button>
+        <button id="fimBtnRerolar" type="button" hidden><span>🌿 Catnip (trocar 1 peça)</span><small id="fimRerolarQtd">1x</small></button>
+        <button id="fimBtnDesfazer" type="button" hidden><span>🔴 Laser (tirar 1 gato)</span><small id="fimDesfazerQtd">1x</small></button>
+        <button id="fimBtnApagar" type="button" hidden><span>🥫 Churu (chamar raça)</span><small id="fimApagarQtd">1x</small></button>
+        <button id="fimBtnRacao" type="button" hidden><span>🥣 Pspsps! Ração</span><small id="fimRacaoQtd">1x</small></button>
         <button id="fimUsarExtra" class="fim-extra" type="button" hidden><span>✨ Usar ajuda extra</span><small>continuar</small></button>
       </div>
       <button id="fimEmpacotar" type="button">Empacotar e enviar 📦</button>
@@ -306,7 +389,7 @@
       </div>
       <div class="fim-ranking-wrap">
         <h3>Livrinho · Top 5</h3>
-        <p class="fim-ranking-sub">Ranking local · Global em breve</p>
+        <p class="fim-ranking-sub">Ranking local + Gatos da Casa · Global em breve</p>
         <ol id="fimRanking" class="fim-ranking"></ol>
       </div>
       <button id="deNovo" type="button">Nova caixona 🐱</button>
@@ -314,13 +397,59 @@
   </div>
 </div>
 <div class="ajudas" aria-label="Ajudas da partida">
-  <button id="ajudaRerolar" type="button">↻ Rerolar<small id="ajudaRerolarRestam">2 restam</small></button>
-  <button id="ajudaApagar" type="button" aria-pressed="false">✕ Apagar<small id="ajudaApagarRestam">2 restam</small></button>
-  <button id="ajudaDesfazer" type="button" disabled>↶ Desfazer<small id="ajudaDesfazerRestam">1 resta</small></button>
+  <button id="ajudaRerolar" type="button" aria-pressed="false">🌿 Catnip<small id="ajudaRerolarRestam">1 resta</small></button>
+  <button id="ajudaDesfazer" type="button" aria-pressed="false">🔴 Laser<small id="ajudaDesfazerRestam">1 resta</small></button>
+  <button id="ajudaApagar" type="button" aria-pressed="false">🥫 Churu<small id="ajudaApagarRestam">1 resta</small></button>
 </div>
 <footer>
   <p id="status" role="status" aria-live="polite">Arraste um gatinho pra caixona.</p>
 </footer>
+
+<div id="homeOverlay" class="overlay-sheet" role="dialog" aria-label="Menu inicial" aria-hidden="true">
+  <div class="overlay-card">
+    <h2 class="home-logo">CatBoard</h2>
+    <p>Encaixe os gatinhos na caixona!</p>
+    <div class="home-wallet" aria-label="Carteira de ajudas">
+      <div><span>🌿 Catnip</span><strong id="hwRerolar">1</strong></div>
+      <div><span>🔴 Laser</span><strong id="hwDesfazer">1</strong></div>
+      <div><span>🥫 Churu</span><strong id="hwApagar">1</strong></div>
+      <div class="hw-best"><span>★ Best</span><strong id="hwBest">0</strong></div>
+    </div>
+    <button id="homePlayBtn" class="home-btn-primary" type="button">▶ Jogar</button>
+    <div class="home-btn-row">
+      <button id="homeWheelBtn" class="home-btn-sec destaque" type="button">
+        <span>🎡 Roleta</span>
+        <span id="homeWheelBadge" class="pill-badge" hidden>GRÁTIS</span>
+      </button>
+      <button id="homeBookBtn" class="home-btn-sec" type="button"><span>📖 Livrinho</span></button>
+    </div>
+    <button id="homeProfileBtn" class="overlay-close" type="button">👤 Perfil &amp; Config</button>
+  </div>
+</div>
+
+<div id="roletaOverlay" class="overlay-sheet" role="dialog" aria-label="Roleta Diária" aria-hidden="true">
+  <div class="overlay-card">
+    <h2>🎡 Roleta Diária</h2>
+    <span id="roletaDouradaTag" class="roleta-dourada-tag" hidden>★ MODO DOURADO — 7º dia!</span>
+    <p id="roletaSub">Gire 1× por dia grátis pra encher sua carteira.</p>
+    <div class="roleta-wrap">
+      <canvas id="roletaCanvas" width="480" height="480"></canvas>
+      <div class="roleta-ponteiro" aria-hidden="true">🐾</div>
+    </div>
+    <p id="roletaStatus" class="roleta-status" role="status" aria-live="polite"></p>
+    <button id="roletaGirarBtn" class="home-btn-primary" type="button">Girar agora!</button>
+    <button id="roletaFecharBtn" class="overlay-close" type="button">Voltar</button>
+  </div>
+</div>
+
+<div id="livrinhoOverlay" class="overlay-sheet" role="dialog" aria-label="Livrinho" aria-hidden="true">
+  <div class="overlay-card">
+    <h2>📖 Livrinho</h2>
+    <p>Ranking local + Gatos da Casa · Global em breve</p>
+    <ol id="livrinhoLista" class="livrinho-list"></ol>
+    <button id="livrinhoFecharBtn" class="overlay-close" type="button">Voltar</button>
+  </div>
+</div>
 
 <script src="cat-voxels.js"></script>
 <script>
@@ -336,14 +465,15 @@ const TILE = VOXELS.tile || 20;
 const BOARD_HALF = TILE * 4;                   // 80u (8x8 vai de -80 a +80)
 const OUTLINE = '#3B2219';
 const SQUASH = 0.75;                           // Fator oficial PixelArtSkill
-let turn = -Math.PI * 0.25;                    // Câmera fixa 3/4 (-45°), pronta pra girar no futuro
+const BASE_TURN = -Math.PI * 0.25;             // Ângulo padrão da caixona (-45°)
+let turn = BASE_TURN;                          // Rotaciona +90° antes de fechar a caixa
 const LOW_W = 272, LOW_H = 384;
 const BOARD_CX = 136, BOARD_CY = 126;
 const WALL_H = 26;
 const TRAY_X = 10, TRAY_Y = 236, SLOT_W = 80, SLOT_H = 136, SLOT_GAP = 6;
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HAT_KEYS = Object.keys(VOXELS.hats);
-const WANDERER_CHANCE = 0.12;
+const WANDERER_CHANCE = 0.16;
 
 /* Paletas: índices 1 corpo, 2 manchas, 3 olhos/nariz, 4 rosa, 5 brilho, 6 mancha escura, 7 sombra. */
 const BREEDS = [
@@ -357,35 +487,36 @@ const BREEDS = [
 ];
 const GOLDEN_BREED = BREEDS.length - 1, GOLDEN_CHANCE = 0.08;
 
-/* Faixas de luminância Rec. 709 para contraste alto em P&B (daltônico-safe):
-   Claras: original(0), frajola(1), siamês(4) (+ dourado(6))
-   Médias: cinza(3), laranja(5)
-   Escura: preto(2) */
+/* Mapa de contraste alto para peças compostas (|ΔL| ≥ 0.30 e SEM original(0)+laranja(5) juntos,
+   pois ambos compartilham o mesmo laranja #DE864A nas costas!). */
+const PAIR_CONTRAST_MAP = {
+  0: [2],
+  1: [2, 5],
+  2: [0, 1, 4],
+  3: [2],
+  4: [2],
+  5: [1, 2],
+  6: [2],
+};
 const BREED_LIGHT = [0, 1, 4], BREED_MID = [3, 5], BREED_DARK = [2];
 function pickFrom(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 function pickCompositeBreeds(primary, count) {
   if (count <= 1) return [primary];
-  const isDark = BREED_DARK.includes(primary);
-  const isMid = BREED_MID.includes(primary);
-  const pool = [primary];
   if (count === 2) {
-    // Alto contraste de luminância garantido entre os 2 gatos
-    const second = isDark ? pickFrom(BREED_LIGHT)
-      : isMid ? pickFrom([0, 1, 2])
-      : pickFrom([2, 2, 5]);
-    pool.push(second);
-    return pool;
+    const allowed = PAIR_CONTRAST_MAP[primary] || [2];
+    return [primary, pickFrom(allowed)];
   }
-  // 3+ gatos: garante 1 Clara + 1 Escura + 1 Média sem repetir raça
-  const needLight = BREED_LIGHT.includes(primary) || primary === GOLDEN_BREED;
-  const needDark = isDark;
-  const needMid = isMid;
-  if (!needDark) pool.push(pickFrom(BREED_DARK));
-  if (!needLight) pool.push(pickFrom(BREED_LIGHT));
-  if (!needMid) pool.push(pickFrom(BREED_MID));
+  // 3+ gatos: garante contraste com preto(2) no meio [clara, 2, média] e sem 0 junto com 5
+  const light = primary === 5 ? pickFrom([1, 4])
+    : (BREED_LIGHT.includes(primary) || primary === GOLDEN_BREED) ? primary
+    : pickFrom([0, 1, 4]);
+  const mid = primary === 5 ? 5
+    : light === 0 ? 3
+    : (BREED_MID.includes(primary) ? primary : pickFrom([3, 5]));
+  const pool = [light, 2, mid];
   while (pool.length < count) {
-    const rest = [0, 1, 2, 3, 4, 5].filter(b => !pool.includes(b));
-    pool.push(pickFrom(rest.length ? rest : [0, 2, 5]));
+    const rest = [0, 1, 2, 3, 4, 5].filter(b => !pool.includes(b) && !(pool[pool.length - 1] === 0 && b === 5) && !(pool[pool.length - 1] === 5 && b === 0));
+    pool.push(pickFrom(rest.length ? rest : [2, 3, 1]));
   }
   return pool.slice(0, count);
 }
@@ -422,16 +553,28 @@ function getQuad3Meta(q3Style = 0) {
 }
 
 /* ---------- projeção global PixelArtSkill ---------- */
-function project(wx, wy, wz = 0, cx = BOARD_CX, cy = BOARD_CY) {
-  const cosA = Math.cos(turn), sinA = Math.sin(turn);
+function projectAtTurn(wx, wy, wz, ang, cx = BOARD_CX, cy = BOARD_CY) {
+  const cosA = Math.cos(ang), sinA = Math.sin(ang);
   const rx = wx * cosA - wy * sinA;
   const ry = wx * sinA + wy * cosA;
   return { x: Math.round(cx + rx), y: Math.round(cy + ry * SQUASH - wz), depth: ry, rx };
+}
+function project(wx, wy, wz = 0, cx = BOARD_CX, cy = BOARD_CY) {
+  return projectAtTurn(wx, wy, wz, turn, cx, cy);
+}
+function projectTable(wx, wy, wz = 0, cx = BOARD_CX, cy = BOARD_CY) {
+  return projectAtTurn(wx, wy, wz, BASE_TURN, cx, cy);
 }
 function unproject(sx, sy, cx = BOARD_CX, cy = BOARD_CY) {
   const rx = sx - cx;
   const ry = (sy - cy) / SQUASH;
   const cosA = Math.cos(turn), sinA = Math.sin(turn);
+  return { x: rx * cosA + ry * sinA, y: -rx * sinA + ry * cosA };
+}
+function unprojectTable(sx, sy, cx = BOARD_CX, cy = BOARD_CY) {
+  const rx = sx - cx;
+  const ry = (sy - cy) / SQUASH;
+  const cosA = Math.cos(BASE_TURN), sinA = Math.sin(BASE_TURN);
   return { x: rx * cosA + ry * sinA, y: -rx * sinA + ry * cosA };
 }
 function cellCenter(gx, gy) {
@@ -617,9 +760,16 @@ const outCtx = outlineCanvas.getContext('2d'); outCtx.imageSmoothingEnabled = fa
 const actorCanvas = document.createElement('canvas'); actorCanvas.width = LOW_W; actorCanvas.height = LOW_H;
 const actCtx = actorCanvas.getContext('2d'); actCtx.imageSmoothingEnabled = false;
 
-let hearts = [], speechQueue = [], leapers = [], nextEntryId = 1, lastFrameMs = 0;
+let hearts = [], speechQueue = [], leapers = [], laserChasers = [], churuMarchers = [], nextEntryId = 1, lastFrameMs = 0;
 let boxShakeUntil = 0, boxShakeAmp = 0;
 let wandererNoticeShown = false;
+let pendingCloseTimer = null;
+let trayDeleteAnim = [null, null, null];
+let trayCatnipAnim = [null, null, null];
+let boardTussle = null, nextBoardTussleAt = 0;
+let ajudaModo = null;   // null | 'catnip' | 'laser' | 'churu'
+const CHURU_PHRASES = ['Churu!! ♥', 'Miau! ♪', 'Quero! 🐾', 'Nyaa! ♥'];
+const LASER_PHRASES = ['! 🔴', 'Pega! 🐾', 'Mrrp!'];
 const BOWL_POS = { x: -2, y: 134 };
 const BOWL_SPOTS = [
   { x: -18, y: 134, eatAngle: -Math.PI / 2 },
@@ -639,8 +789,51 @@ function storageRemove(key) {
 }
 
 let grid, placed, hand, score, record, turns, turnRecord, drag, boardGrab, selected, over, combo, beatenRecord = false;
-let ajudasRerolar, ajudasApagar, ajudasDesfazer, ajudasRacao, linhasParaRacao, apagarModo;   // ajudas com limite por partida
-const AJUDAS_POR_PARTIDA = 2, DESFAZER_POR_PARTIDA = 1, RACAO_INICIAL = 1, LINHAS_POR_RACAO = 5;
+let ajudasRerolar, ajudasApagar, ajudasDesfazer, ajudasRacao, linhasParaRacao, apagarModo;
+const RACAO_INICIAL = 1, LINHAS_POR_RACAO = 10, WALLET_CAP = 99;
+const WALLET_KEY = 'catboard-wallet-v1';
+const LARGE_SHAPE_IDS = new Set(['quad3', 'linha5', 'ele3', 'te', 'zigue']);
+function clampWallet(n) { return Math.max(0, Math.min(WALLET_CAP, Math.floor(+n || 0))); }
+function carregarCarteira() {
+  try {
+    const raw = JSON.parse(storageGet(WALLET_KEY, 'null'));
+    if (raw && typeof raw === 'object') {
+      return {
+        rerolar: clampWallet(raw.rerolar ?? 1),
+        apagar: clampWallet(raw.apagar ?? 1),
+        desfazer: clampWallet(raw.desfazer ?? 1),
+      };
+    }
+  } catch (e) { /* usa kit inicial */ }
+  return { rerolar: 1, apagar: 1, desfazer: 1 };
+}
+let wallet = carregarCarteira();
+function salvarCarteira() {
+  if (!demoMode) storageSet(WALLET_KEY, JSON.stringify(wallet));
+  ajudasRerolar = wallet.rerolar;
+  ajudasApagar = wallet.apagar;
+  ajudasDesfazer = wallet.desfazer;
+  if (typeof atualizarCarteiraUI === 'function') atualizarCarteiraUI();
+}
+function sincronizarVarsCarteira() {
+  ajudasRerolar = wallet.rerolar;
+  ajudasApagar = wallet.apagar;
+  ajudasDesfazer = wallet.desfazer;
+}
+function gastarDaCarteira(tipo) {
+  if (!(wallet[tipo] > 0)) return false;
+  wallet[tipo] = clampWallet(wallet[tipo] - 1);
+  salvarCarteira();
+  if (typeof window.catboardOnWalletSpend === 'function') window.catboardOnWalletSpend(tipo);
+  return true;
+}
+let escalationStartTurn = null, escalationNoticeShown = false;
+function getDifficultyEscalation() {
+  if (turns < 10) return 0;
+  if (!beatenRecord && turns < 25) return 0;
+  if (escalationStartTurn === null) escalationStartTurn = turns;
+  return Math.max(0, Math.min(1, (turns - escalationStartTurn) / 20));
+}
 let undoSnapshot = null;
 let packAnim = { mode: 'open', t: 0 };
 let lastPlacedBreed = 0, cerimoniaTimer = null, fimStage = 'closed';
@@ -792,7 +985,7 @@ function hasActiveWanderer() {
 }
 function randomPiece() {
   if (!hasActiveWanderer() && Math.random() < WANDERER_CHANCE) {
-    const isHeavy = Math.random() < 0.30;
+    const isHeavy = Math.random() < 0.50;
     const grpId = isHeavy ? 'quad2' : 'um';
     const grp = VARIANTS.find(v => v.vars[0].id === grpId);
     const variant = grp.vars[0];
@@ -800,9 +993,11 @@ function randomPiece() {
     const hat = HAT_KEYS[Math.floor(Math.random() * HAT_KEYS.length)];
     return { variant, breed, actorBreeds: [breed], q3Style: 0, golden: false, wanderer: true, heavyWanderer: isHeavy, hat };
   }
-  const total = VARIANTS.reduce((s, v) => s + v.w, 0);
+  const esc = getDifficultyEscalation();
+  const effWeight = v => LARGE_SHAPE_IDS.has(v.vars[0].id) ? v.w * (1 + 0.45 * esc) : v.w;
+  const total = VARIANTS.reduce((s, v) => s + effWeight(v), 0);
   let r = Math.random() * total, group = VARIANTS[0];
-  for (const v of VARIANTS) { if ((r -= v.w) <= 0) { group = v; break; } }
+  for (const v of VARIANTS) { if ((r -= effWeight(v)) <= 0) { group = v; break; } }
   const variant = group.vars[Math.floor(Math.random() * group.vars.length)];
   const golden = Math.random() < GOLDEN_CHANCE;
   const breed = golden ? GOLDEN_BREED
@@ -829,6 +1024,8 @@ function pickPlayableVariantWeighted() {
 }
 function applyMercyHand(h) {
   if (!grid || h.some(p => p && fitsAnywhere(p.variant))) return h;
+  const esc = getDifficultyEscalation();
+  if (esc > 0 && Math.random() > (1 - 0.55 * esc)) return h;
   const idxList = h.map((p, i) => p ? i : -1).filter(i => i >= 0);
   if (!idxList.length) return h;
   const playableVar = pickPlayableVariantWeighted();
@@ -843,8 +1040,15 @@ function applyMercyHand(h) {
   h[slot] = { variant: playableVar, breed, actorBreeds, q3Style, golden, wanderer: false, heavyWanderer: false, hat: null };
   return h;
 }
+function stampHandSpawn(arr, baseNow = performance.now()) {
+  arr.forEach((p, i) => { if (p) p.spawnAt = baseNow + i * 95; });
+  return arr;
+}
 function newHand() {
-  hand = applyMercyHand([randomPiece(), randomPiece(), randomPiece()]);
+  hand = stampHandSpawn(applyMercyHand([randomPiece(), randomPiece(), randomPiece()]));
+}
+function cancelarFechamentoPendente() {
+  if (pendingCloseTimer) { clearTimeout(pendingCloseTimer); pendingCloseTimer = null; }
 }
 function pararCerimoniaTurnos() {
   if (cerimoniaTimer) { clearInterval(cerimoniaTimer); cerimoniaTimer = null; }
@@ -852,6 +1056,7 @@ function pararCerimoniaTurnos() {
   if (statTurnos) statTurnos.classList.remove('stat-turns-expand');
 }
 function reabrirCaixa() {
+  cancelarFechamentoPendente();
   pararCerimoniaTurnos();
   over = false; fimStage = 'closed';
   packAnim = { mode: 'open', t: 0 };
@@ -873,15 +1078,20 @@ function reabrirCaixa() {
 }
 function reset() {
   salvarPartida('abandonada');       // reiniciar no meio também vira histórico
+  cancelarFechamentoPendente();
   pararCerimoniaTurnos();
+  turn = BASE_TURN;
   grid = Array.from({ length: 64 }, () => null);
   placed = []; score = 0; turns = 0; combo = 0; drag = null; boardGrab = null; selected = -1; over = false;
-  hearts = []; speechQueue = []; leapers = []; nextEntryId = 1; lastFrameMs = 0;
+  hearts = []; speechQueue = []; leapers = []; laserChasers = []; churuMarchers = [];
+  trayDeleteAnim = [null, null, null]; trayCatnipAnim = [null, null, null]; nextEntryId = 1; lastFrameMs = 0;
   boxShakeUntil = 0; boxShakeAmp = 0; beatenRecord = false; wandererNoticeShown = false;
-  undoSnapshot = null; packAnim = { mode: 'open', t: 0 }; fimStage = 'closed'; lastPlacedBreed = 0;
-  ajudasRerolar = AJUDAS_POR_PARTIDA; ajudasApagar = AJUDAS_POR_PARTIDA;
-  ajudasDesfazer = DESFAZER_POR_PARTIDA; ajudasRacao = RACAO_INICIAL; linhasParaRacao = 0;
-  apagarModo = false;
+  escalationStartTurn = null; escalationNoticeShown = false;
+  packAnim = { mode: 'open', t: 0 }; fimStage = 'closed'; lastPlacedBreed = 0;
+  sincronizarVarsCarteira();
+  ajudasRacao = RACAO_INICIAL; linhasParaRacao = 0;
+  ajudaModo = null;
+  boardTussle = null; nextBoardTussleAt = performance.now() + 5500 + Math.random() * 3000;
   partida = novaPartidaStats(); partidaSalva = false; partidaEncerradaItem = null;
   newHand(); updateHud(); pintarAjudas(); mostrarStatusPadrao(); renderHistorico();
   document.getElementById('fim').classList.remove('aberto');
@@ -901,26 +1111,30 @@ function updateHud() {
   document.getElementById('recordeTurnos').textContent = turnRecord;
   const bestEl = document.getElementById('statBest');
   if (bestEl) bestEl.classList.toggle('novo-recorde', beatenRecord);
+  atualizarCarteiraUI();
   // combo aparece só na mensagem do rodapé, sem pílula duplicando no topo
 }
 function pintarAjudas() {
-  const btnR = document.getElementById('ajudaRerolar');
-  const btnA = document.getElementById('ajudaApagar');
-  const btnD = document.getElementById('ajudaDesfazer');
-  if (!btnR || !btnA || !btnD) return;
-  const bloqueado = over && fimStage !== 'decisao';
-  btnR.disabled = over || ajudasRerolar <= 0 || !hand.some(p => p);
-  btnA.disabled = over || ajudasApagar <= 0 || !hand.some(p => p);
-  btnD.disabled = bloqueado || ajudasDesfazer <= 0 || !undoSnapshot;
-  btnA.setAttribute('aria-pressed', String(apagarModo));
-  document.getElementById('ajudaRerolarRestam').textContent =
-    ajudasRerolar === 1 ? '1 resta' : ajudasRerolar + ' restam';
-  document.getElementById('ajudaApagarRestam').textContent = apagarModo
+  const btnCat = document.getElementById('ajudaRerolar');
+  const btnLas = document.getElementById('ajudaDesfazer');
+  const btnChu = document.getElementById('ajudaApagar');
+  if (!btnCat || !btnLas || !btnChu) return;
+  const temGatos = placed && placed.some(e => e.cells && e.cells.some(c => c.alive));
+  btnCat.disabled = over || ajudasRerolar <= 0 || !hand.some(p => p);
+  btnLas.disabled = over || ajudasDesfazer <= 0 || !temGatos;
+  btnChu.disabled = over || ajudasApagar <= 0 || !temGatos;
+  btnCat.setAttribute('aria-pressed', String(ajudaModo === 'catnip'));
+  btnLas.setAttribute('aria-pressed', String(ajudaModo === 'laser'));
+  btnChu.setAttribute('aria-pressed', String(ajudaModo === 'churu'));
+  document.getElementById('ajudaRerolarRestam').textContent = ajudaModo === 'catnip'
     ? 'toque peça'
+    : (ajudasRerolar === 1 ? '1 resta' : ajudasRerolar + ' restam');
+  document.getElementById('ajudaDesfazerRestam').textContent = ajudaModo === 'laser'
+    ? 'toque gato'
+    : (ajudasDesfazer === 1 ? '1 resta' : ajudasDesfazer + ' restam');
+  document.getElementById('ajudaApagarRestam').textContent = ajudaModo === 'churu'
+    ? 'toque raça'
     : (ajudasApagar === 1 ? '1 resta' : ajudasApagar + ' restam');
-  document.getElementById('ajudaDesfazerRestam').textContent =
-    ajudasDesfazer <= 0 ? '0 restam'
-      : (!undoSnapshot ? 'sem jogada' : (ajudasDesfazer === 1 ? '1 resta' : ajudasDesfazer + ' restam'));
   atualizarBotoesModalDecisao();
 }
 function atualizarBotoesModalDecisao() {
@@ -931,7 +1145,7 @@ function atualizarBotoesModalDecisao() {
   const btnEx = document.getElementById('fimUsarExtra');
   const temGatos = placed && placed.some(e => e.cells && e.cells.some(c => c.alive));
   if (btnD) {
-    btnD.hidden = !(ajudasDesfazer > 0 && undoSnapshot);
+    btnD.hidden = !(ajudasDesfazer > 0 && temGatos);
     document.getElementById('fimDesfazerQtd').textContent = ajudasDesfazer + 'x';
   }
   if (btnRa) {
@@ -943,7 +1157,7 @@ function atualizarBotoesModalDecisao() {
     document.getElementById('fimRerolarQtd').textContent = ajudasRerolar + 'x';
   }
   if (btnAp) {
-    btnAp.hidden = !(ajudasApagar > 0 && hand.some(p => p));
+    btnAp.hidden = !(ajudasApagar > 0 && temGatos);
     document.getElementById('fimApagarQtd').textContent = ajudasApagar + 'x';
   }
   if (btnEx) {
@@ -953,73 +1167,202 @@ function atualizarBotoesModalDecisao() {
 /* Ponte pro módulo do perfil: ajuda extra do login diário entra na
    partida atual como +1 rerolar e +1 apagar (inclusive pra salvar no fim). */
 window.catboardPodeUsarAjudaExtra = () => turns > 0 || !over;
+window.catboardGetWallet = () => ({ ...wallet });
+window.catboardSyncWalletFromCloud = cloudW => {
+  if (!cloudW || typeof cloudW !== 'object') return;
+  wallet = {
+    rerolar: clampWallet(cloudW.rerolar),
+    apagar: clampWallet(cloudW.apagar),
+    desfazer: clampWallet(cloudW.desfazer),
+  };
+  salvarCarteira();
+  pintarAjudas();
+};
+window.catboardAddWalletReward = delta => {
+  if (!delta) return;
+  wallet = {
+    rerolar: clampWallet(wallet.rerolar + (+delta.rerolar || 0)),
+    apagar: clampWallet(wallet.apagar + (+delta.apagar || 0)),
+    desfazer: clampWallet(wallet.desfazer + (+delta.desfazer || 0)),
+  };
+  salvarCarteira();
+  pintarAjudas();
+};
 window.catboardAplicarAjudaExtra = () => {
   if (over || packAnim.mode !== 'open') reabrirCaixa();
-  ajudasRerolar++; ajudasApagar++; pintarAjudas();
-  mostrarMensagem('Ajuda extra usada: +1 rerolar e +1 apagar nesta partida.');
+  window.catboardAddWalletReward({ rerolar: 1, desfazer: 1 });
+  mostrarMensagem('Ajuda extra usada: +1 Catnip e +1 Laser na carteira.');
   afterMove();
   return true;
 };
 window.catboardAtualizarBotaoFimExtra = () => {
   atualizarBotoesModalDecisao();
 };
-function captureUndoSnapshot() {
-  undoSnapshot = {
-    placed: placed.map(e => ({
-      ...e,
-      actorBreeds: e.actorBreeds ? [...e.actorBreeds] : [],
-      cells: e.cells.map(c => ({ ...c })),
-      wander: e.wander ? { ...e.wander } : null,
-      bubble: e.bubble ? { ...e.bubble } : null
-    })),
-    hand: hand.map(p => p ? { ...p, actorBreeds: p.actorBreeds ? [...p.actorBreeds] : [] } : null),
-    score, record, turns, turnRecord, combo, beatenRecord, wandererNoticeShown,
-    lastPlacedBreed, ajudasRerolar, ajudasApagar, ajudasRacao, linhasParaRacao,
-    partida: { ...partida, racas: [...partida.racas] }
-  };
-}
-function desfazerUltimaJogada() {
-  if (!undoSnapshot || ajudasDesfazer <= 0) return;
-  const s = undoSnapshot;
-  undoSnapshot = null;
-  ajudasDesfazer--;
-  if (over || packAnim.mode !== 'open') reabrirCaixa();
-  grid = Array.from({ length: 64 }, () => null);
-  placed = s.placed.map(e => ({
-    ...e,
-    actorBreeds: [...e.actorBreeds],
-    cells: e.cells.map(c => ({ ...c })),
-    wander: e.wander ? { ...e.wander } : null,
-    bubble: null
-  }));
-  for (const en of placed) {
-    for (const c of en.cells) {
-      if (c.alive) grid[c.y * 8 + c.x] = en;
+function getEntryActorOwner(en) {
+  const actors = getPieceActors(en.variant, en.q3Style);
+  const owner = new Map();
+  for (let ai = 0; ai < actors.length; ai++) {
+    for (const ci of actors[ai].cells) {
+      if (!owner.has(ci) && en.cells[ci] && en.cells[ci].alive) owner.set(ci, ai);
     }
   }
-  hand = s.hand.map(p => p ? { ...p, actorBreeds: [...p.actorBreeds] } : null);
-  score = s.score; record = s.record; turns = s.turns; turnRecord = s.turnRecord;
-  combo = s.combo; beatenRecord = s.beatenRecord; wandererNoticeShown = s.wandererNoticeShown;
-  lastPlacedBreed = s.lastPlacedBreed;
-  ajudasRerolar = s.ajudasRerolar; ajudasApagar = s.ajudasApagar;
-  ajudasRacao = s.ajudasRacao; linhasParaRacao = s.linhasParaRacao;
-  partida = { ...s.partida, racas: [...s.partida.racas], ajudasDesfazer: (s.partida.ajudasDesfazer || 0) + 1 };
-  selected = -1; drag = null; boardGrab = null; apagarModo = false;
-  updateHud(); pintarAjudas();
-  mostrarMensagem('↶ Última jogada desfeita!');
+  return { actors, owner };
+}
+function usarCatnipNaPeca(i) {
+  if (!hand[i] || !gastarDaCarteira('rerolar')) return;
+  cancelarFechamentoPendente();
+  if (over || packAnim.mode !== 'open') reabrirCaixa();
+  const oldPiece = hand[i];
+  const now = performance.now();
+  trayCatnipAnim[i] = { startAt: now, dur: 520, oldPiece };
+  const sx = TRAY_X + i * (SLOT_W + SLOT_GAP) + SLOT_W / 2;
+  const sy = TRAY_Y + (SLOT_H - 18) / 2 + 5;
+  if (!REDUCED) spawnHearts(sx, sy, 2);
+  let nextPiece = randomPiece();
+  // Tenta dar uma peça encaixável diferente da antiga pra ser sempre tático e gostoso!
+  for (let attempt = 0; attempt < 6; attempt++) {
+    if (fitsAnywhere(nextPiece.variant) && nextPiece.variant.id !== oldPiece.variant.id) break;
+    const altVar = pickPlayableVariantWeighted();
+    if (altVar && altVar.id !== oldPiece.variant.id) {
+      const golden = Math.random() < GOLDEN_CHANCE;
+      const breed = golden ? GOLDEN_BREED : (Math.random() < .4 ? 0 : Math.floor(Math.random() * GOLDEN_BREED));
+      const q3Style = altVar.id === 'quad3' ? Math.floor(Math.random() * QUAD3_VARIANTS.length) : 0;
+      const actors = getPieceActors(altVar, q3Style);
+      nextPiece = { variant: altVar, breed, actorBreeds: pickCompositeBreeds(breed, actors.length), q3Style, golden, wanderer: false, heavyWanderer: false, hat: null };
+      break;
+    }
+    nextPiece = randomPiece();
+  }
+  nextPiece.spawnAt = REDUCED ? 0 : now + 180;
+  hand[i] = nextPiece;
+  if (partida) partida.ajudasRerolar = (partida.ajudasRerolar || 0) + 1;
+  selected = -1; drag = null; ajudaModo = null;
+  ronrono(nextPiece.golden, 0);
+  pintarAjudas(); mostrarStatusPadrao();
+  mostrarMensagem('🌿 Catnip! Peça trocada (restam ' + wallet.rerolar + ').');
   afterMove();
+}
+function spawnLaserChaser(wx, wy, breed, hat = null) {
+  if (REDUCED) return;
+  const scr = project(wx, wy, 0);
+  const st = unprojectTable(scr.x, scr.y);
+  const side = Math.random() < 0.5 ? -1 : 1;
+  const endScrX = side < 0 ? -36 : LOW_W + 36;
+  const endScrY = 140 + Math.random() * 80;
+  const en = unprojectTable(endScrX, endScrY);
+  laserChasers.push({
+    id: nextEntryId++,
+    startX: st.x, startY: st.y,
+    endX: en.x, endY: en.y,
+    x: st.x, y: st.y,
+    dotX: st.x, dotY: st.y,
+    side,
+    breed, hat: hat || null,
+    timer: 0, dur: 0.95,
+    heading: Math.atan2(-(en.x - st.x), en.y - st.y),
+    walkCycle: 0,
+    bubble: { text: LASER_PHRASES[Math.floor(Math.random() * LASER_PHRASES.length)], until: performance.now() + 950 }
+  });
+}
+function usarLaserNoGato(gx, gy) {
+  const en = grid[gy * 8 + gx];
+  if (!en) return false;
+  if (!gastarDaCarteira('desfazer')) return false;
+  cancelarFechamentoPendente();
+  if (over || packAnim.mode !== 'open') reabrirCaixa();
+  const { actors, owner } = getEntryActorOwner(en);
+  const ci = en.cells.findIndex(c => c.x === gx && c.y === gy && c.alive);
+  const ai = (ci >= 0 && owner.has(ci)) ? owner.get(ci) : 0;
+  const targetCells = [];
+  for (const [cIdx, oai] of owner.entries()) {
+    if (oai === ai && en.cells[cIdx] && en.cells[cIdx].alive) targetCells.push(en.cells[cIdx]);
+  }
+  const coords = targetCells.map(c => [c.x, c.y]);
+  const avgX = targetCells.reduce((s, c) => s + c.x, 0) / targetCells.length;
+  const avgY = targetCells.reduce((s, c) => s + c.y, 0) / targetCells.length;
+  const cc = cellCenter(avgX, avgY);
+  const bIdx = (en.actorBreeds && en.actorBreeds[ai] !== undefined) ? en.actorBreeds[ai] : en.breed;
+  const hat = en.wanderer ? en.hat : null;
+  resolveClearedCells(coords, { skipBowl: true });
+  spawnLaserChaser(cc.x, cc.y, bIdx, hat);
+  if (partida) partida.ajudasDesfazer = (partida.ajudasDesfazer || 0) + 1;
+  ajudaModo = null; selected = -1; drag = null;
+  ronrono(false, 1);
+  pintarAjudas(); mostrarStatusPadrao();
+  mostrarMensagem('🔴 Laser! O gatinho saiu atrás da luzinha (restam ' + wallet.desfazer + ').');
+  afterMove();
+  return true;
+}
+function spawnChuruMarcher(wx, wy, breed, hat = null, idx = 0) {
+  if (REDUCED) return;
+  const scr = project(wx, wy, 0);
+  const st = unprojectTable(scr.x, scr.y);
+  // Caminha literalmente reto pra baixo da tela ("pra cima de você")!
+  const endScrX = Math.max(24, Math.min(LOW_W - 24, scr.x + (idx % 3 - 1) * 18));
+  const en = unprojectTable(endScrX, LOW_H + 54);
+  churuMarchers.push({
+    id: nextEntryId++,
+    startX: st.x, startY: st.y,
+    endX: en.x, endY: en.y,
+    x: st.x, y: st.y, z: 0,
+    delay: idx * 0.09,
+    timer: 0, dur: 1.25,
+    breed, hat: hat || null,
+    heading: Math.atan2(-(en.x - st.x), en.y - st.y),
+    walkCycle: idx * 0.9,
+    bubble: idx < 3 ? { text: CHURU_PHRASES[idx % CHURU_PHRASES.length], until: performance.now() + 1400 } : null
+  });
+}
+function usarChuruNaRaca(gx, gy) {
+  const clicked = grid[gy * 8 + gx];
+  if (!clicked) return false;
+  const { owner: cOwner } = getEntryActorOwner(clicked);
+  const clickedCi = clicked.cells.findIndex(c => c.x === gx && c.y === gy && c.alive);
+  const clickedAi = (clickedCi >= 0 && cOwner.has(clickedCi)) ? cOwner.get(clickedCi) : 0;
+  const targetBreed = (clicked.actorBreeds && clicked.actorBreeds[clickedAi] !== undefined)
+    ? clicked.actorBreeds[clickedAi] : clicked.breed;
+  const matchedActors = [];
+  for (const en of placed) {
+    const { actors, owner } = getEntryActorOwner(en);
+    for (let ai = 0; ai < actors.length; ai++) {
+      const bIdx = (en.actorBreeds && en.actorBreeds[ai] !== undefined) ? en.actorBreeds[ai] : en.breed;
+      if (bIdx !== targetBreed) continue;
+      const cells = [];
+      for (const [cIdx, oai] of owner.entries()) {
+        if (oai === ai && en.cells[cIdx] && en.cells[cIdx].alive) cells.push(en.cells[cIdx]);
+      }
+      if (cells.length) matchedActors.push({ cells, breed: bIdx, hat: en.wanderer ? en.hat : null });
+    }
+  }
+  if (!matchedActors.length || !gastarDaCarteira('apagar')) return false;
+  cancelarFechamentoPendente();
+  if (over || packAnim.mode !== 'open') reabrirCaixa();
+  const coords = [];
+  matchedActors.forEach((m, idx) => {
+    for (const c of m.cells) coords.push([c.x, c.y]);
+    if (idx < 6) {
+      const avgX = m.cells.reduce((s, c) => s + c.x, 0) / m.cells.length;
+      const avgY = m.cells.reduce((s, c) => s + c.y, 0) / m.cells.length;
+      const cc = cellCenter(avgX, avgY);
+      spawnChuruMarcher(cc.x, cc.y, m.breed, m.hat, idx);
+    }
+  });
+  resolveClearedCells(coords, { skipBowl: true });
+  if (partida) partida.ajudasApagar = (partida.ajudasApagar || 0) + 1;
+  ajudaModo = null; selected = -1; drag = null;
+  ronrono(false, 2);
+  pintarAjudas(); mostrarStatusPadrao();
+  const breedName = (BREEDS[targetBreed] && BREEDS[targetBreed].nome) || 'essa cor';
+  mostrarMensagem('🥫 Churu! ' + matchedActors.length + ' gato(s) ' + breedName + ' vieram correndo!');
+  afterMove();
+  return true;
 }
 function usarRacao() {
   if (ajudasRacao <= 0) return;
+  cancelarFechamentoPendente();
   const actorsList = [];
   for (const en of placed) {
-    const actors = getPieceActors(en.variant, en.q3Style);
-    const owner = new Map();
-    for (let ai = 0; ai < actors.length; ai++) {
-      for (const ci of actors[ai].cells) {
-        if (!owner.has(ci) && en.cells[ci] && en.cells[ci].alive) owner.set(ci, ai);
-      }
-    }
+    const { actors, owner } = getEntryActorOwner(en);
     for (let ai = 0; ai < actors.length; ai++) {
       const cells = [];
       for (const [ci, oai] of owner.entries()) {
@@ -1029,7 +1372,6 @@ function usarRacao() {
     }
   }
   if (!actorsList.length) return;
-  // Embaralha e chama até 3 gatinhos inteiros pra comer fora da caixa (0 cortes!)
   for (let i = actorsList.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [actorsList[i], actorsList[j]] = [actorsList[j], actorsList[i]];
@@ -1048,25 +1390,6 @@ function usarRacao() {
   mostrarMensagem('🥣 Pspsps! ' + chosen.length + (chosen.length === 1 ? ' gatinho foi comer!' : ' gatinhos foram comer!'));
   afterMove();
 }
-function rerolarPecas() {
-  if (ajudasRerolar <= 0 || !hand.some(p => p)) return;
-  if (over || packAnim.mode !== 'open') reabrirCaixa();
-  ajudasRerolar--; partida.ajudasRerolar++;
-  hand = applyMercyHand(hand.map(p => p ? randomPiece() : null));   // só rerola o que ainda está na mão
-  selected = -1; drag = null; apagarModo = false;
-  pintarAjudas(); mostrarStatusPadrao();
-  mostrarMensagem('Peças reroladas. Restam ' + ajudasRerolar + '.');
-  afterMove();   // rerolar pode salvar (ou não) uma mão travada
-}
-function apagarPeca(i) {
-  if (ajudasApagar <= 0 || !hand[i]) return;
-  if (over || packAnim.mode !== 'open') reabrirCaixa();
-  ajudasApagar--; partida.ajudasApagar++;
-  hand[i] = null; selected = -1; drag = null; apagarModo = false;
-  pintarAjudas();
-  mostrarMensagem('Peça apagada. Restam ' + ajudasApagar + '.');
-  afterMove();
-}
 function mostrarMensagem(txt) {
   const el = document.getElementById('status');
   el.textContent = txt;
@@ -1076,19 +1399,19 @@ function mostrarMensagem(txt) {
 function mostrarStatusPadrao() {
   const el = document.getElementById('status');
   if (!el || !hand) return;
-  const restantes = hand.filter(Boolean).length;
+  if (ajudaModo === 'catnip') { el.textContent = '🌿 Toque numa peça da bandeja pra trocar com Catnip.'; return; }
+  if (ajudaModo === 'laser')  { el.textContent = '🔴 Toque num gato na caixa pra ele perseguir o laser.'; return; }
+  if (ajudaModo === 'churu')  { el.textContent = '🥫 Toque num gato pra chamar todos da mesma cor.'; return; }
   const travada = !over && hand.some(p => p && !fitsAnywhere(p.variant));
   const temAndarilho = !over && placed && placed.some(e => e.wanderer && e.cells.some(c => c.alive));
-  const podeSalvar = ajudasRerolar > 0 || ajudasApagar >= restantes;
-  el.textContent = apagarModo
-    ? 'Toque numa peça da bandeja pra apagar.'
-    : travada
-      ? (temAndarilho
-          ? '⚠ Não cabe! Arraste o andarilho ou use uma ajuda.'
-          : (podeSalvar
-              ? '⚠ Um gatinho não cabe. Rerolar ou Apagar pode salvar a partida.'
-              : '⚠ Um gatinho não cabe em lugar nenhum.'))
-      : 'Arraste um gatinho pra caixona.';
+  const podeSalvar = ajudasRerolar > 0 || ajudasDesfazer > 0 || ajudasApagar > 0 || ajudasRacao > 0;
+  el.textContent = travada
+    ? (temAndarilho
+        ? '⚠ Não cabe! Arraste o andarilho ou use uma ajuda.'
+        : (podeSalvar
+            ? '⚠ Um gatinho não cabe. Use Catnip, Laser, Churu ou Ração!'
+            : '⚠ Um gatinho não cabe em lugar nenhum.'))
+    : 'Arraste um gatinho pra caixona.';
 }
 /* Ronrono sintetizado, sem arquivo externo. Só toca depois de um toque do
    jogador (política de autoplay dos navegadores).
@@ -1289,7 +1612,7 @@ function packCellsIntoIntactEntries(coords, breed, hat = null, wanderer = false)
 }
 function spawnLeapingCat(wx, wy, breed, hat = null) {
   if (REDUCED) {
-    const bp = project(BOWL_POS.x, BOWL_POS.y, 12);
+    const bp = projectTable(BOWL_POS.x, BOWL_POS.y, 12);
     spawnHearts(bp.x, bp.y, 2);
     return;
   }
@@ -1300,21 +1623,25 @@ function spawnLeapingCat(wx, wy, breed, hat = null) {
     if (!usedSpots.has(i)) { spotIdx = i; break; }
   }
   const sp = BOWL_SPOTS[spotIdx];
+  // Converte posição da caixa (que pode estar girada!) pro referencial fixo da mesa
+  const scr = project(wx, wy, 0);
+  const tStart = unprojectTable(scr.x, scr.y);
   leapers.push({
     id: nextEntryId++,
-    startX: wx, startY: wy,
-    x: wx, y: wy, z: 4,
+    startX: tStart.x, startY: tStart.y,
+    x: tStart.x, y: tStart.y, z: 4,
     spotIdx,
     targetX: sp.x, targetY: sp.y, eatAngle: sp.eatAngle,
     breed, hat: hat || null,
     phase: 'jump',
     timer: 0,
-    heading: Math.atan2(-(sp.x - wx), sp.y - wy),
+    heading: Math.atan2(-(sp.x - tStart.x), sp.y - tStart.y),
     walkCycle: 0,
     bubble: null
   });
 }
-function resolveClearedCells(clearedCoords) {
+function resolveClearedCells(clearedCoords, opts = {}) {
+  const skipBowl = !!opts.skipBowl;
   const clearedSet = new Set(clearedCoords.map(([x, y]) => y * 8 + x));
   const touched = [];
   const touchedSet = new Set();
@@ -1353,7 +1680,7 @@ function resolveClearedCells(clearedCoords) {
     for (let ai = 0; ai < actors.length; ai++) {
       const { cleared, surviving } = groups[ai];
       const bIdx = (en.actorBreeds && en.actorBreeds[ai] !== undefined) ? en.actorBreeds[ai] : en.breed;
-      if (cleared.length > 0) {
+      if (cleared.length > 0 && !skipBowl) {
         const avgX = cleared.reduce((s, c) => s + c.x, 0) / cleared.length;
         const avgY = cleared.reduce((s, c) => s + c.y, 0) / cleared.length;
         const cc = cellCenter(avgX, avgY);
@@ -1424,7 +1751,7 @@ function checkAndClearLines(goldenFlag = false, silentNoCombo = false) {
   return { lines, comboBonus };
 }
 function place(piece, ox, oy) {
-  if (!demoMode) captureUndoSnapshot();
+  cancelarFechamentoPendente();
   const entry = createEntry(piece, ox, oy);
   lastPlacedBreed = piece.breed || 0;
   for (const c of entry.cells) grid[c.y * 8 + c.x] = entry;
@@ -1438,6 +1765,9 @@ function place(piece, ox, oy) {
   const pontosColocacao = entry.cells.length * (piece.golden ? 3 : 1);
   partida.pontosColocacao += pontosColocacao;
   score += pontosColocacao;
+  if (piece.variant.id === 'quad3') triggerBoxShake(performance.now(), 3.2, 320);
+  else if (piece.variant.id === 'quad2') triggerBoxShake(performance.now(), 2.1, 240);
+  else if (entry.cells.length >= 5) triggerBoxShake(performance.now(), 1.8, 220);
   const { lines, comboBonus } = checkAndClearLines(piece.golden, false);
   ronrono(piece.golden, lines);
   if (combo >= 2) mostrarMensagem('Combo x' + combo + '! +' + comboBonus + ' de bônus' +
@@ -1455,6 +1785,10 @@ function place(piece, ox, oy) {
   else if (lines) mostrarMensagem(lines > 1 ? lines + ' fileiras de uma vez!' : 'Fileira fechada!');
   if (score > record) { record = score; beatenRecord = true; if (!demoMode) storageSet('gatinhos-recorde', record); }
   if (turns > turnRecord) { turnRecord = turns; if (!demoMode) storageSet('gatinhos-recorde-turnos', turnRecord); }
+  if (!escalationNoticeShown && getDifficultyEscalation() > 0) {
+    escalationNoticeShown = true;
+    mostrarMensagem('🔥 Caixona agitada! Gatos maiores estão chegando.');
+  }
   updateHud();
   return entry;
 }
@@ -1477,10 +1811,11 @@ function abrirModalDecisao() {
   const empEl = document.getElementById('fimEmpacotada');
   if (decEl) decEl.hidden = false;
   if (empEl) empEl.hidden = true;
-  const temAjuda = (ajudasDesfazer > 0 && undoSnapshot)
-    || ajudasRacao > 0
+  const temGatos = placed && placed.some(e => e.cells && e.cells.some(c => c.alive));
+  const temAjuda = (ajudasDesfazer > 0 && temGatos)
+    || (ajudasRacao > 0 && temGatos)
     || (ajudasRerolar > 0 && hand.some(p => p))
-    || (ajudasApagar > 0 && hand.some(p => p))
+    || (ajudasApagar > 0 && temGatos)
     || (window.catboardTemAjudaExtra && window.catboardTemAjudaExtra());
   const txtEl = document.getElementById('fimDecisaoTexto');
   if (txtEl) txtEl.textContent = temAjuda
@@ -1491,39 +1826,46 @@ function abrirModalDecisao() {
   pintarAjudas();
 }
 function iniciarFechamentoCaixa() {
+  cancelarFechamentoPendente();
   if (over) return;
   over = true;
-  drag = null; boardGrab = null; apagarModo = false;
+  drag = null; boardGrab = null; ajudaModo = null;
   if (REDUCED) {
     packAnim = { mode: 'sealed', t: 1 };
     abrirModalDecisao();
   } else {
-    packAnim = { mode: 'closing', t: 0 };
+    packAnim = { mode: 'rotating', t: 0, startTurn: turn, endTurn: turn + Math.PI / 2 };
   }
   pintarAjudas();
 }
-function renderRankingLocal(atualItem) {
-  const ol = document.getElementById('fimRanking');
+const HOUSE_CATS = [
+  { nome: 'Frajola da Caixa', pontos: 120, turnos: 10, linhas: 3, npc: true, tag: '🐱 casa' },
+  { nome: 'Gatão Laranja',    pontos: 280, turnos: 20, linhas: 7, npc: true, tag: '🐱 casa' },
+  { nome: 'Mestre Siamês',    pontos: 520, turnos: 34, linhas: 14, npc: true, tag: '🐱 casa' },
+  { nome: 'Rei da Caixona',   pontos: 900, turnos: 52, linhas: 26, npc: true, tag: '👑 casa' },
+];
+function buildLivrinhoEntries(atualItem = null) {
+  const playerItems = (historico || []).map(p => ({ ...p, npc: false, _ref: p }));
+  const npcItems = HOUSE_CATS.map(h => ({ ...h, _ref: null }));
+  return [...playerItems, ...npcItems]
+    .sort((a, b) => (b.pontos || 0) - (a.pontos || 0) || (b.turnos || 0) - (a.turnos || 0));
+}
+function renderRankingList(ol, items, atualItem) {
   if (!ol) return;
-  const top = [...historico]
-    .sort((a, b) => (b.pontos || 0) - (a.pontos || 0) || (b.turnos || 0) - (a.turnos || 0))
-    .slice(0, 5);
   ol.replaceChildren();
-  if (!top.length) {
+  items.forEach((p, idx) => {
     const li = document.createElement('li');
-    li.textContent = 'Sua primeira caixa aparecerá aqui!';
-    ol.appendChild(li);
-    return;
-  }
-  top.forEach((p, idx) => {
-    const li = document.createElement('li');
-    const isNew = !!(atualItem && p === atualItem);
-    if (isNew) li.className = 'is-new';
+    const isNew = !!(atualItem && p._ref === atualItem);
+    if (p.npc) li.classList.add('is-npc');
+    if (isNew) li.classList.add('is-new');
     const left = document.createElement('span'); left.className = 'rk-left';
     const pos = document.createElement('strong'); pos.textContent = (idx + 1) + '.';
-    const pts = document.createElement('span'); pts.textContent = numero(p.pontos) + ' pts · ' + numero(p.turnos) + 't';
+    const label = p.npc
+      ? p.nome + ' · ' + numero(p.pontos)
+      : numero(p.pontos) + ' pts · ' + numero(p.turnos) + 't';
+    const pts = document.createElement('span'); pts.className = 'lk-name'; pts.textContent = label;
     left.append(pos, pts);
-    if (p.tag) {
+    if (p.tag && !p.npc) {
       const tg = document.createElement('span'); tg.className = 'rk-tag'; tg.textContent = p.tag;
       left.appendChild(tg);
     }
@@ -1531,10 +1873,56 @@ function renderRankingLocal(atualItem) {
     if (isNew) {
       const bd = document.createElement('span'); bd.className = 'fim-badge'; bd.textContent = 'NOVA';
       li.appendChild(bd);
+    } else if (p.npc) {
+      const bd = document.createElement('span'); bd.className = 'fim-badge npc'; bd.textContent = 'CASA';
+      li.appendChild(bd);
     }
     ol.appendChild(li);
   });
 }
+function renderRankingLocal(atualItem) {
+  renderRankingList(document.getElementById('fimRanking'), buildLivrinhoEntries(atualItem).slice(0, 5), atualItem);
+}
+function renderLivrinhoModal() {
+  renderRankingList(document.getElementById('livrinhoLista'), buildLivrinhoEntries(null).slice(0, 15), null);
+}
+function atualizarCarteiraUI() {
+  const rEl = document.getElementById('hwRerolar');
+  const aEl = document.getElementById('hwApagar');
+  const dEl = document.getElementById('hwDesfazer');
+  const bEl = document.getElementById('hwBest');
+  const pEl = document.getElementById('homePlayBtn');
+  if (rEl) rEl.textContent = wallet.rerolar;
+  if (aEl) aEl.textContent = wallet.apagar;
+  if (dEl) dEl.textContent = wallet.desfazer;
+  if (bEl) bEl.textContent = record || 0;
+  if (pEl) pEl.textContent = (turns > 0 && !over) ? '▶ Continuar' : '▶ Jogar';
+}
+window.catboardMergeCloudBoxes = cloudBoxes => {
+  if (!Array.isArray(cloudBoxes) || !cloudBoxes.length) return;
+  const seen = new Set(historico.map(p => p.data));
+  let added = 0;
+  for (const b of cloudBoxes) {
+    if (!b || !b.data || seen.has(b.data)) continue;
+    historico.push({
+      data: b.data, resultado: 'encerrada', tag: b.tag || '',
+      pontos: +b.pontos || 0, turnos: +b.turnos || 0, linhas: +b.linhas || 0,
+      fechamentos: 0, maiorFechamento: 0, comboMaximo: 0, douradas: 0,
+      gatos: 0, celulas: 0, pontosColocacao: 0, pontosLinhas: 0, bonusCombo: 0,
+      ajudasRerolar: 0, ajudasApagar: 0, ajudasDesfazer: 0, ajudasRacao: 0,
+      duracaoSegundos: 0, racas: Array(BREEDS.length).fill(0)
+    });
+    seen.add(b.data);
+    added++;
+  }
+  if (added) {
+    historico.sort((a, b) => (b.data || '').localeCompare(a.data || ''));
+    historico = historico.slice(0, HISTORICO_MAX);
+    if (!demoMode) storageSet(HISTORICO_KEY, JSON.stringify(historico));
+    renderHistorico();
+    renderLivrinhoModal();
+  }
+};
 function spawnFlyingPaw() {
   const statEl = document.getElementById('statTurnos');
   const rkEl = document.getElementById('fimRanking');
@@ -1560,6 +1948,9 @@ function spawnFlyingPaw() {
 }
 function empacotarEEnviar(instant = false) {
   const item = salvarPartida('encerrada') || partidaEncerradaItem;
+  if (item && !demoMode && typeof window.catboardSyncBoxToCloud === 'function') {
+    window.catboardSyncBoxToCloud(item);
+  }
   fimStage = 'empacotada';
   const decEl = document.getElementById('fimDecisao');
   const empEl = document.getElementById('fimEmpacotada');
@@ -1605,11 +1996,15 @@ function aplicarTagDaPartida(novaTag) {
   if (partidaEncerradaItem) {
     partidaEncerradaItem.tag = clean;
     if (!demoMode) storageSet(HISTORICO_KEY, JSON.stringify(historico));
+    if (!demoMode && typeof window.catboardSyncBoxToCloud === 'function') {
+      window.catboardSyncBoxToCloud(partidaEncerradaItem);
+    }
     renderRankingLocal(partidaEncerradaItem);
     renderHistorico();
   }
 }
 function afterMove() {
+  cancelarFechamentoPendente();
   if (hand.every(p => !p)) newHand();
   if (!over && hand.some(p => p && !fitsAnywhere(p.variant))) {
     const wBoard = placed.find(e => e.wanderer && e.cells.some(c => c.alive));
@@ -1622,15 +2017,25 @@ function afterMove() {
     }
   }
   pintarAjudas();
-  if (!over && !hand.some(p => p && fitsAnywhere(p.variant))) {
-    iniciarFechamentoCaixa();
+  if (!over && hand.some(Boolean) && !hand.some(p => p && fitsAnywhere(p.variant))) {
+    const delay = REDUCED ? 0 : (leapers.length > 0 ? 1050 : 480);
+    if (delay === 0) {
+      iniciarFechamentoCaixa();
+    } else {
+      pendingCloseTimer = setTimeout(() => {
+        pendingCloseTimer = null;
+        if (!over && hand.some(Boolean) && !hand.some(p => p && fitsAnywhere(p.variant))) {
+          iniciarFechamentoCaixa();
+        }
+      }, delay);
+    }
   }
 }
 
 /* ---------- sprite stacking & contorno único ---------- */
-function drawStackObject(targetCtx, model, wx, wy, liftZ = 0, selfAngle = 0, scale = 1.0, cx = BOARD_CX, cy = BOARD_CY) {
-  const p = project(wx, wy, liftZ, cx, cy);
-  const totalAngle = selfAngle + turn;
+function drawStackObjectAt(targetCtx, model, wx, wy, liftZ = 0, selfAngle = 0, scale = 1.0, ang = turn, cx = BOARD_CX, cy = BOARD_CY) {
+  const p = projectAtTurn(wx, wy, liftZ, ang, cx, cy);
+  const totalAngle = selfAngle + ang;
   const { sheet, count, w, h } = model;
   const originX = w / 2, originY = h / 2;
   for (let z = 0; z < count; z++) {
@@ -1641,6 +2046,12 @@ function drawStackObject(targetCtx, model, wx, wy, liftZ = 0, selfAngle = 0, sca
     targetCtx.drawImage(sheet, z * w, 0, w, h, -originX, -originY, w, h);
     targetCtx.restore();
   }
+}
+function drawStackObject(targetCtx, model, wx, wy, liftZ = 0, selfAngle = 0, scale = 1.0, cx = BOARD_CX, cy = BOARD_CY) {
+  drawStackObjectAt(targetCtx, model, wx, wy, liftZ, selfAngle, scale, turn, cx, cy);
+}
+function drawStackObjectTable(targetCtx, model, wx, wy, liftZ = 0, selfAngle = 0, scale = 1.0) {
+  drawStackObjectAt(targetCtx, model, wx, wy, liftZ, selfAngle, scale, BASE_TURN, BOARD_CX, BOARD_CY);
 }
 function compositeWithSingleOutline(targetCtx, srcCanvas, color = OUTLINE) {
   outCtx.globalCompositeOperation = 'source-over';
@@ -1708,9 +2119,16 @@ function drawBoxBack(hl) {
 
   // chão da caixona (papelão claro e quentinho)
   drawWorldPoly(lctx, [[-H, -H, 0], [H, -H, 0], [H, H, 0], [-H, H, 0]], '#e3b276', 'rgba(110,64,24,.6)');
-  // sombra suave projetada pelas paredes traseiras no chão
-  drawWorldPoly(lctx, [[-H, -H, 0], [H, -H, 0], [H, -H + 14, 0], [-H, -H + 14, 0]], 'rgba(82,42,10,.18)', null);
-  drawWorldPoly(lctx, [[H - 14, -H, 0], [H, -H, 0], [H, H, 0], [H - 14, H, 0]], 'rgba(82,42,10,.12)', null);
+  // sombra suave projetada dinamicamente pelas paredes traseiras (suporta rotação 90°!)
+  for (const w of backWalls) {
+    const nx = w.normal[0], ny = w.normal[1];
+    drawWorldPoly(lctx, [
+      [w.a[0], w.a[1], 0],
+      [w.b[0], w.b[1], 0],
+      [w.b[0] - nx * 13, w.b[1] - ny * 13, 0],
+      [w.a[0] - nx * 13, w.a[1] - ny * 13, 0],
+    ], w.name === 'N' || w.name === 'W' ? 'rgba(82,42,10,.17)' : 'rgba(82,42,10,.12)', null);
+  }
   // vinco central das abas inferiores
   const m1 = project(0, -H, 0), m2 = project(0, H, 0);
   lctx.strokeStyle = 'rgba(140,88,38,.26)';
@@ -1858,9 +2276,101 @@ function triggerBoxShake(now, amp = 2.2, dur = 260) {
   boxShakeAmp = amp;
 }
 function updateLiveBehaviors(dt, now) {
-  if (over || REDUCED) return;
+  // 0. Gatos pulando pra fora da caixa até a tigelinha de ração — NUNCA congelam no over!
+  if (!REDUCED) {
+    for (let i = leapers.length - 1; i >= 0; i--) {
+      const l = leapers[i];
+      l.timer += dt;
+      if (l.phase === 'jump') {
+        const t = Math.min(1, l.timer / 0.65);
+        l.x = l.startX + (l.targetX - l.startX) * t;
+        l.y = l.startY + (l.targetY - l.startY) * t;
+        l.z = 4 * 34 * t * (1 - t);
+        if (t >= 1) {
+          l.phase = 'eat'; l.timer = 0; l.z = 0;
+          l.heading = l.eatAngle;
+          const someoneTalking = leapers.some(o => o !== l && o.bubble && o.bubble.until > now);
+          if (!someoneTalking) {
+            l.bubble = { text: BOWL_PHRASES[Math.floor(Math.random() * BOWL_PHRASES.length)], until: now + 1400 };
+          }
+          const sp = projectTable(l.x, l.y, 16);
+          spawnHearts(sp.x, sp.y, 3);
+        }
+      } else if (l.phase === 'eat') {
+        l.heading = lerpAngle(l.heading, l.eatAngle, Math.min(1, dt * 12));
+        if (l.timer >= 1.65) {
+          l.phase = 'exit'; l.timer = 0;
+          l.startX = l.x; l.startY = l.y;
+          l.targetX = 36; l.targetY = 176;
+        }
+      } else if (l.phase === 'exit') {
+        const t = Math.min(1, l.timer / 0.9);
+        l.x = l.startX + (l.targetX - l.startX) * t;
+        l.y = l.startY + (l.targetY - l.startY) * t;
+        l.z = 0;
+        l.walkCycle += dt * 12;
+        l.heading = lerpAngle(l.heading, Math.atan2(-(l.targetX - l.startX), l.targetY - l.startY), Math.min(1, dt * 10));
+        if (t >= 1) leapers.splice(i, 1);
+      }
+    }
+  }
+  if (!REDUCED) {
+    // 0b. Gatos correndo atrás do pontinho vermelho do Laser (nunca congelam!)
+    for (let i = laserChasers.length - 1; i >= 0; i--) {
+      const ch = laserChasers[i];
+      ch.timer += dt;
+      const t = Math.min(1, ch.timer / ch.dur);
+      const td = Math.min(1, t + 0.14);
+      const zig = Math.sin(t * Math.PI * 5) * 18 * (1 - t * 0.35);
+      const zigD = Math.sin(td * Math.PI * 5) * 18 * (1 - td * 0.35);
+      const dx = ch.endX - ch.startX, dy = ch.endY - ch.startY;
+      const len = Math.max(1, Math.hypot(dx, dy));
+      const nx = -dy / len, ny = dx / len;
+      const px = ch.startX + dx * t + nx * zig, py = ch.startY + dy * t + ny * zig;
+      ch.dotX = ch.startX + dx * td + nx * zigD;
+      ch.dotY = ch.startY + dy * td + ny * zigD;
+      ch.heading = lerpAngle(ch.heading, Math.atan2(-(ch.dotX - px), ch.dotY - py), Math.min(1, dt * 16));
+      ch.x = px; ch.y = py;
+      ch.walkCycle += dt * 19;
+      if (t >= 1) laserChasers.splice(i, 1);
+    }
+    // 0c. Gatos chamados pelo Churu marchando reto pra baixo ("pra cima de você")!
+    for (let i = churuMarchers.length - 1; i >= 0; i--) {
+      const m = churuMarchers[i];
+      m.timer += dt;
+      if (m.timer < m.delay) continue;
+      const t = Math.min(1, (m.timer - m.delay) / m.dur);
+      m.x = m.startX + (m.endX - m.startX) * t;
+      m.y = m.startY + (m.endY - m.startY) * t;
+      m.z = t < 0.22 ? Math.sin((t / 0.22) * Math.PI) * 18 : 0;
+      m.walkCycle += dt * 14;
+      if (t >= 1) churuMarchers.splice(i, 1);
+    }
+  }
+  if (over || REDUCED) { boardTussle = null; return; }
+  // Brigas emergentes em QUALQUER matriz cheia 3x3 ou 2x2 com 2+ gatos distintos!
+  if (boardTussle && (drag || now >= boardTussle.until || !isBoardTussleStillValid(boardTussle))) {
+    boardTussle = null;
+    nextBoardTussleAt = now + 5800 + Math.random() * 4200;
+  } else if (!boardTussle && !drag && now >= nextBoardTussleAt) {
+    const cands = findBoardTussleCandidates();
+    if (cands.length) {
+      const c3 = cands.filter(c => c.size === 3);
+      const c2 = cands.filter(c => c.size === 2);
+      const pool = (c3.length && (!c2.length || Math.random() < 0.70)) ? c3 : c2;
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      boardTussle = {
+        ...pick,
+        until: now + (pick.size === 3 ? 2500 : 1700),
+        bubble: TUSSLE_PHRASES[Math.floor(Math.random() * TUSSLE_PHRASES.length)],
+        tint: '#fff1d0'
+      };
+    } else {
+      nextBoardTussleAt = now + 2600;
+    }
+  }
   for (const entry of placed) {
-    // 1. Gatos andarilhos (1x1 ou 2x2 pesado com tremor na caixa!)
+    // 1. Gatos andarilhos (1x1 ou 2x2 pesado: viram pro destino ANTES de andar — sem modo siri!)
     if (entry.wanderer && entry.wander && !(drag && drag.fromBoard === entry)) {
       if (entry.bellyUntil > now) continue;
       const w = entry.wander;
@@ -1875,16 +2385,24 @@ function updateLiveBehaviors(dt, now) {
             const [nx, ny] = free[Math.floor(Math.random() * free.length)];
             w.fromGx = entry.ox; w.fromGy = entry.oy;
             w.toGx = nx; w.toGy = ny;
-            w.prog = 0; w.state = 'walking';
             w.targetHeading = Math.atan2(-(nx - entry.ox), ny - entry.oy);
+            w.startHeading = w.heading;
+            w.prog = 0; w.state = 'turning';
           } else {
             w.timer = heavy ? (2.2 + Math.random() * 1.2) : (1.6 + Math.random() * 1.2);
           }
         }
+      } else if (w.state === 'turning') {
+        w.prog += dt / 0.16;
+        w.heading = lerpAngle(w.startHeading, w.targetHeading, Math.min(1, w.prog));
+        if (w.prog >= 1) {
+          w.heading = w.targetHeading;
+          w.prog = 0; w.state = 'walking';
+        }
       } else if (w.state === 'walking') {
         w.prog += dt / (heavy ? 1.15 : 0.85);
         w.walkCycle += dt * (heavy ? 7.5 : 11);
-        w.heading = lerpAngle(w.heading, w.targetHeading, Math.min(1, dt * (heavy ? 7 : 10)));
+        w.heading = w.targetHeading;
         if (w.prog >= 1) {
           if (entryFitsAt(entry, w.toGx, w.toGy)) {
             moveEntryCells(entry, w.toGx, w.toGy);
@@ -1923,54 +2441,13 @@ function updateLiveBehaviors(dt, now) {
       }
     }
 
-    // 3. 3x3: variações compostas brigam em nuvem de fumaça; gatão enorme tira soneca Zzz!
+    // 3. Gatão 3x3 gigante tira soneca Zzz! (brigas agora são emergentes em qualquer 3x3 / 2x2 cheio!)
     if (entry.variant.id === 'quad3' && entry.cells.every(c => c.alive)) {
       const qm = getQuad3Meta(entry.q3Style);
-      if (qm.tussle && now >= entry.nextTussleAt && now > entry.tussleUntil) {
-        entry.tussleUntil = now + 2400;
-        entry.nextTussleAt = now + 8000 + Math.random() * 4500;
-        entry.bubble = { text: TUSSLE_PHRASES[Math.floor(Math.random() * TUSSLE_PHRASES.length)], until: now + 2200, tint: '#fff1d0' };
-      } else if (qm.giant && now >= entry.nextTussleAt) {
+      if (qm.giant && now >= entry.nextTussleAt) {
         entry.nextTussleAt = now + 6500 + Math.random() * 4000;
         entry.bubble = { text: 'Zzz... ♪', until: now + 2000, tint: '#FFFDF7' };
       }
-    }
-  }
-
-  // 4. Gatos pulando pra fora da caixa até a tigelinha de ração
-  for (let i = leapers.length - 1; i >= 0; i--) {
-    const l = leapers[i];
-    l.timer += dt;
-    if (l.phase === 'jump') {
-      const t = Math.min(1, l.timer / 0.65);
-      l.x = l.startX + (l.targetX - l.startX) * t;
-      l.y = l.startY + (l.targetY - l.startY) * t;
-      l.z = 4 * 34 * t * (1 - t);
-      if (t >= 1) {
-        l.phase = 'eat'; l.timer = 0; l.z = 0;
-        l.heading = l.eatAngle;
-        const someoneTalking = leapers.some(o => o !== l && o.bubble && o.bubble.until > now);
-        if (!someoneTalking) {
-          l.bubble = { text: BOWL_PHRASES[Math.floor(Math.random() * BOWL_PHRASES.length)], until: now + 1400 };
-        }
-        const sp = project(l.x, l.y, 16);
-        spawnHearts(sp.x, sp.y, 3);
-      }
-    } else if (l.phase === 'eat') {
-      l.heading = lerpAngle(l.heading, l.eatAngle, Math.min(1, dt * 12));
-      if (l.timer >= 1.65) {
-        l.phase = 'exit'; l.timer = 0;
-        l.startX = l.x; l.startY = l.y;
-        l.targetX = 36; l.targetY = 176;
-      }
-    } else if (l.phase === 'exit') {
-      const t = Math.min(1, l.timer / 0.9);
-      l.x = l.startX + (l.targetX - l.startX) * t;
-      l.y = l.startY + (l.targetY - l.startY) * t;
-      l.z = 0;
-      l.walkCycle += dt * 12;
-      l.heading = lerpAngle(l.heading, Math.atan2(-(l.targetX - l.startX), l.targetY - l.startY), Math.min(1, dt * 10));
-      if (t >= 1) leapers.splice(i, 1);
     }
   }
 }
@@ -1991,7 +2468,49 @@ function drawActorWithClip(targetCtx, entry, actor, actorBreed, wx, wy, liftZ, a
   }
   drawStackObject(targetCtx, sheet, wx, wy, liftZ, angle, scale);
 }
-function drawTussleCloud(targetCtx, wx, wy, now, breeds) {
+function findBoardTussleCandidates() {
+  const out = [];
+  for (const size of [3, 2]) {
+    for (let oy = 0; oy <= 8 - size; oy++) {
+      for (let ox = 0; ox <= 8 - size; ox++) {
+        const actorKeys = new Set();
+        const breedSet = [];
+        const cellKeys = [];
+        let full = true;
+        for (let dy = 0; dy < size && full; dy++) {
+          for (let dx = 0; dx < size && full; dx++) {
+            const gx = ox + dx, gy = oy + dy;
+            const en = grid[gy * 8 + gx];
+            if (!en) { full = false; break; }
+            const { owner } = getEntryActorOwner(en);
+            const ci = en.cells.findIndex(c => c.x === gx && c.y === gy && c.alive);
+            if (ci < 0) { full = false; break; }
+            const ai = owner.has(ci) ? owner.get(ci) : 0;
+            const key = en.id + ':' + ai;
+            if (!actorKeys.has(key)) {
+              actorKeys.add(key);
+              const bIdx = (en.actorBreeds && en.actorBreeds[ai] !== undefined) ? en.actorBreeds[ai] : en.breed;
+              if (!breedSet.includes(bIdx)) breedSet.push(bIdx);
+            }
+            cellKeys.push(gy * 8 + gx);
+          }
+        }
+        if (full && actorKeys.size >= 2) {
+          out.push({ size, ox, oy, cellKeys, breeds: breedSet });
+        }
+      }
+    }
+  }
+  return out;
+}
+function isBoardTussleStillValid(tussle) {
+  if (!tussle) return false;
+  return tussle.cellKeys.every(k => !!grid[k]);
+}
+function clearBoardTussleIfNeeded() {
+  if (boardTussle && !isBoardTussleStillValid(boardTussle)) boardTussle = null;
+}
+function drawTussleCloud(targetCtx, wx, wy, now, breeds, scale = 1.0) {
   const c = project(wx, wy, 10);
   const bList = (breeds && breeds.length) ? breeds : [0, 2, 5];
   const t = now / 95;
@@ -2007,31 +2526,32 @@ function drawTussleCloud(targetCtx, wx, wy, now, breeds) {
   ];
   for (let i = 0; i < puffs.length; i++) {
     const [dx, dy, r, col] = puffs[i];
-    const px = Math.round(c.x + dx + Math.sin(t * 1.7 + i * 2.3) * 2.5);
-    const py = Math.round(c.y + dy + Math.cos(t * 1.9 + i * 1.7) * 2.2);
-    const rr = Math.round(r + Math.sin(t * 2.5 + i) * 1.6);
+    const px = Math.round(c.x + dx * scale + Math.sin(t * 1.7 + i * 2.3) * 2.5 * scale);
+    const py = Math.round(c.y + dy * scale + Math.cos(t * 1.9 + i * 1.7) * 2.2 * scale);
+    const rr = Math.max(4, Math.round((r + Math.sin(t * 2.5 + i) * 1.6) * scale));
     targetCtx.fillStyle = col;
     targetCtx.beginPath(); targetCtx.arc(px, py, rr, 0, Math.PI * 2); targetCtx.fill();
   }
 
   // 2. rabinhos, patinhas e cabecinhas reais (nas CORES REAIS dos gatos brigando!) saindo pra fora
-  for (let i = 0; i < 6; i++) {
+  const peekCount = scale >= 0.9 ? 6 : 4;
+  for (let i = 0; i < peekCount; i++) {
     const bIdx = bList[i % bList.length];
-    const ang = t * (i % 2 === 0 ? 0.55 : -0.45) + i * (Math.PI * 2 / 6);
-    const out = 21 + Math.sin(t * 2.1 + i * 1.9) * 6;
+    const ang = t * (i % 2 === 0 ? 0.55 : -0.45) + i * (Math.PI * 2 / peekCount);
+    const out = (21 + Math.sin(t * 2.1 + i * 1.9) * 6) * scale;
     const ox = wx + Math.cos(ang) * out;
     const oy = wy + Math.sin(ang) * out;
-    const oz = 7 + Math.abs(Math.sin(t * 2.6 + i)) * 7;
+    const oz = (7 + Math.abs(Math.sin(t * 2.6 + i)) * 7) * Math.max(0.75, scale);
     const key = i % 3 === 0 ? 'headPeek' : i % 3 === 1 ? 'tailPeek' : 'paw';
     const item = getSliceSheet(key, bIdx, false, false);
-    drawStackObject(targetCtx, item, ox, oy, oz, ang + Math.PI / 2, 1.0);
+    drawStackObject(targetCtx, item, ox, oy, oz, ang + Math.PI / 2, Math.max(0.78, scale));
   }
 
   // 3. estrelinhas / faíscas cartoon nas bordas
   for (let i = 0; i < 4; i++) {
     const ang = t * 0.9 + i * (Math.PI / 2);
-    const sx = Math.round(c.x + Math.cos(ang) * 26);
-    const sy = Math.round(c.y + Math.sin(ang) * 19);
+    const sx = Math.round(c.x + Math.cos(ang) * 26 * scale);
+    const sy = Math.round(c.y + Math.sin(ang) * 19 * scale);
     targetCtx.fillStyle = i % 2 === 0 ? '#F5C542' : '#EB5E78';
     targetCtx.fillRect(sx - 2, sy, 5, 1);
     targetCtx.fillRect(sx, sy - 2, 1, 5);
@@ -2044,19 +2564,29 @@ function drawBoxSealedFlaps(t, now) {
   const e = 1 - Math.pow(1 - Math.min(1, t), 3);
   const zEdge = WALL_H;
   const zTip = WALL_H + (1 - e) * 14;
-  // paredes frontais sobem junto com o fechamento pra caixa virar cubo 3D fechado
+  // paredes frontais dinâmicas (suportam qualquer rotação de 90°!)
   const wallNow = Math.round(6 + (WALL_H - 6) * e);
-  drawWorldPoly(lctx, [[-H, H, 0], [H, H, 0], [H, H, wallNow], [-H, H, wallNow]], '#dda968', '#6b3e18', 1);
-  drawWorldPoly(lctx, [[-H, -H, 0], [-H, H, 0], [-H, H, wallNow], [-H, -H, wallNow]], '#d39e5d', '#6b3e18', 1);
+  const frontWalls = BOX_WALLS.map(wallInfo).filter(w => w.isFront).sort((a, b) => a.depth - b.depth);
+  for (const w of frontWalls) {
+    drawWorldPoly(lctx, [
+      [w.a[0], w.a[1], 0],
+      [w.b[0], w.b[1], 0],
+      [w.b[0], w.b[1], wallNow],
+      [w.a[0], w.a[1], wallNow],
+    ], w.fill, '#6b3e18', 1);
+  }
   // 4 abas fechando sobre o topo da caixona até o vinco central
   drawWorldPoly(lctx, [[-H, -H, zEdge], [0, -H, zEdge], [0, -H + H * e, zTip], [-H, -H + H * e, zTip]], '#d9a466', '#6b3e18', 1);
   drawWorldPoly(lctx, [[0, -H, zEdge], [H, -H, zEdge], [H, -H + H * e, zTip], [0, -H + H * e, zTip]], '#cf9757', '#6b3e18', 1);
   drawWorldPoly(lctx, [[-H, H, zEdge], [0, H, zEdge], [0, H - H * e, zTip], [-H, H - H * e, zTip]], '#e3b276', '#6b3e18', 1);
   drawWorldPoly(lctx, [[0, H, zEdge], [H, H, zEdge], [H, H - H * e, zTip], [0, H - H * e, zTip]], '#dda968', '#6b3e18', 1);
   if (t > 0.55) {
-    // fita crepe central selando a caixona (topo + descendo na frente)
+    // fita crepe central selando a caixona (topo + descendo na frente visível)
     drawWorldPoly(lctx, [[-11, -H, WALL_H + 1], [11, -H, WALL_H + 1], [11, H, WALL_H + 1], [-11, H, WALL_H + 1]], 'rgba(248,229,186,.94)', 'rgba(140,88,38,.55)', 1);
-    drawWorldPoly(lctx, [[-11, H, WALL_H - 10], [11, H, WALL_H - 10], [11, H, WALL_H + 1], [-11, H, WALL_H + 1]], 'rgba(248,229,186,.92)', 'rgba(140,88,38,.48)', 1);
+    for (const w of frontWalls) {
+      if (w.name === 'S') drawWorldPoly(lctx, [[-11, H, WALL_H - 10], [11, H, WALL_H - 10], [11, H, WALL_H + 1], [-11, H, WALL_H + 1]], 'rgba(248,229,186,.92)', 'rgba(140,88,38,.48)', 1);
+      if (w.name === 'N') drawWorldPoly(lctx, [[-11, -H, WALL_H - 10], [11, -H, WALL_H - 10], [11, -H, WALL_H + 1], [-11, -H, WALL_H + 1]], 'rgba(248,229,186,.92)', 'rgba(140,88,38,.48)', 1);
+    }
   }
   if (t > 0.75) {
     // patinha teimosa saindo pela fresta e acenando!
@@ -2071,7 +2601,15 @@ function draw(now) {
   const dt = lastFrameMs ? Math.min(0.05, (now - lastFrameMs) / 1000) : 0.016;
   lastFrameMs = now;
   updateLiveBehaviors(dt, now);
-  if (packAnim.mode === 'closing') {
+  if (packAnim.mode === 'rotating') {
+    packAnim.t = Math.min(1, packAnim.t + dt / 0.55);
+    const e = packAnim.t < 0.5 ? 2 * packAnim.t * packAnim.t : 1 - Math.pow(-2 * packAnim.t + 2, 2) / 2;
+    turn = packAnim.startTurn + (packAnim.endTurn - packAnim.startTurn) * e;
+    if (packAnim.t >= 1) {
+      turn = packAnim.endTurn;
+      packAnim = { mode: 'closing', t: 0 };
+    }
+  } else if (packAnim.mode === 'closing') {
     packAnim.t = Math.min(1, packAnim.t + dt / 0.65);
     if (packAnim.t >= 1) {
       packAnim.mode = 'sealed';
@@ -2137,19 +2675,7 @@ function draw(now) {
     const dropLift = (!REDUCED && dropAge < 260) ? Math.abs(Math.sin(dropAge / 260 * Math.PI * 2)) * (1 - dropAge / 260) * 4 : 0;
     const petLift = (!REDUCED && petActive) ? Math.sin((now - entry.petAt) / 60) * 1.4 * (1 - (now - entry.petAt) / 700) : 0;
 
-    // 3x3 em briga cartoon!
-    if (entry.variant.id === 'quad3' && getQuad3Meta(entry.q3Style).tussle && entry.tussleUntil > now && entry.cells.every(c => c.alive)) {
-      const cc = cellCenter(entry.ox + entry.variant.avgX, entry.oy + entry.variant.avgY);
-      const p = project(cc.x, cc.y, 0);
-      renderList.push({
-        depth: p.depth, rx: p.rx, id: entry.id,
-        draw: () => drawTussleCloud(stackCtx, cc.x, cc.y, now, entry.actorBreeds)
-      });
-      if (entry.bubble && entry.bubble.until > now) {
-        queueSpeech(p.x, p.y - 26, entry.bubble.text, entry.bubble.tint || '#FFFDF7');
-      }
-      continue;
-    }
+    // Briga emergente: oculta gatos somente quando estiver dentro da nuvem ativa? (nuvem desenha por cima!)
 
     // 1x1 virando de barriguinha (BELLY_SLICES + 4 patas chutando!)
     if ((entry.variant.id === 'um' || (entry.wanderer && !entry.heavyWanderer)) && entry.bellyUntil > now && entry.cells.some(c => c.alive)) {
@@ -2196,7 +2722,7 @@ function draw(now) {
       const t = w.walkCycle;
       const bodyBob = walking ? Math.abs(Math.sin(t * 2)) * (heavy ? 1.5 : 1.1) : Math.sin(now / (heavy ? 640 : 520)) * 0.35;
       const bodyRoll = walking ? Math.sin(t) * (heavy ? 0.08 : 0.06) : 0;
-      const heading = heavy ? 0 : w.heading;
+      const heading = w.heading;
       renderList.push({
         depth: p.depth, rx: p.rx, id: entry.id,
         draw: () => {
@@ -2212,7 +2738,8 @@ function draw(now) {
             drawStackObject(stackCtx, bodyS, cc.x, cc.y, bodyBob + dropLift + petLift, heading + bodyRoll, 1.0);
             if (entry.hat) {
               const hatS = getSliceSheet(entry.hat, 0, false, true);
-              drawStackObject(stackCtx, hatS, cc.x, cc.y + 13.0, 13.8 + bodyBob + dropLift + petLift, heading + bodyRoll, 1.15);
+              const ca = Math.cos(heading), sa = Math.sin(heading);
+              drawStackObject(stackCtx, hatS, cc.x - 13.0 * sa, cc.y + 13.0 * ca, 13.8 + bodyBob + dropLift + petLift, heading + bodyRoll, 1.15);
             }
           } else {
             const paws = walking ? [
@@ -2267,13 +2794,26 @@ function draw(now) {
     }
   }
 
+  // Briga emergente 3x3 / 2x2 desenhada por cima dos gatos daquela matriz
+  if (boardTussle && isBoardTussleStillValid(boardTussle) && !drag) {
+    const tc = cellCenter(boardTussle.ox + (boardTussle.size - 1) / 2, boardTussle.oy + (boardTussle.size - 1) / 2);
+    const tp = project(tc.x, tc.y, 0);
+    const tScale = boardTussle.size === 3 ? 1.0 : 0.68;
+    renderList.push({
+      depth: tp.depth + 26, rx: tp.rx, id: 999999,
+      draw: () => drawTussleCloud(stackCtx, tc.x, tc.y, now, boardTussle.breeds, tScale)
+    });
+    if (boardTussle.bubble) {
+      queueSpeech(tp.x, tp.y - (boardTussle.size === 3 ? 26 : 18), boardTussle.bubble, boardTussle.tint || '#fff1d0');
+    }
+  }
   renderList.sort((a, b) => a.depth - b.depth || a.rx - b.rx || a.id - b.id);
   stackCtx.clearRect(0, 0, LOW_W, LOW_H);
   for (const item of renderList) item.draw();
   compositeWithSingleOutline(lctx, stackCanvas, OUTLINE);
 
   drawBoxFront();
-  if (packAnim.mode !== 'open') drawBoxSealedFlaps(packAnim.t, now);
+  if (packAnim.mode === 'closing' || packAnim.mode === 'sealed') drawBoxSealedFlaps(packAnim.t, now);
   lctx.restore();
 
   // bandeja (3 slots usando o mesmo drawStackObject + contorno único!)
@@ -2286,24 +2826,70 @@ function draw(now) {
       : piece && piece.wanderer ? '#e8f5ee' : '#fff8ec';
     lctx.beginPath(); lctx.roundRect(sx, TRAY_Y, SLOT_W, SLOT_H, 7); lctx.fill();
     lctx.save();
-    if (piece && !cabe) lctx.setLineDash([4, 3]);
-    lctx.strokeStyle = piece && !cabe ? '#b3261e'
-      : selected === i ? '#de864a'
-      : piece && piece.golden ? '#c98a12'
-      : piece && piece.wanderer ? '#4f8f6b' : '#c9a06b';
-    lctx.lineWidth = selected === i || (piece && !cabe) ? 2 : 1;
+    if (ajudaModo === 'catnip' && piece) {
+      lctx.setLineDash([4, 3]);
+      lctx.strokeStyle = '#2f6a49';
+      lctx.lineWidth = 2;
+    } else if (piece && !cabe) {
+      lctx.setLineDash([4, 3]);
+      lctx.strokeStyle = '#b3261e';
+      lctx.lineWidth = 2;
+    } else {
+      lctx.strokeStyle = selected === i ? '#de864a'
+        : piece && piece.golden ? '#c98a12'
+        : piece && piece.wanderer ? '#4f8f6b' : '#c9a06b';
+      lctx.lineWidth = selected === i ? 2 : 1;
+    }
     lctx.stroke();
     lctx.restore();
 
+    const delAnim = trayDeleteAnim[i];
+    if (delAnim) {
+      const elp = now - delAnim.startAt;
+      if (REDUCED || elp >= delAnim.dur) {
+        trayDeleteAnim[i] = null;
+      } else {
+        const dp = delAnim.piece, dv = dp.variant;
+        const dtNorm = Math.max(0, Math.min(1, elp / delAnim.dur));
+        const eShrink = 1 - dtNorm * dtNorm;
+        const baseSpanW = (dv.cols + dv.rows) * TILE * 0.7071 + 14;
+        const baseSpanH = (dv.cols + dv.rows) * TILE * 0.7071 * SQUASH + 24;
+        const dsc = Math.min((SLOT_W - 10) / baseSpanW, (SLOT_H - 28) / baseSpanH, 1.0) * eShrink;
+        const dccx = sx + SLOT_W / 2, dccy = TRAY_Y + (SLOT_H - 18) / 2 + 5;
+        stackCtx.clearRect(0, 0, LOW_W, LOW_H);
+        const da = getPieceActors(dv, dp.q3Style);
+        const db = (dp.actorBreeds && dp.actorBreeds.length === da.length) ? dp.actorBreeds : [dp.breed];
+        for (let ai = 0; ai < da.length; ai++) {
+          const a = da[ai], bIdx = db[ai] !== undefined ? db[ai] : dp.breed;
+          const wx = (a.ax - dv.avgX) * TILE * dsc, wy = (a.ay - dv.avgY) * TILE * dsc;
+          drawStackObjectAt(stackCtx, getSliceSheet(a.model, bIdx, false, false), wx, wy, a.liftZ * dsc, a.angle + dtNorm * 0.35, dsc, BASE_TURN, dccx, dccy);
+        }
+        lctx.save();
+        lctx.globalAlpha = eShrink;
+        compositeWithSingleOutline(lctx, stackCanvas, OUTLINE);
+        lctx.restore();
+      }
+    }
     if (!piece || (drag && drag.index === i)) continue;
     const v = piece.variant;
-    // escala adaptada ao footprint isométrico pra caber folgado no slot
+    // escala adaptada ao footprint isométrico + pulinho parabólico ao entrar na bandeja!
     const spanIsoW = (v.cols + v.rows) * TILE * 0.7071 + 14;
     const spanIsoH = (v.cols + v.rows) * TILE * 0.7071 * SQUASH + 24;
-    const sc = Math.min((SLOT_W - 10) / spanIsoW, (SLOT_H - 28) / spanIsoH, 1.0);
+    let sc = Math.min((SLOT_W - 10) / spanIsoW, (SLOT_H - 28) / spanIsoH, 1.0);
+    let jumpDy = 0;
+    if (!REDUCED && piece.spawnAt) {
+      const spElp = now - piece.spawnAt;
+      if (spElp < 0) { continue; }
+      if (spElp < 380) {
+        const spT = spElp / 380;
+        jumpDy = (1 - spT) * 42 - Math.sin(spT * Math.PI) * 24;
+        const pop = spT < 0.75 ? (0.55 + (spT / 0.75) * 0.53) : (1.08 - ((spT - 0.75) / 0.25) * 0.08);
+        sc *= pop;
+      }
+    }
     const bob = REDUCED ? 0 : Math.sin(now / 620 + i * 2.1) * 1.1;
     const ccx = sx + SLOT_W / 2;
-    const ccy = TRAY_Y + (SLOT_H - 18) / 2 + 5 + bob;
+    const ccy = TRAY_Y + (SLOT_H - 18) / 2 + 5 + bob + jumpDy;
 
     // pads isométricos sob a peça no slot (com a cor de cada gato composto!)
     const pActors = getPieceActors(v, piece.q3Style);
@@ -2364,6 +2950,47 @@ function draw(now) {
       lctx.textAlign = 'center'; lctx.textBaseline = 'middle';
       lctx.fillText('!', sx + SLOT_W - 10, TRAY_Y + 10.5);
     }
+    // 🌿 Nuvem fofa de Catnip (sem patinhas!) + folhinhas verdes
+    const cn = trayCatnipAnim[i];
+    if (cn) {
+      const elp = now - cn.startAt;
+      if (REDUCED || elp >= cn.dur) {
+        trayCatnipAnim[i] = null;
+      } else {
+        const ct = Math.max(0, Math.min(1, elp / cn.dur));
+        const alpha = ct < 0.35 ? 1 : (1 - (ct - 0.35) / 0.65);
+        const midX = sx + SLOT_W / 2, midY = TRAY_Y + (SLOT_H - 18) / 2 + 2;
+        lctx.save();
+        lctx.globalAlpha = Math.max(0, alpha);
+        const cpuffs = [[0,0,15],[ -12,-5,10],[12,-4,10],[-9,8,9],[10,7,9],[0,-11,8]];
+        for (let k = 0; k < cpuffs.length; k++) {
+          const [dx, dy, rad] = cpuffs[k];
+          const px = Math.round(midX + dx * (0.7 + ct * 0.55));
+          const py = Math.round(midY + dy * (0.7 + ct * 0.55) - ct * 4);
+          const rr = Math.round(rad * (0.85 + Math.sin(ct * Math.PI) * 0.35));
+          lctx.fillStyle = OUTLINE;
+          lctx.beginPath(); lctx.arc(px, py, rr + 1, 0, Math.PI * 2); lctx.fill();
+        }
+        for (let k = 0; k < cpuffs.length; k++) {
+          const [dx, dy, rad] = cpuffs[k];
+          const px = Math.round(midX + dx * (0.7 + ct * 0.55));
+          const py = Math.round(midY + dy * (0.7 + ct * 0.55) - ct * 4);
+          const rr = Math.round(rad * (0.85 + Math.sin(ct * Math.PI) * 0.35));
+          lctx.fillStyle = k % 2 === 0 ? '#f4fff6' : '#d6f0db';
+          lctx.beginPath(); lctx.arc(px, py, rr, 0, Math.PI * 2); lctx.fill();
+        }
+        // folhinhas verdes de catnip polvilhadas
+        for (let k = 0; k < 5; k++) {
+          const lx = Math.round(midX + Math.sin(k * 2.1 + ct * 4) * (16 + ct * 12));
+          const ly = Math.round(midY - 14 + ct * 28 + Math.cos(k * 1.7) * 6);
+          lctx.fillStyle = '#2f6a49';
+          lctx.fillRect(lx - 1, ly, 3, 2);
+          lctx.fillStyle = '#6abf87';
+          lctx.fillRect(lx, ly, 1, 1);
+        }
+        lctx.restore();
+      }
+    }
   }
 
   // peça sendo arrastada (wiggle ao pegar!)
@@ -2396,16 +3023,16 @@ function draw(now) {
     lctx.restore();
   }
 
-  // tigelinha de ração + gatinhos pulando pra fora da caixa pra comer!
-  const bowlP = project(BOWL_POS.x, BOWL_POS.y, 0);
+  // tigelinha de ração + gatinhos pulando (referencial fixo da mesa — não gira com a caixa!)
+  const bowlP = projectTable(BOWL_POS.x, BOWL_POS.y, 0);
   lctx.fillStyle = 'rgba(59,34,25,.18)';
   lctx.beginPath(); lctx.ellipse(bowlP.x, bowlP.y + 1, 8, 5, 0, 0, Math.PI * 2); lctx.fill();
   const bowlItems = [{
     depth: bowlP.depth, id: -1,
-    draw: () => drawStackObject(stackCtx, getSliceSheet('bowl', 0, false, 'prop'), BOWL_POS.x, BOWL_POS.y, 0, 0, 1.0)
+    draw: () => drawStackObjectTable(stackCtx, getSliceSheet('bowl', 0, false, 'prop'), BOWL_POS.x, BOWL_POS.y, 0, 0, 1.0)
   }];
   for (const l of leapers) {
-    const lp = project(l.x, l.y, 0);
+    const lp = projectTable(l.x, l.y, 0);
     // sombra no chão enquanto pula/come/sai
     lctx.fillStyle = l.phase === 'jump' ? 'rgba(59,34,25,.12)' : 'rgba(59,34,25,.18)';
     lctx.beginPath(); lctx.ellipse(lp.x, lp.y + 1, l.phase === 'jump' ? 6 : 9, l.phase === 'jump' ? 4 : 5, 0, 0, Math.PI * 2); lctx.fill();
@@ -2425,16 +3052,19 @@ function draw(now) {
           [-4.2,  3.5 - Math.cos(t) * 2.2,                 Math.max(0, Math.sin(t) * 3.0)],
           [ 3.2,  3.5 - Math.cos(t + Math.PI) * 2.2,       Math.max(0, Math.sin(t + Math.PI) * 3.0)],
         ] : [[-4,-4, l.phase === 'jump' ? -1.5 : 0],[3,-4, l.phase === 'jump' ? -1.5 : 0],[-4,3,0],[3,3,0]];
-        drawPaws(stackCtx, paws, l.x, l.y, l.z + bob, l.heading, l.breed, 0.92);
-        drawStackObject(stackCtx, getSliceSheet('cat1', l.breed, false, false), l.x, l.y, l.z + bob, l.heading + roll, 0.92);
+        const pawS = getSliceSheet('paw', l.breed, false, false);
+        const ca0 = Math.cos(l.heading), sa0 = Math.sin(l.heading);
+        for (const [lx, ly, exZ = 0] of paws) {
+          drawStackObjectTable(stackCtx, pawS, l.x + lx * ca0 - ly * sa0, l.y + lx * sa0 + ly * ca0, l.z + bob + exZ, l.heading, 0.92);
+        }
+        drawStackObjectTable(stackCtx, getSliceSheet('cat1', l.breed, false, false), l.x, l.y, l.z + bob, l.heading + roll, 0.92);
         if (l.hat) {
-          const ca = Math.cos(l.heading), sa = Math.sin(l.heading);
-          drawStackObject(stackCtx, getSliceSheet(l.hat, 0, false, true), l.x - 3.8 * sa, l.y + 3.8 * ca, l.z + bob + 12.6, l.heading + roll, 0.92);
+          drawStackObjectTable(stackCtx, getSliceSheet(l.hat, 0, false, true), l.x - 3.8 * sa0, l.y + 3.8 * ca0, l.z + bob + 12.6, l.heading + roll, 0.92);
         }
       }
     });
     if (l.bubble && l.bubble.until > now) {
-      const bp = project(l.x, l.y, l.z + 20);
+      const bp = projectTable(l.x, l.y, l.z + 20);
       queueSpeech(bp.x, bp.y, l.bubble.text, '#FFFDF7');
     }
   }
@@ -2442,6 +3072,102 @@ function draw(now) {
   stackCtx.clearRect(0, 0, LOW_W, LOW_H);
   for (const bi of bowlItems) bi.draw();
   compositeWithSingleOutline(lctx, stackCanvas, OUTLINE);
+
+  // 🔴 Gatos correndo atrás do pontinho vermelho do Laser (com halo + alvo daltônico-safe!)
+  if (laserChasers.length) {
+    const chItems = [];
+    for (const ch of laserChasers) {
+      const cp = projectTable(ch.x, ch.y, 0);
+      lctx.fillStyle = 'rgba(59,34,25,.18)';
+      lctx.beginPath(); lctx.ellipse(cp.x, cp.y + 1, 8, 5, 0, 0, Math.PI * 2); lctx.fill();
+      chItems.push({
+        depth: cp.depth, id: ch.id,
+        draw: () => {
+          const t = ch.walkCycle;
+          const bob = Math.abs(Math.sin(t * 2)) * 1.6;
+          const paws = [
+            [-4.2, -5.5 - Math.cos(t + Math.PI + 0.3) * 2.5, Math.max(0, Math.sin(t + Math.PI + 0.3) * 3.2)],
+            [ 3.2, -5.5 - Math.cos(t + 0.3) * 2.5,           Math.max(0, Math.sin(t + 0.3) * 3.2)],
+            [-4.2,  3.5 - Math.cos(t) * 2.5,                 Math.max(0, Math.sin(t) * 3.2)],
+            [ 3.2,  3.5 - Math.cos(t + Math.PI) * 2.5,       Math.max(0, Math.sin(t + Math.PI) * 3.2)],
+          ];
+          const pawS = getSliceSheet('paw', ch.breed, false, false);
+          const ca0 = Math.cos(ch.heading), sa0 = Math.sin(ch.heading);
+          for (const [lx, ly, exZ = 0] of paws) {
+            drawStackObjectTable(stackCtx, pawS, ch.x + lx * ca0 - ly * sa0, ch.y + lx * sa0 + ly * ca0, bob + exZ, ch.heading, 0.95);
+          }
+          drawStackObjectTable(stackCtx, getSliceSheet('cat1', ch.breed, false, false), ch.x, ch.y, bob, ch.heading, 0.95);
+          if (ch.hat) {
+            drawStackObjectTable(stackCtx, getSliceSheet(ch.hat, 0, false, true), ch.x - 4 * sa0, ch.y + 4 * ca0, bob + 13.0, ch.heading, 0.95);
+          }
+        }
+      });
+      if (ch.bubble && ch.bubble.until > now) {
+        queueSpeech(cp.x, cp.y - 22, ch.bubble.text, '#fff1d0');
+      }
+      // Pontinho vermelho do laser com anel branco + cruz fina (visível também em P&B!)
+      const dp = projectTable(ch.dotX, ch.dotY, 2);
+      lctx.save();
+      lctx.fillStyle = 'rgba(255,253,247,.95)';
+      lctx.beginPath(); lctx.arc(dp.x, dp.y, 6, 0, Math.PI * 2); lctx.fill();
+      lctx.strokeStyle = OUTLINE; lctx.lineWidth = 1.2; lctx.stroke();
+      lctx.fillStyle = '#d92020';
+      lctx.beginPath(); lctx.arc(dp.x, dp.y, 3.6, 0, Math.PI * 2); lctx.fill();
+      lctx.strokeStyle = '#FFFDF7'; lctx.lineWidth = 1;
+      lctx.beginPath(); lctx.moveTo(dp.x - 8, dp.y); lctx.lineTo(dp.x - 4, dp.y);
+      lctx.moveTo(dp.x + 4, dp.y); lctx.lineTo(dp.x + 8, dp.y);
+      lctx.moveTo(dp.x, dp.y - 8); lctx.lineTo(dp.x, dp.y - 4);
+      lctx.moveTo(dp.x, dp.y + 4); lctx.lineTo(dp.x, dp.y + 8); lctx.stroke();
+      lctx.restore();
+    }
+    chItems.sort((a, b) => a.depth - b.depth || a.id - b.id);
+    stackCtx.clearRect(0, 0, LOW_W, LOW_H);
+    for (const ci of chItems) ci.draw();
+    compositeWithSingleOutline(lctx, stackCanvas, OUTLINE);
+  }
+
+  // 🥫 Gatos do Churu marchando em bando reto pra baixo da tela ("pra cima de você")!
+  if (churuMarchers.length) {
+    const cmItems = [];
+    for (const m of churuMarchers) {
+      if (m.timer < m.delay) continue;
+      const mp = projectTable(m.x, m.y, 0);
+      lctx.fillStyle = 'rgba(59,34,25,.18)';
+      lctx.beginPath(); lctx.ellipse(mp.x, mp.y + 1, 9, 5, 0, 0, Math.PI * 2); lctx.fill();
+      const sc = 0.95 + Math.min(0.28, (mp.y - 120) / 700);
+      cmItems.push({
+        depth: mp.depth, id: m.id,
+        draw: () => {
+          const t = m.walkCycle;
+          const bob = Math.abs(Math.sin(t * 2)) * 1.3;
+          const paws = [
+            [-4.2, -5.5 - Math.cos(t + Math.PI + 0.3) * 2.3, Math.max(0, Math.sin(t + Math.PI + 0.3) * 3.0)],
+            [ 3.2, -5.5 - Math.cos(t + 0.3) * 2.3,           Math.max(0, Math.sin(t + 0.3) * 3.0)],
+            [-4.2,  3.5 - Math.cos(t) * 2.3,                 Math.max(0, Math.sin(t) * 3.0)],
+            [ 3.2,  3.5 - Math.cos(t + Math.PI) * 2.3,       Math.max(0, Math.sin(t + Math.PI) * 3.0)],
+          ];
+          const pawS = getSliceSheet('paw', m.breed, false, false);
+          const ca0 = Math.cos(m.heading), sa0 = Math.sin(m.heading);
+          for (const [lx, ly, exZ = 0] of paws) {
+            drawStackObjectTable(stackCtx, pawS, m.x + lx * ca0 - ly * sa0, m.y + lx * sa0 + ly * ca0, m.z + bob + exZ, m.heading, sc);
+          }
+          drawStackObjectTable(stackCtx, getSliceSheet('cat1', m.breed, false, false), m.x, m.y, m.z + bob, m.heading, sc);
+          if (m.hat) {
+            drawStackObjectTable(stackCtx, getSliceSheet(m.hat, 0, false, true), m.x - 4 * sa0, m.y + 4 * ca0, m.z + bob + 13.0 * sc, m.heading, sc);
+          }
+        }
+      });
+      if (m.bubble && m.bubble.until > now) {
+        queueSpeech(mp.x, mp.y - m.z - 22, m.bubble.text, '#fff3c4');
+      }
+    }
+    if (cmItems.length) {
+      cmItems.sort((a, b) => a.depth - b.depth || a.id - b.id);
+      stackCtx.clearRect(0, 0, LOW_W, LOW_H);
+      for (const mi of cmItems) mi.draw();
+      compositeWithSingleOutline(lctx, stackCanvas, OUTLINE);
+    }
+  }
 
   drawHearts(now);
 
@@ -2459,7 +3185,7 @@ function draw(now) {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText('CatBoard · ↑↑ frágil', tela.width * 0.34, (BOARD_CY + 96) * scY);
 
-  // pílula clicável da tigelinha de ração (Pspsps!)
+  // pílula clicável da tigelinha de ração (Pspsps!) + barra de progresso X/10
   const bowlUrgent = !over && ajudasRacao > 0 && hand.some(p => p && !fitsAnywhere(p.variant));
   const bowlPulse = (!REDUCED && bowlUrgent) ? (1 + Math.sin(now / 180) * 0.07) : 1;
   const bbx = bowlP.x * scX;
@@ -2469,7 +3195,7 @@ function draw(now) {
   ctx.scale(bowlPulse, bowlPulse);
   const bLabel = '🥣 ' + ajudasRacao;
   ctx.font = 'bold 14px system-ui, sans-serif';
-  const bw = Math.max(54, ctx.measureText(bLabel).width + 18), bh = 25;
+  const bw = Math.max(60, ctx.measureText(bLabel).width + 18), bh = 25;
   ctx.fillStyle = ajudasRacao > 0 ? '#fff3c4' : '#e8dfd0';
   ctx.strokeStyle = ajudasRacao > 0 ? OUTLINE : 'rgba(59,34,25,.42)';
   ctx.lineWidth = ajudasRacao > 0 ? 2.2 : 1.5;
@@ -2477,6 +3203,20 @@ function draw(now) {
   ctx.fillStyle = ajudasRacao > 0 ? OUTLINE : 'rgba(59,34,25,.55)';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(bLabel, 0, 1);
+  // mini progresso das 10 linhas pra recarregar ração
+  const progTxt = linhasParaRacao + '/' + LINHAS_POR_RACAO;
+  const barW = 54, barH = 6, barY = bh / 2 + 5;
+  ctx.fillStyle = 'rgba(255,248,236,.92)';
+  ctx.strokeStyle = OUTLINE; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.roundRect(-barW / 2, barY, barW, barH, 999); ctx.fill(); ctx.stroke();
+  const fillW = Math.max(0, Math.min(1, linhasParaRacao / LINHAS_POR_RACAO)) * (barW - 2);
+  if (fillW > 0) {
+    ctx.fillStyle = '#a94d18';
+    ctx.beginPath(); ctx.roundRect(-barW / 2 + 1, barY + 1, fillW, barH - 2, 999); ctx.fill();
+  }
+  ctx.font = 'bold 10px system-ui, sans-serif';
+  ctx.fillStyle = OUTLINE;
+  ctx.fillText(progTxt, 0, barY + barH + 7);
   ctx.restore();
 
   // rótulos nítidos da bandeja (sem pixelizar)
@@ -2493,6 +3233,15 @@ function draw(now) {
     else if (piece.wanderer) { ctx.fillStyle = '#2f6a49'; ctx.fillText('🐾 andarilho', sx, sy); }
   }
 
+  // Destaque sutil na borda da caixa quando Laser ou Churu está mirando num gato
+  if (ajudaModo === 'laser' || ajudaModo === 'churu') {
+    ctx.save();
+    ctx.setLineDash([12, 8]);
+    ctx.strokeStyle = ajudaModo === 'laser' ? '#d92020' : '#a94d18';
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.roundRect(8, 8, tela.width - 16, TRAY_Y * scY - 12, 16); ctx.stroke();
+    ctx.restore();
+  }
   // balões de fala (diorama-core-math.md) — esconde enquanto a caixa está fechada/selando
   if (packAnim.mode === 'open') {
     ctx.font = 'bold 18px system-ui, sans-serif';
@@ -2534,20 +3283,24 @@ function dragOrigin(piece, cx, cy) {
     oy: Math.round(w.y / TILE + 3.5 - v.avgY)
   };
 }
-function petEntry(entry, now) {
+function petEntry(entry, now, gx = null, gy = null) {
   if (!entry) return;
+  if (boardTussle && gx !== null && gy !== null && boardTussle.cellKeys.includes(gy * 8 + gx)) {
+    const tc = cellCenter(boardTussle.ox + (boardTussle.size - 1) / 2, boardTussle.oy + (boardTussle.size - 1) / 2);
+    const tp = project(tc.x, tc.y, 16);
+    boardTussle = null;
+    nextBoardTussleAt = now + 9000 + Math.random() * 3500;
+    spawnHearts(tp.x, tp.y, 5);
+    ronrono(false, 0);
+    entry.bubble = { text: 'Purrr... calminhos ♥', until: now + 1800 };
+    mostrarMensagem('Carinho acalmou a briga!');
+    return;
+  }
   entry.petAt = now;
   const cc = cellCenter(entry.ox + entry.variant.avgX, entry.oy + entry.variant.avgY);
   const p = project(cc.x, cc.y, 16);
   spawnHearts(p.x, p.y, 5);
   ronrono(entry.golden, 0);
-  if (entry.variant.id === 'quad3' && entry.tussleUntil > now) {
-    entry.tussleUntil = 0;
-    entry.nextTussleAt = now + 9000 + Math.random() * 4000;
-    entry.bubble = { text: 'Purrr... calminhos ♥', until: now + 1800 };
-    mostrarMensagem('Carinho acalmou a briga do 3×3!');
-    return;
-  }
   if (entry.variant.id === 'um' || (entry.wanderer && !entry.heavyWanderer)) {
     entry.bellyUntil = now + 2200;
     entry.bubble = { text: PET_PHRASES[Math.floor(Math.random() * PET_PHRASES.length)], until: now + 2000 };
@@ -2565,21 +3318,23 @@ tela.addEventListener('pointerdown', e => {
   prepararAudio();
   if (over) return;
   const p = toLow(e);
-  // 0. Clique na tigelinha de ração (Pspsps!)
-  const bowlScreen = project(BOWL_POS.x, BOWL_POS.y, 2);
-  if (Math.hypot(p.x - bowlScreen.x, p.y - bowlScreen.y) <= 18
-      || (p.x >= bowlScreen.x - 20 && p.x <= bowlScreen.x + 20 && p.y >= bowlScreen.y + 4 && p.y <= bowlScreen.y + 26)) {
-    if (ajudasRacao > 0) usarRacao();
-    else mostrarMensagem('Sem ração agora. Feche 5 linhas para ganhar +1 🥣!');
-    e.preventDefault();
-    return;
+  // 0. Clique na tigelinha de ração (Pspsps!) — referencial fixo da mesa
+  if (!ajudaModo) {
+    const bowlScreen = projectTable(BOWL_POS.x, BOWL_POS.y, 2);
+    if (Math.hypot(p.x - bowlScreen.x, p.y - bowlScreen.y) <= 18
+        || (p.x >= bowlScreen.x - 20 && p.x <= bowlScreen.x + 20 && p.y >= bowlScreen.y + 4 && p.y <= bowlScreen.y + 26)) {
+      if (ajudasRacao > 0) usarRacao();
+      else mostrarMensagem('Sem ração agora. Feche ' + (LINHAS_POR_RACAO - linhasParaRacao) + ' linha(s) para ganhar +1 🥣!');
+      e.preventDefault();
+      return;
+    }
   }
   // 1. Clique na bandeja
   if (p.y >= TRAY_Y && p.y <= TRAY_Y + SLOT_H) {
     const i = Math.floor((p.x - TRAY_X) / (SLOT_W + SLOT_GAP));
-    if (i >= 0 && i < 3 && hand[i] && apagarModo) {
-      apagarPeca(i);
-    } else if (i >= 0 && i < 3 && hand[i]) {
+    if (i >= 0 && i < 3 && hand[i] && ajudaModo === 'catnip') {
+      usarCatnipNaPeca(i);
+    } else if (i >= 0 && i < 3 && hand[i] && !ajudaModo) {
       selected = i;
       const lift = e.pointerType === 'touch' ? 22 : 0;
       drag = { index: i, fromBoard: null, piece: hand[i], lift, cx: p.x, cy: p.y - lift, moved: false, startX: p.x, startY: p.y };
@@ -2587,6 +3342,20 @@ tela.addEventListener('pointerdown', e => {
       drag.ox = o.ox; drag.oy = o.oy; drag.valid = fits(drag.piece.variant, o.ox, o.oy);
       tela.setPointerCapture(e.pointerId);
     }
+    e.preventDefault();
+    return;
+  }
+  // 1b. Modo Laser / Churu: toque num gato dentro da caixona!
+  if (ajudaModo === 'laser' || ajudaModo === 'churu') {
+    const wt = unproject(p.x, p.y);
+    const { gx: tx, gy: ty } = worldToCell(wt.x, wt.y);
+    if (tx >= 0 && tx < 8 && ty >= 0 && ty < 8 && grid[ty * 8 + tx]) {
+      if (ajudaModo === 'laser') usarLaserNoGato(tx, ty);
+      else usarChuruNaRaca(tx, ty);
+      e.preventDefault();
+      return;
+    }
+    ajudaModo = null; pintarAjudas(); mostrarStatusPadrao();
     e.preventDefault();
     return;
   }
@@ -2606,7 +3375,7 @@ tela.addEventListener('pointerdown', e => {
     const entry = grid[gy * 8 + gx];
     if (entry) {
       boardGrab = {
-        entry, prevGx: entry.ox, prevGy: entry.oy,
+        entry, prevGx: entry.ox, prevGy: entry.oy, gx, gy,
         startX: p.x, startY: p.y,
         lift: e.pointerType === 'touch' ? 22 : 0,
         lifted: false
@@ -2649,12 +3418,13 @@ tela.addEventListener('pointermove', e => {
 });
 function endDrag() {
   if (boardGrab && !boardGrab.lifted) {
-    petEntry(boardGrab.entry, performance.now());
+    petEntry(boardGrab.entry, performance.now(), boardGrab.gx, boardGrab.gy);
     boardGrab = null;
     return;
   }
   if (!drag) { boardGrab = null; return; }
   if (drag.fromBoard) {
+    cancelarFechamentoPendente();
     const en = drag.fromBoard;
     if (drag.valid && drag.ox >= 0 && drag.ox < 8 && drag.oy >= 0 && drag.oy < 8) {
       moveEntryCells(en, drag.ox, drag.oy);
@@ -2690,29 +3460,181 @@ tela.addEventListener('pointercancel', () => {
   }
   drag = null; boardGrab = null;
 });
-/* ---------- menu de configurações (três risquinhos no canto) ---------- */
+/* ---------- menu de configurações + overlays suaves (Home, Roleta, Livrinho) ---------- */
 const menuBtn = document.getElementById('menuBtn');
 const menuPanel = document.getElementById('menuPanel');
+const homeOverlay = document.getElementById('homeOverlay');
+const roletaOverlay = document.getElementById('roletaOverlay');
+const livrinhoOverlay = document.getElementById('livrinhoOverlay');
+function setOverlayOpen(el, open) {
+  if (!el) return;
+  el.classList.toggle('aberto', !!open);
+  el.setAttribute('aria-hidden', String(!open));
+}
 function fecharMenu(devolverFoco) {
-  if (menuPanel.hidden) return;
-  menuPanel.hidden = true;
+  if (!menuPanel.classList.contains('aberto')) return;
+  menuPanel.classList.remove('aberto');
+  menuPanel.setAttribute('aria-hidden', 'true');
   menuBtn.setAttribute('aria-expanded', 'false');
   if (devolverFoco) menuBtn.focus();
 }
+function abrirMenu() {
+  renderHistorico();
+  setOverlayOpen(homeOverlay, false);
+  setOverlayOpen(roletaOverlay, false);
+  setOverlayOpen(livrinhoOverlay, false);
+  menuPanel.classList.add('aberto');
+  menuPanel.setAttribute('aria-hidden', 'false');
+  menuBtn.setAttribute('aria-expanded', 'true');
+  document.getElementById('som').focus();
+}
 menuBtn.addEventListener('click', () => {
-  const abrir = menuPanel.hidden;
-  if (abrir) renderHistorico();
-  menuPanel.hidden = !abrir;
-  menuBtn.setAttribute('aria-expanded', String(abrir));
-  if (abrir) document.getElementById('som').focus();
+  if (menuPanel.classList.contains('aberto')) fecharMenu(false);
+  else abrirMenu();
+});
+document.getElementById('homeBtn').addEventListener('click', () => {
+  fecharMenu(false);
+  atualizarCarteiraUI();
+  if (window.catboardAtualizarRoletaUI) window.catboardAtualizarRoletaUI();
+  setOverlayOpen(homeOverlay, true);
+});
+document.getElementById('homePlayBtn').addEventListener('click', () => {
+  setOverlayOpen(homeOverlay, false);
+  prepararAudio();
+});
+document.getElementById('homeWheelBtn').addEventListener('click', () => {
+  setOverlayOpen(homeOverlay, false);
+  if (window.catboardAtualizarRoletaUI) window.catboardAtualizarRoletaUI();
+  drawWheel();
+  setOverlayOpen(roletaOverlay, true);
+});
+document.getElementById('homeBookBtn').addEventListener('click', () => {
+  setOverlayOpen(homeOverlay, false);
+  renderLivrinhoModal();
+  setOverlayOpen(livrinhoOverlay, true);
+});
+document.getElementById('homeProfileBtn').addEventListener('click', () => {
+  abrirMenu();
+});
+document.getElementById('roletaFecharBtn').addEventListener('click', () => {
+  setOverlayOpen(roletaOverlay, false);
+  atualizarCarteiraUI();
+  setOverlayOpen(homeOverlay, true);
+});
+document.getElementById('livrinhoFecharBtn').addEventListener('click', () => {
+  setOverlayOpen(livrinhoOverlay, false);
+  setOverlayOpen(homeOverlay, true);
 });
 document.addEventListener('pointerdown', e => {
-  if (!menuPanel.hidden && !menuPanel.contains(e.target) && !menuBtn.contains(e.target))
+  if (menuPanel.classList.contains('aberto') && !menuPanel.contains(e.target) && !menuBtn.contains(e.target) && e.target.id !== 'homeProfileBtn')
     fecharMenu(false);
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') fecharMenu(true);
+  if (e.key === 'Escape') {
+    fecharMenu(true);
+    setOverlayOpen(roletaOverlay, false);
+    setOverlayOpen(livrinhoOverlay, false);
+  }
 });
+
+/* ---------- Roleta Diária (Canvas 2D, 6 fatias alto contraste P&B) ---------- */
+const WHEEL_SLICES = [
+  { label: '+1 🌿', sub: 'Catnip',  color: '#fdfbf7', delta: { rerolar: 1, apagar: 0, desfazer: 0 } },
+  { label: '+1 🔴', sub: 'Laser',   color: '#e8c088', delta: { rerolar: 0, apagar: 0, desfazer: 1 } },
+  { label: '+1 🥫', sub: 'Churu',   color: '#fdfbf7', delta: { rerolar: 0, apagar: 1, desfazer: 0 } },
+  { label: '+1 🌿', sub: 'Catnip',  color: '#f7d8a8', delta: { rerolar: 1, apagar: 0, desfazer: 0 } },
+  { label: '+1 🔴', sub: 'Laser',   color: '#e8c088', delta: { rerolar: 0, apagar: 0, desfazer: 1 } },
+  { label: '★ +1',  sub: 'De cada!',color: '#fff3c4', delta: { rerolar: 1, apagar: 1, desfazer: 1 }, golden: true },
+];
+let wheelAngle = 0, wheelSpinning = false;
+function tocarTicRoleta(high = false) {
+  if (!somLigado || !audioCtx || audioCtx.state !== 'running') return;
+  try {
+    const t = audioCtx.currentTime;
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = 'triangle';
+    o.frequency.value = high ? 880 : 520;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.04, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t + 0.065);
+  } catch (e) {}
+}
+function drawWheel() {
+  const cv = document.getElementById('roletaCanvas');
+  if (!cv) return;
+  const c = cv.getContext('2d');
+  const cx = cv.width / 2, cy = cv.height / 2, r = cx - 10;
+  const sliceArc = (Math.PI * 2) / WHEEL_SLICES.length;
+  c.clearRect(0, 0, cv.width, cv.height);
+  c.save();
+  c.translate(cx, cy);
+  c.rotate(wheelAngle - Math.PI / 2);
+  WHEEL_SLICES.forEach((s, i) => {
+    const a0 = i * sliceArc, a1 = a0 + sliceArc;
+    c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r, a0, a1); c.closePath();
+    c.fillStyle = s.color; c.fill();
+    c.lineWidth = 4; c.strokeStyle = OUTLINE; c.stroke();
+    // texto nítido na fatia
+    c.save();
+    c.rotate(a0 + sliceArc / 2);
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = s.golden ? '#6e4a00' : OUTLINE;
+    c.font = '900 34px system-ui, sans-serif';
+    c.fillText(s.label, r * 0.62, -10);
+    c.font = '800 20px system-ui, sans-serif';
+    c.fillText(s.sub, r * 0.62, 22);
+    c.restore();
+  });
+  c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.lineWidth = 6; c.strokeStyle = OUTLINE; c.stroke();
+  c.beginPath(); c.arc(0, 0, 28, 0, Math.PI * 2); c.fillStyle = OUTLINE; c.fill();
+  c.beginPath(); c.arc(0, 0, 18, 0, Math.PI * 2); c.fillStyle = '#fff3c4'; c.fill();
+  c.restore();
+}
+function spinWheelTo(targetIdx, onDone) {
+  if (wheelSpinning) return;
+  wheelSpinning = true;
+  const sliceArc = (Math.PI * 2) / WHEEL_SLICES.length;
+  // ponteiro fica no topo (ângulo -π/2 no Canvas; fatia i cobre [i*arc, (i+1)*arc] após wheelAngle)
+  const targetOffset = -(targetIdx + 0.5) * sliceArc;
+  const startAngle = wheelAngle;
+  const turnsExtra = Math.PI * 2 * 4;
+  let deltaAng = (targetOffset - (startAngle % (Math.PI * 2)));
+  while (deltaAng < 0) deltaAng += Math.PI * 2;
+  const endAngle = startAngle + turnsExtra + deltaAng;
+  if (REDUCED) {
+    wheelAngle = endAngle;
+    drawWheel();
+    wheelSpinning = false;
+    if (onDone) onDone(WHEEL_SLICES[targetIdx]);
+    return;
+  }
+  const t0 = performance.now(), dur = 3100;
+  let lastSlice = -1;
+  function step(now) {
+    const t = Math.min(1, (now - t0) / dur);
+    const e = 1 - Math.pow(1 - t, 3);
+    wheelAngle = startAngle + (endAngle - startAngle) * e;
+    drawWheel();
+    const curSlice = Math.floor(((-wheelAngle % (Math.PI * 2)) + Math.PI * 2) / sliceArc) % WHEEL_SLICES.length;
+    if (curSlice !== lastSlice) { lastSlice = curSlice; tocarTicRoleta(false); }
+    if (t < 1) requestAnimationFrame(step);
+    else {
+      wheelSpinning = false;
+      tocarTicRoleta(true);
+      if (onDone) onDone(WHEEL_SLICES[targetIdx]);
+    }
+  }
+  requestAnimationFrame(step);
+}
+document.getElementById('roletaGirarBtn').addEventListener('click', () => {
+  prepararAudio();
+  if (wheelSpinning) return;
+  if (window.catboardOnWheelButtonClick) window.catboardOnWheelButtonClick();
+});
+drawWheel();
 document.getElementById('reiniciar').addEventListener('click', () => { fecharMenu(false); reset(); });
 document.getElementById('limparHistorico').addEventListener('click', () => {
   historico = [];
@@ -2720,20 +3642,47 @@ document.getElementById('limparHistorico').addEventListener('click', () => {
   renderHistorico();
 });
 document.getElementById('deNovo').addEventListener('click', reset);
-document.getElementById('ajudaRerolar').addEventListener('click', rerolarPecas);
-document.getElementById('ajudaApagar').addEventListener('click', () => {
-  if (over || ajudasApagar <= 0) return;
-  apagarModo = !apagarModo; selected = -1; drag = null; boardGrab = null;
+document.getElementById('ajudaRerolar').addEventListener('click', () => {
+  if (over || ajudasRerolar <= 0 || !hand.some(p => p)) return;
+  ajudaModo = ajudaModo === 'catnip' ? null : 'catnip';
+  selected = -1; drag = null; boardGrab = null;
   pintarAjudas(); mostrarStatusPadrao();
 });
-document.getElementById('ajudaDesfazer').addEventListener('click', desfazerUltimaJogada);
-document.getElementById('fimBtnDesfazer').addEventListener('click', desfazerUltimaJogada);
+document.getElementById('ajudaDesfazer').addEventListener('click', () => {
+  const temGatos = placed && placed.some(e => e.cells && e.cells.some(c => c.alive));
+  if (over || ajudasDesfazer <= 0 || !temGatos) return;
+  ajudaModo = ajudaModo === 'laser' ? null : 'laser';
+  selected = -1; drag = null; boardGrab = null;
+  pintarAjudas(); mostrarStatusPadrao();
+});
+document.getElementById('ajudaApagar').addEventListener('click', () => {
+  const temGatos = placed && placed.some(e => e.cells && e.cells.some(c => c.alive));
+  if (over || ajudasApagar <= 0 || !temGatos) return;
+  ajudaModo = ajudaModo === 'churu' ? null : 'churu';
+  selected = -1; drag = null; boardGrab = null;
+  pintarAjudas(); mostrarStatusPadrao();
+});
+document.getElementById('fimBtnDesfazer').addEventListener('click', () => {
+  if (ajudasDesfazer <= 0) return;
+  reabrirCaixa();
+  ajudaModo = 'laser'; selected = -1; drag = null; boardGrab = null;
+  pintarAjudas(); mostrarStatusPadrao();
+});
 document.getElementById('fimBtnRacao').addEventListener('click', usarRacao);
-document.getElementById('fimBtnRerolar').addEventListener('click', rerolarPecas);
+document.getElementById('fimBtnRerolar').addEventListener('click', () => {
+  if (ajudasRerolar <= 0 || !hand.some(p => p)) return;
+  const filled = hand.map((p, i) => p ? i : -1).filter(i => i >= 0);
+  reabrirCaixa();
+  if (filled.length === 1) usarCatnipNaPeca(filled[0]);
+  else {
+    ajudaModo = 'catnip'; selected = -1; drag = null; boardGrab = null;
+    pintarAjudas(); mostrarStatusPadrao();
+  }
+});
 document.getElementById('fimBtnApagar').addEventListener('click', () => {
   if (ajudasApagar <= 0) return;
   reabrirCaixa();
-  apagarModo = true; selected = -1; drag = null; boardGrab = null;
+  ajudaModo = 'churu'; selected = -1; drag = null; boardGrab = null;
   pintarAjudas(); mostrarStatusPadrao();
 });
 document.getElementById('fimEmpacotar').addEventListener('click', () => empacotarEEnviar(false));
@@ -2804,11 +3753,40 @@ if (new URLSearchParams(location.search).has('demo')) {
   turnRecord = Math.max(turnRec0, turns);
   combo = 3; updateHud();
   mostrarMensagem('Combo x3! +40 de bônus');
+  if (params.has('cathelps')) {
+    trayCatnipAnim[0] = { startAt: performance.now() - 160, dur: 60000, oldPiece: hand[0] };
+    const c2 = findBoardTussleCandidates().filter(c => c.size === 2);
+    if (c2.length) {
+      boardTussle = { ...c2[0], until: performance.now() + 60000, bubble: 'Mrrrow!!', tint: '#fff1d0' };
+      nextBoardTussleAt = performance.now() + 60000;
+    }
+    ajudaModo = 'catnip'; pintarAjudas(); mostrarStatusPadrao();
+  }
+  if (params.has('churu')) {
+    const start0 = cellCenter(4, 1), start1 = cellCenter(4, 3), start2 = cellCenter(1, 5);
+    spawnChuruMarcher(start0.x, start0.y, 2, null, 0);
+    spawnChuruMarcher(start1.x, start1.y, 2, null, 1);
+    spawnChuruMarcher(start2.x, start2.y, 2, null, 2);
+    churuMarchers.forEach((m, idx) => {
+      m.timer = 0.55 + idx * 0.09;
+      m.bubble = { text: CHURU_PHRASES[idx % CHURU_PHRASES.length], until: performance.now() + 60000 };
+    });
+  }
+  if (params.has('laser')) {
+    const st = cellCenter(4, 3);
+    spawnLaserChaser(st.x, st.y, 5, null);
+    const ch = laserChasers[0];
+    ch.timer = 0.35;
+    ch.dotX = st.x + 28; ch.dotY = st.y + 42;
+    ch.x = st.x + 8; ch.y = st.y + 14;
+    ch.heading = Math.atan2(-(ch.dotX - ch.x), ch.dotY - ch.y);
+    ch.bubble = { text: 'Pega! 🐾', until: performance.now() + 60000 };
+  }
   if (params.has('tussle')) {
-    const q3 = placed.find(e => e.variant.id === 'quad3');
-    if (q3 && getQuad3Meta(q3.q3Style).tussle) {
-      q3.tussleUntil = performance.now() + 60000;
-      q3.bubble = { text: 'Mrrrow!!', until: performance.now() + 60000, tint: '#fff1d0' };
+    const c3 = findBoardTussleCandidates().filter(c => c.size === 3);
+    if (c3.length) {
+      boardTussle = { ...c3[0], until: performance.now() + 60000, bubble: 'Mrrrow!!', tint: '#fff1d0' };
+      nextBoardTussleAt = performance.now() + 60000;
     }
   }
   if (params.has('belly')) {
@@ -2838,8 +3816,10 @@ if (new URLSearchParams(location.search).has('demo')) {
     for (let i = 0; i < 64; i++) if (!grid[i]) grid[i] = { cells: [], breed: 0, golden: false };
     mostrarStatusPadrao();
   }
+  if (params.has('rot')) {
+    turn = BASE_TURN + Math.PI / 2;
+  }
   if (params.has('pack')) {
-    undoSnapshot = { placed: [] };
     ajudasDesfazer = 1; ajudasRacao = 1; ajudasRerolar = 2; ajudasApagar = 2;
     over = true; packAnim = { mode: 'sealed', t: 1 };
     abrirModalDecisao();
@@ -2857,6 +3837,28 @@ if (new URLSearchParams(location.search).has('demo')) {
     updateHud();
     empacotarEEnviar(true);
   }
+  if (params.has('home')) {
+    atualizarCarteiraUI();
+    setOverlayOpen(homeOverlay, true);
+  }
+  if (params.has('wheel')) {
+    document.getElementById('roletaDouradaTag').hidden = false;
+    document.getElementById('roletaStatus').textContent = 'Pronto para girar! (preview)';
+    drawWheel();
+    setOverlayOpen(roletaOverlay, true);
+  }
+  if (params.has('livrinho')) {
+    historico = [
+      { data: new Date().toISOString(), pontos: 420, turnos: 31, linhas: 12, tag: '#recorde' },
+      { data: new Date().toISOString(), pontos: 194, turnos: 16, linhas: 5, tag: '#fofura' },
+    ];
+    renderLivrinhoModal();
+    setOverlayOpen(livrinhoOverlay, true);
+  }
+} else {
+  // Abre o menu inicial suave sobre a caixona viva
+  atualizarCarteiraUI();
+  setOverlayOpen(homeOverlay, true);
 }
 requestAnimationFrame(draw);
 </script>
@@ -2906,11 +3908,116 @@ function pintarPerfil() {
   if (temDiario) {
     ui.streak.textContent = '🔥 ' + perfil.dailyStreak +
       (perfil.dailyStreak === 1 ? ' dia seguido' : ' dias seguidos');
-    ui.extras.textContent = 'ajudas extras: ' + (perfil.ajudasExtras || 0);
-    ui.usarExtra.disabled = !(perfil.ajudasExtras > 0);
+    const extras = perfil.ajudasExtras || 0;
+    ui.extras.textContent = extras > 0 ? ('extras legadas: ' + extras) : 'bônus via Roleta Diária';
+    ui.usarExtra.disabled = !(extras > 0);
   }
   if (window.catboardAtualizarBotaoFimExtra) window.catboardAtualizarBotaoFimExtra();
+  atualizarRoletaUI();
 }
+function podeGirarRoletaHoje() {
+  if (!usuario || !perfil) return false;
+  const ultimo = perfil.dailyLastAt && perfil.dailyLastAt.toDate
+    ? perfil.dailyLastAt.toDate() : null;
+  if (!ultimo) return true;
+  return diaUTC(ultimo) < diaUTC(new Date());
+}
+function isGoldenWheelDay() {
+  if (!perfil) return false;
+  const streakAntes = perfil.dailyStreak || 0;
+  return streakAntes > 0 && ((streakAntes + 1) % 7 === 0);
+}
+function atualizarRoletaUI() {
+  const badge = el('homeWheelBadge');
+  const btn = el('roletaGirarBtn');
+  const sub = el('roletaSub');
+  const dTag = el('roletaDouradaTag');
+  if (!btn) return;
+  if (new URLSearchParams(location.search).has('wheel')) return;
+  const pode = podeGirarRoletaHoje();
+  if (badge) badge.hidden = !(!usuario || pode);
+  if (dTag) dTag.hidden = !(usuario && pode && isGoldenWheelDay());
+  if (!usuario) {
+    btn.disabled = configFaltando;
+    btn.textContent = configFaltando ? 'Login indisponível agora' : 'Entrar com Google para girar';
+    if (sub) sub.textContent = 'Opcional: entre com o Google para girar 1× por dia grátis.';
+  } else if (pode) {
+    btn.disabled = false;
+    btn.textContent = isGoldenWheelDay() ? '★ Girar Roleta Dourada!' : 'Girar agora!';
+    if (sub) sub.textContent = 'Sequência atual: ' + (perfil.dailyStreak || 0) + ' dia(s) · 1 giro grátis hoje.';
+  } else {
+    btn.disabled = true;
+    btn.textContent = 'Volte amanhã! 🐾';
+    if (sub) sub.textContent = 'Giro de hoje já resgatado! Sequência: ' + (perfil.dailyStreak || 1) + ' dia(s).';
+  }
+}
+window.catboardAtualizarRoletaUI = atualizarRoletaUI;
+window.catboardOnWheelButtonClick = async () => {
+  const stEl = el('roletaStatus');
+  if (!usuario) {
+    el('perfilEntrar').click();
+    return;
+  }
+  if (!podeGirarRoletaHoje() || !db || !fb) return;
+  const btn = el('roletaGirarBtn');
+  btn.disabled = true;
+  const golden = isGoldenWheelDay();
+  const targetIdx = golden ? 5 : Math.floor(Math.random() * 6);
+  const prize = WHEEL_SLICES[targetIdx];
+  if (stEl) stEl.textContent = 'Girando…';
+  spinWheelTo(targetIdx, async () => {
+    try {
+      const ref = fb.doc(db, 'users', usuario.uid);
+      const ultimo = perfil.dailyLastAt && perfil.dailyLastAt.toDate
+        ? perfil.dailyLastAt.toDate() : null;
+      const hoje = diaUTC(new Date());
+      const ultimoDia = ultimo ? diaUTC(ultimo) : null;
+      const streak = (ultimoDia !== null && ultimoDia === hoje - 864e5)
+        ? (perfil.dailyStreak || 0) + 1 : 1;
+      const wR = Math.min(99, (perfil.walletRerolar ?? 1) + prize.delta.rerolar);
+      const wA = Math.min(99, (perfil.walletApagar ?? 1) + prize.delta.apagar);
+      const wD = Math.min(99, (perfil.walletDesfazer ?? 1) + prize.delta.desfazer);
+      await fb.updateDoc(ref, {
+        dailyStreak: streak,
+        dailyLastAt: fb.serverTimestamp(),
+        lastLoginAt: fb.serverTimestamp(),
+        photoURL: usuario.photoURL || perfil.photoURL || null,
+        walletRerolar: wR, walletApagar: wA, walletDesfazer: wD
+      });
+      perfil = { ...perfil, dailyStreak: streak, dailyLastAt: { toDate: () => new Date() }, walletRerolar: wR, walletApagar: wA, walletDesfazer: wD };
+      if (window.catboardSyncWalletFromCloud) window.catboardSyncWalletFromCloud({ rerolar: wR, apagar: wA, desfazer: wD });
+      if (stEl) stEl.textContent = 'Você ganhou ' + prize.label + ' (' + prize.sub + ')!';
+      statusPerfil('Roleta diária resgatada: ' + prize.label + ' · sequência ' + streak + ' dia(s).');
+    } catch (e) {
+      if (stEl) stEl.textContent = 'Não foi possível resgatar: ' + erroAmigavel(e);
+    }
+    pintarPerfil();
+  });
+};
+window.catboardOnWalletSpend = async tipo => {
+  if (!usuario || !db || !fb || !perfil) return;
+  const field = tipo === 'rerolar' ? 'walletRerolar'
+    : tipo === 'apagar' ? 'walletApagar' : 'walletDesfazer';
+  const cur = perfil[field];
+  if (typeof cur !== 'number' || cur <= 0) return;
+  perfil[field] = cur - 1;
+  try {
+    await fb.updateDoc(fb.doc(db, 'users', usuario.uid), { [field]: cur - 1 });
+  } catch (e) { /* mantém local se offline */ }
+};
+window.catboardSyncBoxToCloud = async item => {
+  if (!usuario || !db || !fb || !item || !item.data) return;
+  const boxId = String(item.data).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40);
+  try {
+    await fb.setDoc(fb.doc(db, 'users', usuario.uid, 'boxes', boxId), {
+      pontos: Math.max(0, Math.min(1000000, Math.floor(+item.pontos || 0))),
+      turnos: Math.max(1, Math.min(100000, Math.floor(+item.turnos || 1))),
+      linhas: Math.max(0, Math.min(100000, Math.floor(+item.linhas || 0))),
+      tag: String(item.tag || '').slice(0, 24),
+      data: String(item.data).slice(0, 40)
+    });
+  } catch (e) { /* sync offline silencioso */ }
+};
 
 async function carregarConfig() {
   if (window.CATBOARD_FIREBASE_CONFIG) return window.CATBOARD_FIREBASE_CONFIG;
@@ -2959,61 +4066,62 @@ async function garantirPerfil(user) {
     const snap = await fb.getDoc(ref);
     const agora = fb.serverTimestamp();
     if (!snap.exists()) {
-      // Primeiro login conta como dia 1 e ganha a primeira ajuda extra.
-      // As rules exigem esses valores exatos com timestamp do servidor.
-      perfil = {
+      // Novo perfil Fase 2: carteira 1/1/1 e giro diário da roleta liberado hoje!
+      const docNovo = {
         uid: user.uid,
         displayName: (user.displayName || 'Jogador').slice(0, 40),
         photoURL: user.photoURL || null,
         createdAt: agora, lastLoginAt: agora,
-        dailyStreak: 1, dailyLastAt: agora, ajudasExtras: 1
+        dailyStreak: 0, dailyLastAt: null,
+        walletRerolar: 1, walletApagar: 1, walletDesfazer: 1
       };
-      await fb.setDoc(ref, perfil);
-      perfil = { ...perfil, dailyStreak: 1, ajudasExtras: 1 };
-      statusPerfil('Perfil criado. Dia 1 do login diário: +1 ajuda extra no banco.');
+      await fb.setDoc(ref, docNovo);
+      perfil = { ...docNovo, dailyStreak: 0, dailyLastAt: null };
+      if (window.catboardSyncWalletFromCloud) window.catboardSyncWalletFromCloud({ rerolar: 1, apagar: 1, desfazer: 1 });
+      statusPerfil('Perfil criado! Kit 1/1/1 na carteira + giro grátis na Roleta Diária.');
     } else {
       perfil = snap.data();
-      const ultimo = perfil.dailyLastAt && perfil.dailyLastAt.toDate
-        ? perfil.dailyLastAt.toDate() : null;
-      const hoje = diaUTC(new Date());
-      const ultimoDia = ultimo ? diaUTC(ultimo) : null;
-      if (ultimoDia === hoje) {
+      // Migração única de perfil legado (main) -> carteira persistente Fase 2
+      if (typeof perfil.walletRerolar !== 'number') {
+        const oldExtras = Math.max(0, Math.floor(+perfil.ajudasExtras || 0));
+        const wR = Math.min(99, 1 + oldExtras);
+        const wA = Math.min(99, 1 + oldExtras);
+        const wD = Math.min(99, 1 + oldExtras);
+        try {
+          await fb.updateDoc(ref, {
+            walletRerolar: wR, walletApagar: wA, walletDesfazer: wD,
+            ajudasExtras: 0, lastLoginAt: agora,
+            photoURL: user.photoURL || perfil.photoURL || null
+          });
+          perfil = { ...perfil, walletRerolar: wR, walletApagar: wA, walletDesfazer: wD, ajudasExtras: 0 };
+        } catch (migErr) {
+          await fb.updateDoc(ref, { lastLoginAt: agora, photoURL: user.photoURL || perfil.photoURL || null });
+        }
+      } else {
         await fb.updateDoc(ref, {
           lastLoginAt: agora,
           photoURL: user.photoURL || perfil.photoURL || null
         });
-        statusPerfil('Perfil carregado. Login diário de hoje já resgatado.');
-      } else {
-        // Claim do dia: a data que vale é a do servidor (serverTimestamp
-        // + rules conferindo request.time), não a do aparelho. Streak
-        // sobe se ontem foi o último dia; senão recomeça em 1.
-        const streak = ultimoDia === hoje - 864e5
-          ? (perfil.dailyStreak || 0) + 1 : 1;
-        const extrasAntes = perfil.ajudasExtras || 0;
-        const extras = Math.min(99, extrasAntes + 1);
-        const noLimite = extrasAntes >= 99;
-        try {
-          await fb.updateDoc(ref, {
-            lastLoginAt: agora,
-            photoURL: user.photoURL || perfil.photoURL || null,
-            dailyStreak: streak, dailyLastAt: agora, ajudasExtras: extras
-          });
-          perfil = { ...perfil, dailyStreak: streak, ajudasExtras: extras };
-          statusPerfil('Login diário resgatado: ' + streak +
-            (streak === 1 ? ' dia seguido' : ' dias seguidos') +
-            (noLimite ? ' (banco já no limite de 99 ajudas extras).' : ', +1 ajuda extra no banco.'));
-        } catch (claimErr) {
-          if (((claimErr && claimErr.code) || '').includes('permission-denied')) {
-            // Relógio local pode estar adiantado em relação ao UTC do servidor.
-            await fb.updateDoc(ref, {
-              lastLoginAt: agora,
-              photoURL: user.photoURL || perfil.photoURL || null
-            });
-            statusPerfil('Perfil carregado. Login diário de hoje já resgatado.');
-          } else throw claimErr;
-        }
       }
+      if (typeof perfil.walletRerolar === 'number' && window.catboardSyncWalletFromCloud) {
+        window.catboardSyncWalletFromCloud({
+          rerolar: perfil.walletRerolar,
+          apagar: perfil.walletApagar,
+          desfazer: perfil.walletDesfazer
+        });
+      }
+      statusPerfil(podeGirarRoletaHoje()
+        ? 'Perfil carregado! Giro grátis disponível na Roleta Diária.'
+        : 'Perfil carregado. Roleta de hoje já resgatada.');
     }
+    // Sincroniza caixas/etiquetas salvas na nuvem pro Livrinho
+    try {
+      const qBoxes = fb.query(fb.collection(db, 'users', user.uid, 'boxes'), fb.limit(50));
+      const boxSnap = await fb.getDocs(qBoxes);
+      const list = [];
+      boxSnap.forEach(d => list.push(d.data()));
+      if (list.length && window.catboardMergeCloudBoxes) window.catboardMergeCloudBoxes(list);
+    } catch (e) { /* offline ou vazio */ }
   } catch (e) {
     statusPerfil('Logado, mas não consegui salvar o perfil: ' + erroAmigavel(e));
   }

@@ -790,7 +790,14 @@ function place(piece, ox, oy) {
 }
 function clearCell(x, y) {
   const entry = grid[y * 8 + x];
-  if (entry) { const c = entry.cells.find(c => c.x === x && c.y === y); if (c) c.alive = false; }
+  if (entry) {
+    const c = entry.cells.find(c => c.x === x && c.y === y);
+    if (c) { c.alive = false; entry.dirty = true; }
+    if (!entry.cells.some(cell => cell.alive)) {
+      const idx = placed.indexOf(entry);
+      if (idx >= 0) placed.splice(idx, 1);
+    }
+  }
   grid[y * 8 + x] = null;
 }
 function afterMove() {
@@ -925,13 +932,20 @@ function drawPlaced(entry) {
   const dy = BOARD_Y + entry.oy * CELL - s.padTop;
   const dead = entry.cells.filter(c => !c.alive);
   if (!dead.length) { lctx.drawImage(s.canvas, dx, dy); return; }
-  const tmp = document.createElement('canvas'); tmp.width = s.w; tmp.height = s.h;
-  const tctx = tmp.getContext('2d'); tctx.imageSmoothingEnabled = false;
-  tctx.drawImage(s.canvas, 0, 0);
-  tctx.globalCompositeOperation = 'destination-out';
-  for (const c of dead)
-    tctx.fillRect(s.padX + (c.x - entry.ox) * CELL, s.padTop + (c.y - entry.oy) * CELL - 18, CELL, CELL + 18);
-  lctx.drawImage(tmp, dx, dy);
+  if (entry.dirty || !entry.maskedCanvas) {
+    const tmp = entry.maskedCanvas || document.createElement('canvas');
+    tmp.width = s.w; tmp.height = s.h;
+    const tctx = tmp.getContext('2d'); tctx.imageSmoothingEnabled = false;
+    tctx.globalCompositeOperation = 'source-over';
+    tctx.clearRect(0, 0, s.w, s.h);
+    tctx.drawImage(s.canvas, 0, 0);
+    tctx.globalCompositeOperation = 'destination-out';
+    for (const c of dead)
+      tctx.fillRect(s.padX + (c.x - entry.ox) * CELL, s.padTop + (c.y - entry.oy) * CELL - 18, CELL, CELL + 18);
+    entry.maskedCanvas = tmp;
+    entry.dirty = false;
+  }
+  lctx.drawImage(entry.maskedCanvas, dx, dy);
 }
 function draw(now) {
   lctx.fillStyle = '#fff3dd'; lctx.fillRect(0, 0, LOW_W, LOW_H);

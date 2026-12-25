@@ -15,7 +15,7 @@
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   :root {
-    --w: min(100%, 430px, calc((100dvh - 178px) * .6818));
+    --w: min(100%, 430px, calc((100dvh - 238px) * .6818));
     --ink: #3b2219;
     --paper: #fff8ec;
     --panel: #fff3dd;
@@ -103,6 +103,33 @@
   }
   button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
   button:active { transform: translateY(1px); }
+  .perfil [hidden] { display: none !important; }
+  .perfil { display: flex; flex-direction: column; gap: 10px; }
+  .perfil-topo { display: flex; align-items: center; gap: 12px; }
+  .perfil-avatar {
+    width: 52px; height: 52px; flex: none; border-radius: 50%; object-fit: cover;
+    border: 2px solid var(--ink); background: var(--panel);
+    display: flex; align-items: center; justify-content: center; font-size: 24px;
+  }
+  .perfil-nome { font-weight: 800; font-size: 16px; line-height: 1.2; overflow-wrap: anywhere; }
+  .perfil-sub { font-size: 12px; font-weight: 650; opacity: .68; overflow-wrap: anywhere; }
+  .perfil label { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; opacity: .68; }
+  .perfil input {
+    width: 100%; min-height: 48px; padding: 8px 12px; font: inherit; font-size: 16px;
+    color: var(--ink); background: #fff; border: 2px solid rgba(59,34,25,.55); border-radius: 12px;
+  }
+  .perfil .perfil-acoes { display: flex; gap: 8px; }
+  .perfil .perfil-acoes button { flex: 1; padding: 8px 10px; }
+  .perfil .sair { background: var(--paper); color: var(--ink); }
+  .perfil-status { margin: 0; font-size: 12px; line-height: 1.4; opacity: .75; }
+  .ajudas { width: var(--w); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ajudas button {
+    min-height: 48px; padding: 6px 8px; font-size: 14px;
+    background: var(--paper); color: var(--ink);
+  }
+  .ajudas button small { display: block; font-size: 11px; font-weight: 700; opacity: .65; }
+  .ajudas button[aria-pressed="true"] { background: var(--accent); color: var(--paper); }
+  .ajudas button:disabled { opacity: .42; cursor: default; }
   footer p {
     min-height: 20px; margin: 0; display: flex; align-items: center; justify-content: center;
     font-size: 13px; line-height: 1.35; text-align: center; opacity: .82;
@@ -119,6 +146,27 @@
     </button>
   </div>
   <div id="menuPanel" class="menu-panel" role="dialog" aria-label="Configurações" hidden>
+    <section class="perfil" aria-labelledby="perfilTitulo">
+      <h2 id="perfilTitulo">Meu perfil</h2>
+      <div class="perfil-topo">
+        <img id="perfilAvatar" class="perfil-avatar" alt="" hidden>
+        <div id="perfilAvatarVazio" class="perfil-avatar" aria-hidden="true">🐱</div>
+        <div>
+          <div id="perfilNome" class="perfil-nome">Visitante</div>
+          <div id="perfilSub" class="perfil-sub">Entre com o Google pra salvar seu perfil.</div>
+        </div>
+      </div>
+      <div id="perfilEditar" hidden>
+        <label for="perfilNomeInput">Nome no jogo</label>
+        <input id="perfilNomeInput" type="text" maxlength="40" autocomplete="nickname">
+      </div>
+      <div class="perfil-acoes">
+        <button id="perfilEntrar" type="button">Entrar com Google</button>
+        <button id="perfilSalvar" type="button" hidden>Salvar nome</button>
+        <button id="perfilSair" class="sair" type="button" hidden>Sair</button>
+      </div>
+      <p id="perfilStatus" class="perfil-status" role="status" aria-live="polite"></p>
+    </section>
     <h2>Configurações</h2>
     <div class="menu-row">
       <span>Som<small>ronrono ao encaixar</small></span>
@@ -147,6 +195,10 @@
     <p id="fimTexto"></p>
     <button id="deNovo" type="button">Jogar de novo</button>
   </div>
+</div>
+<div class="ajudas" aria-label="Ajudas da partida">
+  <button id="ajudaRerolar" type="button">↻ Rerolar peças<small id="ajudaRerolarRestam">2 nesta partida</small></button>
+  <button id="ajudaApagar" type="button" aria-pressed="false">✕ Apagar peça<small id="ajudaApagarRestam">2 nesta partida</small></button>
 </div>
 <footer>
   <p id="status" role="status" aria-live="polite">Arraste um gatinho pra caixona.</p>
@@ -352,6 +404,8 @@ const low = document.createElement('canvas'); low.width = LOW_W; low.height = LO
 const lctx = low.getContext('2d'); lctx.imageSmoothingEnabled = false;
 
 let grid, placed, hand, score, record, turns, turnRecord, drag, selected, over, combo;
+let ajudasRerolar, ajudasApagar, apagarModo;   // ajudas com limite por partida
+const AJUDAS_POR_PARTIDA = 2;
 let partida, partidaSalva = true;
 const demoMode = new URLSearchParams(location.search).has('demo');
 let somLigado = localStorage.getItem('gatinhos-som') !== 'nao';
@@ -374,7 +428,7 @@ function novaPartidaStats() {
   return {
     inicio: null, gatos: 0, celulas: 0, linhas: 0, fechamentos: 0,
     maiorFechamento: 0, comboMaximo: 0, douradas: 0,
-    pontosColocacao: 0, pontosLinhas: 0, bonusCombo: 0,
+    pontosColocacao: 0, pontosLinhas: 0, bonusCombo: 0, ajudasRerolar: 0, ajudasApagar: 0,
     racas: Array(BREEDS.length).fill(0)
   };
 }
@@ -392,6 +446,7 @@ function salvarPartida(resultado) {
     gatos: partida.gatos, celulas: partida.celulas,
     pontosColocacao: partida.pontosColocacao, pontosLinhas: partida.pontosLinhas,
     bonusCombo: partida.bonusCombo, racas: partida.racas,
+    ajudasRerolar: partida.ajudasRerolar, ajudasApagar: partida.ajudasApagar,
     duracaoSegundos: duracaoPartida(fim)
   });
   historico = historico.slice(0, HISTORICO_MAX);
@@ -476,8 +531,9 @@ function reset() {
   salvarPartida('abandonada');       // reiniciar no meio também vira histórico
   grid = Array.from({ length: 64 }, () => null);
   placed = []; score = 0; turns = 0; combo = 0; drag = null; selected = -1; over = false;
+  ajudasRerolar = AJUDAS_POR_PARTIDA; ajudasApagar = AJUDAS_POR_PARTIDA; apagarModo = false;
   partida = novaPartidaStats(); partidaSalva = false;
-  newHand(); updateHud(); mostrarStatusPadrao(); renderHistorico();
+  newHand(); updateHud(); pintarAjudas(); mostrarStatusPadrao(); renderHistorico();
   document.getElementById('fim').classList.remove('aberto');
 }
 function updateHud() {
@@ -486,6 +542,36 @@ function updateHud() {
   document.getElementById('turnos').textContent = turns;
   document.getElementById('recordeTurnos').textContent = turnRecord;
   // combo aparece só na mensagem do rodapé, sem pílula duplicando no topo
+}
+function pintarAjudas() {
+  const btnR = document.getElementById('ajudaRerolar');
+  const btnA = document.getElementById('ajudaApagar');
+  if (!btnR || !btnA) return;
+  btnR.disabled = over || ajudasRerolar <= 0 || !hand.some(p => p);
+  btnA.disabled = over || ajudasApagar <= 0 || !hand.some(p => p);
+  btnA.setAttribute('aria-pressed', String(apagarModo));
+  document.getElementById('ajudaRerolarRestam').textContent =
+    ajudasRerolar + (ajudasRerolar === 1 ? ' nesta partida' : ' nesta partida');
+  document.getElementById('ajudaApagarRestam').textContent = apagarModo
+    ? 'toque numa peça da bandeja'
+    : ajudasApagar + ' nesta partida';
+}
+function rerolarPecas() {
+  if (over || ajudasRerolar <= 0 || !hand.some(p => p)) return;
+  ajudasRerolar--; partida.ajudasRerolar++;
+  hand = hand.map(p => p ? randomPiece() : null);   // só rerola o que ainda está na mão
+  selected = -1; drag = null; apagarModo = false;
+  pintarAjudas(); mostrarStatusPadrao();
+  mostrarMensagem('Peças reroladas. Restam ' + ajudasRerolar + ' rerolada(s).');
+  afterMove();   // rerolar pode salvar (ou não) uma mão travada
+}
+function apagarPeca(i) {
+  if (over || ajudasApagar <= 0 || !hand[i]) return;
+  ajudasApagar--; partida.ajudasApagar++;
+  hand[i] = null; selected = -1; drag = null; apagarModo = false;
+  pintarAjudas();
+  mostrarMensagem('Peça apagada. Restam ' + ajudasApagar + ' apagar(es).');
+  afterMove();
 }
 function mostrarMensagem(txt) {
   const el = document.getElementById('status');
@@ -497,9 +583,13 @@ function mostrarStatusPadrao() {
   const el = document.getElementById('status');
   if (!el || !hand) return;
   const travada = !over && hand.some(p => p && !fitsAnywhere(p.variant));
-  el.textContent = travada
-    ? '⚠ Um gatinho não cabe em lugar nenhum.'
-    : 'Arraste um gatinho pra caixona.';
+  el.textContent = apagarModo
+    ? 'Toque numa peça da bandeja pra apagar.'
+    : travada
+      ? (ajudasRerolar > 0
+          ? '⚠ Um gatinho não cabe. Rerolar pode salvar a partida.'
+          : '⚠ Um gatinho não cabe em lugar nenhum.')
+      : 'Arraste um gatinho pra caixona.';
 }
 /* Ronrono sintetizado, sem arquivo externo. Só toca depois de um toque do
    jogador (política de autoplay dos navegadores).
@@ -642,7 +732,8 @@ function afterMove() {
   if (!over && hand.some(p => p && !fitsAnywhere(p.variant)) &&
       !document.getElementById('status').textContent.startsWith('⚠'))
     setTimeout(mostrarStatusPadrao, 1600);   // deixa o combo aparecer antes do aviso
-  if (!hand.some(p => p && fitsAnywhere(p.variant))) {
+  pintarAjudas();
+  if (!hand.some(p => p && fitsAnywhere(p.variant)) && ajudasRerolar <= 0) {
     over = true;
     salvarPartida('encerrada');
     document.getElementById('fimTexto').textContent =
@@ -651,6 +742,7 @@ function afterMove() {
       ' em ' + formatarDuracao(duracaoPartida()) + '. Recordes: ' +
       record + ' pontos e ' + turnRecord + ' turnos.';
     document.getElementById('fim').classList.add('aberto');
+    pintarAjudas();
   }
 }
 
@@ -839,7 +931,9 @@ tela.addEventListener('pointerdown', e => {
   const p = toLow(e);
   if (p.y >= TRAY_Y && p.y <= TRAY_Y + SLOT_H) {
     const i = Math.floor((p.x - BOARD_X) / (SLOT_W + 2));
-    if (i >= 0 && i < 3 && hand[i]) {
+    if (i >= 0 && i < 3 && hand[i] && apagarModo) {
+      apagarPeca(i);
+    } else if (i >= 0 && i < 3 && hand[i]) {
       selected = i;
       drag = { index: i, piece: hand[i], cx: p.x, cy: p.y - 44, moved: false, startX: p.x, startY: p.y };
       const o = dragOrigin(drag.piece, drag.cx, drag.cy);
@@ -905,6 +999,12 @@ document.getElementById('limparHistorico').addEventListener('click', () => {
   renderHistorico();
 });
 document.getElementById('deNovo').addEventListener('click', reset);
+document.getElementById('ajudaRerolar').addEventListener('click', rerolarPecas);
+document.getElementById('ajudaApagar').addEventListener('click', () => {
+  if (over || ajudasApagar <= 0) return;
+  apagarModo = !apagarModo; selected = -1; drag = null;
+  pintarAjudas(); mostrarStatusPadrao();
+});
 const botaoSom = document.getElementById('som');
 function pintarBotaoSom() {
   botaoSom.textContent = somLigado ? 'Ligado' : 'Desligado';
@@ -959,12 +1059,165 @@ if (new URLSearchParams(location.search).has('demo')) {
     renderHistorico();
   }
   if (new URLSearchParams(location.search).has('menu')) menuBtn.click();
+  if (new URLSearchParams(location.search).has('ajudas')) {
+    ajudasRerolar = 1; ajudasApagar = 2; pintarAjudas();
+  }
   if (new URLSearchParams(location.search).has('aviso')) {
     for (let i = 0; i < 64; i++) if (!grid[i]) grid[i] = { cells: [] };  // lota a grade
     mostrarStatusPadrao();
   }
 }
 requestAnimationFrame(draw);
+</script>
+
+<script src="firebase-config.js"></script>
+<script type="module">
+/* Meu perfil: login Google + perfil no Firestore (users/{uid}).
+   Só identidade: nome no jogo e foto. Recorde/stack/entitlement NÃO vão
+   pro cliente gravar — stacks é subcoleção fechada nas regras, pra
+   servidor escrever depois. Sem config (ex.: arquivo local sem
+   firebase-config.js preenchido), o jogo segue normal e o perfil avisa. */
+const el = id => document.getElementById(id);
+const ui = {
+  avatar: el('perfilAvatar'), avatarVazio: el('perfilAvatarVazio'),
+  nome: el('perfilNome'), sub: el('perfilSub'), editar: el('perfilEditar'),
+  input: el('perfilNomeInput'), entrar: el('perfilEntrar'),
+  salvar: el('perfilSalvar'), sair: el('perfilSair'), status: el('perfilStatus')
+};
+let auth = null, db = null, usuario = null, perfil = null;
+let fb = null;   // funções do SDK, carregadas sob demanda
+
+function statusPerfil(txt) { ui.status.textContent = txt || ''; }
+function pintarPerfil() {
+  const logado = !!usuario;
+  ui.entrar.hidden = logado;
+  ui.sair.hidden = !logado;
+  ui.salvar.hidden = !logado;
+  ui.editar.hidden = !logado;
+  const foto = (perfil && perfil.photoURL) || (usuario && usuario.photoURL) || '';
+  ui.avatar.hidden = !foto;
+  ui.avatarVazio.hidden = !!foto;
+  if (foto) ui.avatar.src = foto;
+  ui.nome.textContent = logado
+    ? ((perfil && perfil.displayName) || usuario.displayName || 'Jogador')
+    : 'Visitante';
+  ui.sub.textContent = logado
+    ? (usuario.email || 'Perfil salvo na nuvem.')
+    : 'Entre com o Google pra salvar seu perfil.';
+  if (logado && document.activeElement !== ui.input)
+    ui.input.value = (perfil && perfil.displayName) || usuario.displayName || '';
+}
+
+async function carregarConfig() {
+  if (window.CATBOARD_FIREBASE_CONFIG) return window.CATBOARD_FIREBASE_CONFIG;
+  // No Firebase Hosting a config vem pronta nesta URL reservada.
+  if (/\.(web\.app|firebaseapp\.com)$/.test(location.hostname)) {
+    const r = await fetch('/__/firebase/init.json');
+    if (r.ok) return r.json();
+  }
+  return null;
+}
+
+async function iniciarFirebase() {
+  const config = await carregarConfig().catch(() => null);
+  if (!config || !config.apiKey) {
+    ui.entrar.disabled = true;
+    statusPerfil('Login ainda não configurado neste endereço. No ar ele liga sozinho; local, preencha firebase-config.js.');
+    return false;
+  }
+  const V = '10.14.1';
+  const [appMod, authMod, fsMod] = await Promise.all([
+    import('https://www.gstatic.com/firebasejs/' + V + '/firebase-app.js'),
+    import('https://www.gstatic.com/firebasejs/' + V + '/firebase-auth.js'),
+    import('https://www.gstatic.com/firebasejs/' + V + '/firebase-firestore.js')
+  ]);
+  fb = { ...authMod, ...fsMod };
+  const app = appMod.initializeApp(config);
+  auth = authMod.getAuth(app);
+  db = fsMod.getFirestore(app);
+  await authMod.getRedirectResult(auth).catch(e => statusPerfil(erroAmigavel(e)));
+  authMod.onAuthStateChanged(auth, async user => {
+    usuario = user; perfil = null; pintarPerfil();
+    if (user) await garantirPerfil(user);
+  });
+  return true;
+}
+
+async function garantirPerfil(user) {
+  try {
+    const ref = fb.doc(db, 'users', user.uid);
+    const snap = await fb.getDoc(ref);
+    const agora = fb.serverTimestamp();
+    if (!snap.exists()) {
+      perfil = {
+        uid: user.uid,
+        displayName: (user.displayName || 'Jogador').slice(0, 40),
+        photoURL: user.photoURL || null,
+        createdAt: agora, lastLoginAt: agora
+      };
+      await fb.setDoc(ref, perfil);
+      statusPerfil('Perfil criado e salvo.');
+    } else {
+      perfil = snap.data();
+      await fb.updateDoc(ref, {
+        lastLoginAt: agora,
+        photoURL: user.photoURL || perfil.photoURL || null
+      });
+      statusPerfil('Perfil carregado da nuvem.');
+    }
+  } catch (e) {
+    statusPerfil('Logado, mas não consegui salvar o perfil: ' + erroAmigavel(e));
+  }
+  pintarPerfil();
+}
+
+function erroAmigavel(e) {
+  const codigo = (e && e.code) || '';
+  if (codigo.includes('unauthorized-domain'))
+    return 'domínio não autorizado no Firebase (Authentication > Settings > Authorized domains).';
+  if (codigo.includes('popup-closed') || codigo.includes('cancelled'))
+    return 'login cancelado.';
+  if (codigo.includes('permission-denied'))
+    return 'Firestore negou — confira se as regras foram publicadas.';
+  if (codigo.includes('unavailable') || codigo.includes('network'))
+    return 'sem rede agora.';
+  return codigo || (e && e.message) || 'erro inesperado.';
+}
+
+ui.entrar.addEventListener('click', async () => {
+  if (!auth) return;
+  ui.entrar.disabled = true; statusPerfil('Abrindo o login do Google…');
+  try {
+    await fb.signInWithPopup(auth, new fb.GoogleAuthProvider());
+  } catch (e) {
+    if ((e.code || '').includes('popup-blocked')) {
+      statusPerfil('Popup bloqueado, indo pelo redirecionamento…');
+      await fb.signInWithRedirect(auth, new fb.GoogleAuthProvider()).catch(e2 => statusPerfil(erroAmigavel(e2)));
+    } else statusPerfil(erroAmigavel(e));
+  } finally { ui.entrar.disabled = false; }
+});
+ui.sair.addEventListener('click', async () => {
+  if (auth) await fb.signOut(auth).catch(() => {});
+  statusPerfil('Você saiu. O jogo continua neste aparelho.');
+});
+ui.salvar.addEventListener('click', async () => {
+  if (!usuario || !db) return;
+  const nome = ui.input.value.trim().slice(0, 40);
+  if (!nome) { statusPerfil('Nome não pode ficar vazio.'); return; }
+  ui.salvar.disabled = true;
+  try {
+    await fb.updateDoc(fb.doc(db, 'users', usuario.uid), { displayName: nome });
+    if (perfil) perfil.displayName = nome;
+    pintarPerfil(); statusPerfil('Nome salvo no perfil.');
+  } catch (e) { statusPerfil('Não salvou: ' + erroAmigavel(e)); }
+  finally { ui.salvar.disabled = false; }
+});
+
+pintarPerfil();
+iniciarFirebase().catch(e => {
+  ui.entrar.disabled = true;
+  statusPerfil('Login indisponível agora: ' + erroAmigavel(e));
+});
 </script>
 </body>
 </html>

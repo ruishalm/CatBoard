@@ -1220,8 +1220,16 @@ botaoSom.addEventListener('click', () => {
   pintarBotaoSom();
   if (somLigado) { prepararAudio(); ronrono(false, 0); }
 });
-if ('serviceWorker' in navigator && location.protocol.startsWith('http'))
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  const tinhaSW = !!navigator.serviceWorker.controller;
+  let recarregandoSW = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!tinhaSW || recarregandoSW) return;
+    recarregandoSW = true;
+    location.reload();
+  });
   navigator.serviceWorker.register('sw.js').catch(() => { /* offline é bônus, não trava o jogo */ });
+}
 
 /* ---------- início (demo determinística pra print: ?demo=1) ---------- */
 reset();

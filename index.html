@@ -239,13 +239,13 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* Paletas: índices 1 corpo, 2 manchas, 3 olhos/nariz, 4 rosa, 5 brilho, 6 mancha escura.
    A primeira é a paleta original do viewer; as outras só trocam as cores do mesmo modelo. */
 const BREEDS = [
-  { nome: 'original do Rui', pal: [null, '#FDFBF7', '#DE864A', '#3B2219', '#F2A2AB', '#FFFFFF', '#B85820', '#E5E0D8'] },
-  { nome: 'frajola',         pal: [null, '#FDFBF7', '#3A3A42', '#3B2219', '#F2A2AB', '#FFFFFF', '#23232A', '#E5E0D8'] },
-  { nome: 'preto',           pal: [null, '#43434E', '#2B2B33', '#14100E', '#F2A2AB', '#FFFFFF', '#1E1E25', '#55555F'] },
-  { nome: 'cinza',           pal: [null, '#B9BDC4', '#7E858F', '#3B2219', '#F2A2AB', '#FFFFFF', '#5E646E', '#CDD1D7'] },
-  { nome: 'siamês',          pal: [null, '#F1E3CC', '#8A5A33', '#3B2219', '#F2A2AB', '#FFFFFF', '#5E3B1F', '#E3D2B4'] },
-  { nome: 'laranja',         pal: [null, '#F0A35E', '#DE864A', '#3B2219', '#F2A2AB', '#FFFFFF', '#B85820', '#F7BE8A'] },
-  { nome: 'dourado raro',    pal: [null, '#FFE9A8', '#F5C542', '#3B2219', '#F2A2AB', '#FFFFFF', '#C98A12', '#FFF3C4'] },
+  { nome: 'original do Rui', pal: [null, '#FDFBF7', '#DE864A', '#3B2219', '#F2A2AB', '#FFFFFF', '#B85820', '#E5E0D8'], pad: '#f7e5cb', padBorder: '#c99762' },
+  { nome: 'frajola',         pal: [null, '#FDFBF7', '#3A3A42', '#3B2219', '#F2A2AB', '#FFFFFF', '#23232A', '#E5E0D8'], pad: '#ebe3d5', padBorder: '#9b8d79' },
+  { nome: 'preto',           pal: [null, '#43434E', '#2B2B33', '#14100E', '#F2A2AB', '#FFFFFF', '#1E1E25', '#55555F'], pad: '#c8b6a2', padBorder: '#7c6b58' },
+  { nome: 'cinza',           pal: [null, '#B9BDC4', '#7E858F', '#3B2219', '#F2A2AB', '#FFFFFF', '#5E646E', '#CDD1D7'], pad: '#dcd8cf', padBorder: '#96938b' },
+  { nome: 'siamês',          pal: [null, '#F1E3CC', '#8A5A33', '#3B2219', '#F2A2AB', '#FFFFFF', '#5E3B1F', '#E3D2B4'], pad: '#efd6b8', padBorder: '#a87d52' },
+  { nome: 'laranja',         pal: [null, '#F0A35E', '#DE864A', '#3B2219', '#F2A2AB', '#FFFFFF', '#B85820', '#F7BE8A'], pad: '#f6d2a4', padBorder: '#c97e3f' },
+  { nome: 'dourado raro',    pal: [null, '#FFE9A8', '#F5C542', '#3B2219', '#F2A2AB', '#FFFFFF', '#C98A12', '#FFF3C4'], pad: '#fff0ad', padBorder: '#c9921a' },
 ];
 const GOLDEN_BREED = BREEDS.length - 1, GOLDEN_CHANCE = 0.08;
 
@@ -745,7 +745,7 @@ function fitsAnywhere(variant) {
   return false;
 }
 function place(piece, ox, oy) {
-  const entry = { sprite: piece.sprite, ox, oy,
+  const entry = { sprite: piece.sprite, ox, oy, breed: piece.breed, golden: piece.golden,
                   cells: piece.variant.cells.map(([x, y]) => ({ x: ox + x, y: oy + y, alive: true })) };
   for (const c of entry.cells) grid[c.y * 8 + c.x] = entry;
   placed.push(entry);
@@ -865,6 +865,22 @@ function drawBigBoxBack(hl) {
     lctx.moveTo(x, y + i * CELL + .5); lctx.lineTo(r, y + i * CELL + .5);
   }
   lctx.stroke();
+  // fundo pintado nas células já ocupadas (cada raça tem seu tapetinho aconchegante)
+  for (let gy = 0; gy < 8; gy++) {
+    for (let gx = 0; gx < 8; gx++) {
+      const occ = grid[gy * 8 + gx];
+      if (!occ) continue;
+      const bInfo = BREEDS[occ.breed] || BREEDS[0];
+      const cx = x + gx * CELL, cy = y + gy * CELL;
+      lctx.fillStyle = bInfo.pad;
+      lctx.beginPath(); lctx.roundRect(cx + 1, cy + 1, CELL - 2, CELL - 2, 3); lctx.fill();
+      // leve brilho interno no topo pra dar sensação de almofadinha na caixa
+      lctx.fillStyle = 'rgba(255,255,255,.35)';
+      lctx.fillRect(cx + 3, cy + 2, CELL - 6, 1);
+      lctx.strokeStyle = bInfo.padBorder; lctx.lineWidth = 1;
+      lctx.beginPath(); lctx.roundRect(cx + 1.5, cy + 1.5, CELL - 3, CELL - 3, 3); lctx.stroke();
+    }
+  }
   // prévia do encaixe tinge as células do fundo
   for (const [idx, kind] of hl) {
     const cx = x + (idx % 8) * CELL, cy = y + Math.floor(idx / 8) * CELL;
@@ -1128,7 +1144,7 @@ if (new URLSearchParams(location.search).has('demo')) {
     ajudasRerolar = 1; ajudasApagar = 2; pintarAjudas();
   }
   if (new URLSearchParams(location.search).has('aviso')) {
-    for (let i = 0; i < 64; i++) if (!grid[i]) grid[i] = { cells: [] };  // lota a grade
+    for (let i = 0; i < 64; i++) if (!grid[i]) grid[i] = { cells: [], breed: 0, golden: false };  // lota a grade
     mostrarStatusPadrao();
   }
 }

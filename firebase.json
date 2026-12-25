@@ -6,13 +6,18 @@
       "ignore": [
         "firebase.json",
         ".firebaserc",
+        ".git/**",
+        ".github/**",
+        ".firebase/**",
         "**/.*",
+        "**/.*/**",
         "**/node_modules/**",
         "print-*.png",
         "README.md",
         "AGENTS.md",
         "firestore.rules",
-        "deploy-automatico-workflow.yml"
+        "scripts/**",
+        "**/scripts/**"
       ],
       "headers": [
         {
@@ -41,13 +46,18 @@
       "ignore": [
         "firebase.json",
         ".firebaserc",
+        ".git/**",
+        ".github/**",
+        ".firebase/**",
         "**/.*",
+        "**/.*/**",
         "**/node_modules/**",
         "print-*.png",
         "README.md",
         "AGENTS.md",
         "firestore.rules",
-        "deploy-automatico-workflow.yml"
+        "scripts/**",
+        "**/scripts/**"
       ],
       "headers": [
         {

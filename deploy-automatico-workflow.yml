@@ -1,0 +1,55 @@
+name: Deploy CatBoard
+
+# Push na main -> playcatboard.web.app
+# Push na dev  -> playcatboard-dev.web.app
+# Requer o secret FIREBASE_SERVICE_ACCOUNT_PLAYCATBOARD
+# (JSON da conta de servico do projeto Firebase playcatboard).
+
+on:
+  push:
+    branches: [main, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Conferir secret
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_PLAYCATBOARD }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::error::Secret FIREBASE_SERVICE_ACCOUNT_PLAYCATBOARD nao configurado. Gere a chave da conta de servico no Firebase (Configuracoes do projeto > Contas de servico) e cadastre o JSON inteiro em GitHub > Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - name: Autenticar no Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_PLAYCATBOARD }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Deploy no Firebase Hosting
+        run: |
+          if [ "${{ github.ref_name }}" = "main" ]; then
+            TARGET="hosting:main"
+            URL="https://playcatboard.web.app"
+          else
+            TARGET="hosting:dev"
+            URL="https://playcatboard-dev.web.app"
+          fi
+          echo "Branch ${{ github.ref_name }} -> $TARGET ($URL)"
+          npx -y firebase-tools@13 deploy --only "$TARGET" --project playcatboard --non-interactive
+          echo "No ar: $URL" >> "$GITHUB_STEP_SUMMARY"

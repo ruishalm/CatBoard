@@ -367,10 +367,10 @@
       <h2>Caixa cheia! 📦</h2>
       <p id="fimDecisaoTexto">Nenhuma peça cabe agora. Quer usar uma ajuda para reabrir ou empacotar?</p>
       <div class="fim-ajudas">
-        <button id="fimBtnDesfazer" type="button" hidden><span>↶ Desfazer última jogada</span><small id="fimDesfazerQtd">1</small></button>
-        <button id="fimBtnRacao" type="button" hidden><span>🥣 Pspsps! Ração</span><small id="fimRacaoQtd">1</small></button>
-        <button id="fimBtnRerolar" type="button" hidden><span>↻ Rerolar peças</span><small id="fimRerolarQtd">2</small></button>
-        <button id="fimBtnApagar" type="button" hidden><span>✕ Apagar peça</span><small id="fimApagarQtd">2</small></button>
+        <button id="fimBtnRerolar" type="button" hidden><span>🌿 Catnip (trocar 1 peça)</span><small id="fimRerolarQtd">1x</small></button>
+        <button id="fimBtnDesfazer" type="button" hidden><span>🔴 Laser (tirar 1 gato)</span><small id="fimDesfazerQtd">1x</small></button>
+        <button id="fimBtnApagar" type="button" hidden><span>🥫 Churu (chamar raça)</span><small id="fimApagarQtd">1x</small></button>
+        <button id="fimBtnRacao" type="button" hidden><span>🥣 Pspsps! Ração</span><small id="fimRacaoQtd">1x</small></button>
         <button id="fimUsarExtra" class="fim-extra" type="button" hidden><span>✨ Usar ajuda extra</span><small>continuar</small></button>
       </div>
       <button id="fimEmpacotar" type="button">Empacotar e enviar 📦</button>
@@ -397,9 +397,9 @@
   </div>
 </div>
 <div class="ajudas" aria-label="Ajudas da partida">
-  <button id="ajudaRerolar" type="button">↻ Rerolar<small id="ajudaRerolarRestam">2 restam</small></button>
-  <button id="ajudaApagar" type="button" aria-pressed="false">✕ Apagar<small id="ajudaApagarRestam">2 restam</small></button>
-  <button id="ajudaDesfazer" type="button" disabled>↶ Desfazer<small id="ajudaDesfazerRestam">1 resta</small></button>
+  <button id="ajudaRerolar" type="button" aria-pressed="false">🌿 Catnip<small id="ajudaRerolarRestam">1 resta</small></button>
+  <button id="ajudaDesfazer" type="button" aria-pressed="false">🔴 Laser<small id="ajudaDesfazerRestam">1 resta</small></button>
+  <button id="ajudaApagar" type="button" aria-pressed="false">🥫 Churu<small id="ajudaApagarRestam">1 resta</small></button>
 </div>
 <footer>
   <p id="status" role="status" aria-live="polite">Arraste um gatinho pra caixona.</p>
@@ -410,9 +410,9 @@
     <h2 class="home-logo">CatBoard</h2>
     <p>Encaixe os gatinhos na caixona!</p>
     <div class="home-wallet" aria-label="Carteira de ajudas">
-      <div><span>↻ Rerolar</span><strong id="hwRerolar">1</strong></div>
-      <div><span>✕ Apagar</span><strong id="hwApagar">1</strong></div>
-      <div><span>↶ Desfazer</span><strong id="hwDesfazer">1</strong></div>
+      <div><span>🌿 Catnip</span><strong id="hwRerolar">1</strong></div>
+      <div><span>🔴 Laser</span><strong id="hwDesfazer">1</strong></div>
+      <div><span>🥫 Churu</span><strong id="hwApagar">1</strong></div>
       <div class="hw-best"><span>★ Best</span><strong id="hwBest">0</strong></div>
     </div>
     <button id="homePlayBtn" class="home-btn-primary" type="button">▶ Jogar</button>
@@ -760,11 +760,16 @@ const outCtx = outlineCanvas.getContext('2d'); outCtx.imageSmoothingEnabled = fa
 const actorCanvas = document.createElement('canvas'); actorCanvas.width = LOW_W; actorCanvas.height = LOW_H;
 const actCtx = actorCanvas.getContext('2d'); actCtx.imageSmoothingEnabled = false;
 
-let hearts = [], speechQueue = [], leapers = [], nextEntryId = 1, lastFrameMs = 0;
+let hearts = [], speechQueue = [], leapers = [], laserChasers = [], churuMarchers = [], nextEntryId = 1, lastFrameMs = 0;
 let boxShakeUntil = 0, boxShakeAmp = 0;
 let wandererNoticeShown = false;
 let pendingCloseTimer = null;
 let trayDeleteAnim = [null, null, null];
+let trayCatnipAnim = [null, null, null];
+let boardTussle = null, nextBoardTussleAt = 0;
+let ajudaModo = null;   // null | 'catnip' | 'laser' | 'churu'
+const CHURU_PHRASES = ['Churu!! ♥', 'Miau! ♪', 'Quero! 🐾', 'Nyaa! ♥'];
+const LASER_PHRASES = ['! 🔴', 'Pega! 🐾', 'Mrrp!'];
 const BOWL_POS = { x: -2, y: 134 };
 const BOWL_SPOTS = [
   { x: -18, y: 134, eatAngle: -Math.PI / 2 },
@@ -1078,13 +1083,15 @@ function reset() {
   turn = BASE_TURN;
   grid = Array.from({ length: 64 }, () => null);
   placed = []; score = 0; turns = 0; combo = 0; drag = null; boardGrab = null; selected = -1; over = false;
-  hearts = []; speechQueue = []; leapers = []; trayDeleteAnim = [null, null, null]; nextEntryId = 1; lastFrameMs = 0;
+  hearts = []; speechQueue = []; leapers = []; laserChasers = []; churuMarchers = [];
+  trayDeleteAnim = [null, null, null]; trayCatnipAnim = [null, null, null]; nextEntryId = 1; lastFrameMs = 0;
   boxShakeUntil = 0; boxShakeAmp = 0; beatenRecord = false; wandererNoticeShown = false;
   escalationStartTurn = null; escalationNoticeShown = false;
-  undoSnapshot = null; packAnim = { mode: 'open', t: 0 }; fimStage = 'closed'; lastPlacedBreed = 0;
+  packAnim = { mode: 'open', t: 0 }; fimStage = 'closed'; lastPlacedBreed = 0;
   sincronizarVarsCarteira();
   ajudasRacao = RACAO_INICIAL; linhasParaRacao = 0;
-  apagarModo = false;
+  ajudaModo = null;
+  boardTussle = null; nextBoardTussleAt = performance.now() + 5500 + Math.random() * 3000;
   partida = novaPartidaStats(); partidaSalva = false; partidaEncerradaItem = null;
   newHand(); updateHud(); pintarAjudas(); mostrarStatusPadrao(); renderHistorico();
   document.getElementById('fim').classList.remove('aberto');
@@ -1108,23 +1115,26 @@ function updateHud() {
   // combo aparece só na mensagem do rodapé, sem pílula duplicando no topo
 }
 function pintarAjudas() {
-  const btnR = document.getElementById('ajudaRerolar');
-  const btnA = document.getElementById('ajudaApagar');
-  const btnD = document.getElementById('ajudaDesfazer');
-  if (!btnR || !btnA || !btnD) return;
-  const bloqueado = over && fimStage !== 'decisao';
-  btnR.disabled = over || ajudasRerolar <= 0 || !hand.some(p => p);
-  btnA.disabled = over || ajudasApagar <= 0 || !hand.some(p => p);
-  btnD.disabled = bloqueado || ajudasDesfazer <= 0 || !undoSnapshot;
-  btnA.setAttribute('aria-pressed', String(apagarModo));
-  document.getElementById('ajudaRerolarRestam').textContent =
-    ajudasRerolar === 1 ? '1 resta' : ajudasRerolar + ' restam';
-  document.getElementById('ajudaApagarRestam').textContent = apagarModo
+  const btnCat = document.getElementById('ajudaRerolar');
+  const btnLas = document.getElementById('ajudaDesfazer');
+  const btnChu = document.getElementById('ajudaApagar');
+  if (!btnCat || !btnLas || !btnChu) return;
+  const temGatos = placed && placed.some(e => e.cells && e.cells.some(c => c.alive));
+  btnCat.disabled = over || ajudasRerolar <= 0 || !hand.some(p => p);
+  btnLas.disabled = over || ajudasDesfazer <= 0 || !temGatos;
+  btnChu.disabled = over || ajudasApagar <= 0 || !temGatos;
+  btnCat.setAttribute('aria-pressed', String(ajudaModo === 'catnip'));
+  btnLas.setAttribute('aria-pressed', String(ajudaModo === 'laser'));
+  btnChu.setAttribute('aria-pressed', String(ajudaModo === 'churu'));
+  document.getElementById('ajudaRerolarRestam').textContent = ajudaModo === 'catnip'
     ? 'toque peça'
+    : (ajudasRerolar === 1 ? '1 resta' : ajudasRerolar + ' restam');
+  document.getElementById('ajudaDesfazerRestam').textContent = ajudaModo === 'laser'
+    ? 'toque gato'
+    : (ajudasDesfazer === 1 ? '1 resta' : ajudasDesfazer + ' restam');
+  document.getElementById('ajudaApagarRestam').textContent = ajudaModo === 'churu'
+    ? 'toque raça'
     : (ajudasApagar === 1 ? '1 resta' : ajudasApagar + ' restam');
-  document.getElementById('ajudaDesfazerRestam').textContent =
-    ajudasDesfazer <= 0 ? '0 restam'
-      : (!undoSnapshot ? 'sem jogada' : (ajudasDesfazer === 1 ? '1 resta' : ajudasDesfazer + ' restam'));
   atualizarBotoesModalDecisao();
 }
 function atualizarBotoesModalDecisao() {
@@ -1135,7 +1145,7 @@ function atualizarBotoesModalDecisao() {
   const btnEx = document.getElementById('fimUsarExtra');
   const temGatos = placed && placed.some(e => e.cells && e.cells.some(c => c.alive));
   if (btnD) {
-    btnD.hidden = !(ajudasDesfazer > 0 && undoSnapshot);
+    btnD.hidden = !(ajudasDesfazer > 0 && temGatos);
     document.getElementById('fimDesfazerQtd').textContent = ajudasDesfazer + 'x';
   }
   if (btnRa) {
@@ -1147,7 +1157,7 @@ function atualizarBotoesModalDecisao() {
     document.getElementById('fimRerolarQtd').textContent = ajudasRerolar + 'x';
   }
   if (btnAp) {
-    btnAp.hidden = !(ajudasApagar > 0 && hand.some(p => p));
+    btnAp.hidden = !(ajudasApagar > 0 && temGatos);
     document.getElementById('fimApagarQtd').textContent = ajudasApagar + 'x';
   }
   if (btnEx) {
@@ -1180,74 +1190,179 @@ window.catboardAddWalletReward = delta => {
 };
 window.catboardAplicarAjudaExtra = () => {
   if (over || packAnim.mode !== 'open') reabrirCaixa();
-  window.catboardAddWalletReward({ rerolar: 1, apagar: 1 });
-  mostrarMensagem('Ajuda extra usada: +1 rerolar e +1 apagar na carteira.');
+  window.catboardAddWalletReward({ rerolar: 1, desfazer: 1 });
+  mostrarMensagem('Ajuda extra usada: +1 Catnip e +1 Laser na carteira.');
   afterMove();
   return true;
 };
 window.catboardAtualizarBotaoFimExtra = () => {
   atualizarBotoesModalDecisao();
 };
-function captureUndoSnapshot() {
-  undoSnapshot = {
-    placed: placed.map(e => ({
-      ...e,
-      actorBreeds: e.actorBreeds ? [...e.actorBreeds] : [],
-      cells: e.cells.map(c => ({ ...c })),
-      wander: e.wander ? { ...e.wander } : null,
-      bubble: e.bubble ? { ...e.bubble } : null
-    })),
-    hand: hand.map(p => p ? { ...p, actorBreeds: p.actorBreeds ? [...p.actorBreeds] : [] } : null),
-    score, record, turns, turnRecord, combo, beatenRecord, wandererNoticeShown,
-    escalationStartTurn, escalationNoticeShown,
-    lastPlacedBreed, ajudasRacao, linhasParaRacao,
-    partida: { ...partida, racas: [...partida.racas] }
-  };
-}
-function desfazerUltimaJogada() {
-  if (!undoSnapshot || !gastarDaCarteira('desfazer')) return;
-  cancelarFechamentoPendente();
-  const s = undoSnapshot;
-  undoSnapshot = null;
-  if (over || packAnim.mode !== 'open') reabrirCaixa();
-  grid = Array.from({ length: 64 }, () => null);
-  placed = s.placed.map(e => ({
-    ...e,
-    actorBreeds: [...e.actorBreeds],
-    cells: e.cells.map(c => ({ ...c })),
-    wander: e.wander ? { ...e.wander } : null,
-    bubble: null
-  }));
-  for (const en of placed) {
-    for (const c of en.cells) {
-      if (c.alive) grid[c.y * 8 + c.x] = en;
+function getEntryActorOwner(en) {
+  const actors = getPieceActors(en.variant, en.q3Style);
+  const owner = new Map();
+  for (let ai = 0; ai < actors.length; ai++) {
+    for (const ci of actors[ai].cells) {
+      if (!owner.has(ci) && en.cells[ci] && en.cells[ci].alive) owner.set(ci, ai);
     }
   }
-  hand = s.hand.map(p => p ? { ...p, actorBreeds: [...p.actorBreeds] } : null);
-  score = s.score; record = s.record; turns = s.turns; turnRecord = s.turnRecord;
-  combo = s.combo; beatenRecord = s.beatenRecord; wandererNoticeShown = s.wandererNoticeShown;
-  escalationStartTurn = s.escalationStartTurn ?? null;
-  escalationNoticeShown = !!s.escalationNoticeShown;
-  lastPlacedBreed = s.lastPlacedBreed;
-  ajudasRacao = s.ajudasRacao; linhasParaRacao = s.linhasParaRacao;
-  partida = { ...s.partida, racas: [...s.partida.racas], ajudasDesfazer: (s.partida.ajudasDesfazer || 0) + 1 };
-  selected = -1; drag = null; boardGrab = null; apagarModo = false;
-  updateHud(); pintarAjudas();
-  mostrarMensagem('↶ Última jogada desfeita! Restam ' + wallet.desfazer + '.');
+  return { actors, owner };
+}
+function usarCatnipNaPeca(i) {
+  if (!hand[i] || !gastarDaCarteira('rerolar')) return;
+  cancelarFechamentoPendente();
+  if (over || packAnim.mode !== 'open') reabrirCaixa();
+  const oldPiece = hand[i];
+  const now = performance.now();
+  trayCatnipAnim[i] = { startAt: now, dur: 520, oldPiece };
+  const sx = TRAY_X + i * (SLOT_W + SLOT_GAP) + SLOT_W / 2;
+  const sy = TRAY_Y + (SLOT_H - 18) / 2 + 5;
+  if (!REDUCED) spawnHearts(sx, sy, 2);
+  let nextPiece = randomPiece();
+  // Tenta dar uma peça encaixável diferente da antiga pra ser sempre tático e gostoso!
+  for (let attempt = 0; attempt < 6; attempt++) {
+    if (fitsAnywhere(nextPiece.variant) && nextPiece.variant.id !== oldPiece.variant.id) break;
+    const altVar = pickPlayableVariantWeighted();
+    if (altVar && altVar.id !== oldPiece.variant.id) {
+      const golden = Math.random() < GOLDEN_CHANCE;
+      const breed = golden ? GOLDEN_BREED : (Math.random() < .4 ? 0 : Math.floor(Math.random() * GOLDEN_BREED));
+      const q3Style = altVar.id === 'quad3' ? Math.floor(Math.random() * QUAD3_VARIANTS.length) : 0;
+      const actors = getPieceActors(altVar, q3Style);
+      nextPiece = { variant: altVar, breed, actorBreeds: pickCompositeBreeds(breed, actors.length), q3Style, golden, wanderer: false, heavyWanderer: false, hat: null };
+      break;
+    }
+    nextPiece = randomPiece();
+  }
+  nextPiece.spawnAt = REDUCED ? 0 : now + 180;
+  hand[i] = nextPiece;
+  if (partida) partida.ajudasRerolar = (partida.ajudasRerolar || 0) + 1;
+  selected = -1; drag = null; ajudaModo = null;
+  ronrono(nextPiece.golden, 0);
+  pintarAjudas(); mostrarStatusPadrao();
+  mostrarMensagem('🌿 Catnip! Peça trocada (restam ' + wallet.rerolar + ').');
   afterMove();
+}
+function spawnLaserChaser(wx, wy, breed, hat = null) {
+  if (REDUCED) return;
+  const scr = project(wx, wy, 0);
+  const st = unprojectTable(scr.x, scr.y);
+  const side = Math.random() < 0.5 ? -1 : 1;
+  const endScrX = side < 0 ? -36 : LOW_W + 36;
+  const endScrY = 140 + Math.random() * 80;
+  const en = unprojectTable(endScrX, endScrY);
+  laserChasers.push({
+    id: nextEntryId++,
+    startX: st.x, startY: st.y,
+    endX: en.x, endY: en.y,
+    x: st.x, y: st.y,
+    dotX: st.x, dotY: st.y,
+    side,
+    breed, hat: hat || null,
+    timer: 0, dur: 0.95,
+    heading: Math.atan2(-(en.x - st.x), en.y - st.y),
+    walkCycle: 0,
+    bubble: { text: LASER_PHRASES[Math.floor(Math.random() * LASER_PHRASES.length)], until: performance.now() + 950 }
+  });
+}
+function usarLaserNoGato(gx, gy) {
+  const en = grid[gy * 8 + gx];
+  if (!en) return false;
+  if (!gastarDaCarteira('desfazer')) return false;
+  cancelarFechamentoPendente();
+  if (over || packAnim.mode !== 'open') reabrirCaixa();
+  const { actors, owner } = getEntryActorOwner(en);
+  const ci = en.cells.findIndex(c => c.x === gx && c.y === gy && c.alive);
+  const ai = (ci >= 0 && owner.has(ci)) ? owner.get(ci) : 0;
+  const targetCells = [];
+  for (const [cIdx, oai] of owner.entries()) {
+    if (oai === ai && en.cells[cIdx] && en.cells[cIdx].alive) targetCells.push(en.cells[cIdx]);
+  }
+  const coords = targetCells.map(c => [c.x, c.y]);
+  const avgX = targetCells.reduce((s, c) => s + c.x, 0) / targetCells.length;
+  const avgY = targetCells.reduce((s, c) => s + c.y, 0) / targetCells.length;
+  const cc = cellCenter(avgX, avgY);
+  const bIdx = (en.actorBreeds && en.actorBreeds[ai] !== undefined) ? en.actorBreeds[ai] : en.breed;
+  const hat = en.wanderer ? en.hat : null;
+  resolveClearedCells(coords, { skipBowl: true });
+  spawnLaserChaser(cc.x, cc.y, bIdx, hat);
+  if (partida) partida.ajudasDesfazer = (partida.ajudasDesfazer || 0) + 1;
+  ajudaModo = null; selected = -1; drag = null;
+  ronrono(false, 1);
+  pintarAjudas(); mostrarStatusPadrao();
+  mostrarMensagem('🔴 Laser! O gatinho saiu atrás da luzinha (restam ' + wallet.desfazer + ').');
+  afterMove();
+  return true;
+}
+function spawnChuruMarcher(wx, wy, breed, hat = null, idx = 0) {
+  if (REDUCED) return;
+  const scr = project(wx, wy, 0);
+  const st = unprojectTable(scr.x, scr.y);
+  // Caminha literalmente reto pra baixo da tela ("pra cima de você")!
+  const endScrX = Math.max(24, Math.min(LOW_W - 24, scr.x + (idx % 3 - 1) * 18));
+  const en = unprojectTable(endScrX, LOW_H + 54);
+  churuMarchers.push({
+    id: nextEntryId++,
+    startX: st.x, startY: st.y,
+    endX: en.x, endY: en.y,
+    x: st.x, y: st.y, z: 0,
+    delay: idx * 0.09,
+    timer: 0, dur: 1.25,
+    breed, hat: hat || null,
+    heading: Math.atan2(-(en.x - st.x), en.y - st.y),
+    walkCycle: idx * 0.9,
+    bubble: idx < 3 ? { text: CHURU_PHRASES[idx % CHURU_PHRASES.length], until: performance.now() + 1400 } : null
+  });
+}
+function usarChuruNaRaca(gx, gy) {
+  const clicked = grid[gy * 8 + gx];
+  if (!clicked) return false;
+  const { owner: cOwner } = getEntryActorOwner(clicked);
+  const clickedCi = clicked.cells.findIndex(c => c.x === gx && c.y === gy && c.alive);
+  const clickedAi = (clickedCi >= 0 && cOwner.has(clickedCi)) ? cOwner.get(clickedCi) : 0;
+  const targetBreed = (clicked.actorBreeds && clicked.actorBreeds[clickedAi] !== undefined)
+    ? clicked.actorBreeds[clickedAi] : clicked.breed;
+  const matchedActors = [];
+  for (const en of placed) {
+    const { actors, owner } = getEntryActorOwner(en);
+    for (let ai = 0; ai < actors.length; ai++) {
+      const bIdx = (en.actorBreeds && en.actorBreeds[ai] !== undefined) ? en.actorBreeds[ai] : en.breed;
+      if (bIdx !== targetBreed) continue;
+      const cells = [];
+      for (const [cIdx, oai] of owner.entries()) {
+        if (oai === ai && en.cells[cIdx] && en.cells[cIdx].alive) cells.push(en.cells[cIdx]);
+      }
+      if (cells.length) matchedActors.push({ cells, breed: bIdx, hat: en.wanderer ? en.hat : null });
+    }
+  }
+  if (!matchedActors.length || !gastarDaCarteira('apagar')) return false;
+  cancelarFechamentoPendente();
+  if (over || packAnim.mode !== 'open') reabrirCaixa();
+  const coords = [];
+  matchedActors.forEach((m, idx) => {
+    for (const c of m.cells) coords.push([c.x, c.y]);
+    if (idx < 6) {
+      const avgX = m.cells.reduce((s, c) => s + c.x, 0) / m.cells.length;
+      const avgY = m.cells.reduce((s, c) => s + c.y, 0) / m.cells.length;
+      const cc = cellCenter(avgX, avgY);
+      spawnChuruMarcher(cc.x, cc.y, m.breed, m.hat, idx);
+    }
+  });
+  resolveClearedCells(coords, { skipBowl: true });
+  if (partida) partida.ajudasApagar = (partida.ajudasApagar || 0) + 1;
+  ajudaModo = null; selected = -1; drag = null;
+  ronrono(false, 2);
+  pintarAjudas(); mostrarStatusPadrao();
+  const breedName = (BREEDS[targetBreed] && BREEDS[targetBreed].nome) || 'essa cor';
+  mostrarMensagem('🥫 Churu! ' + matchedActors.length + ' gato(s) ' + breedName + ' vieram correndo!');
+  afterMove();
+  return true;
 }
 function usarRacao() {
   if (ajudasRacao <= 0) return;
   cancelarFechamentoPendente();
   const actorsList = [];
   for (const en of placed) {
-    const actors = getPieceActors(en.variant, en.q3Style);
-    const owner = new Map();
-    for (let ai = 0; ai < actors.length; ai++) {
-      for (const ci of actors[ai].cells) {
-        if (!owner.has(ci) && en.cells[ci] && en.cells[ci].alive) owner.set(ci, ai);
-      }
-    }
+    const { actors, owner } = getEntryActorOwner(en);
     for (let ai = 0; ai < actors.length; ai++) {
       const cells = [];
       for (const [ci, oai] of owner.entries()) {
@@ -1257,7 +1372,6 @@ function usarRacao() {
     }
   }
   if (!actorsList.length) return;
-  // Embaralha e chama até 3 gatinhos inteiros pra comer fora da caixa (0 cortes!)
   for (let i = actorsList.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [actorsList[i], actorsList[j]] = [actorsList[j], actorsList[i]];
@@ -1276,31 +1390,6 @@ function usarRacao() {
   mostrarMensagem('🥣 Pspsps! ' + chosen.length + (chosen.length === 1 ? ' gatinho foi comer!' : ' gatinhos foram comer!'));
   afterMove();
 }
-function rerolarPecas() {
-  if (!hand.some(p => p) || !gastarDaCarteira('rerolar')) return;
-  cancelarFechamentoPendente();
-  if (over || packAnim.mode !== 'open') reabrirCaixa();
-  partida.ajudasRerolar++;
-  hand = stampHandSpawn(applyMercyHand(hand.map(p => p ? randomPiece() : null)));   // só rerola o que ainda está na mão
-  selected = -1; drag = null; apagarModo = false;
-  pintarAjudas(); mostrarStatusPadrao();
-  mostrarMensagem('Peças reroladas. Restam ' + wallet.rerolar + '.');
-  afterMove();   // rerolar pode salvar (ou não) uma mão travada
-}
-function apagarPeca(i) {
-  if (!hand[i] || !gastarDaCarteira('apagar')) return;
-  cancelarFechamentoPendente();
-  if (over || packAnim.mode !== 'open') reabrirCaixa();
-  const sx = TRAY_X + i * (SLOT_W + SLOT_GAP) + SLOT_W / 2;
-  const sy = TRAY_Y + (SLOT_H - 18) / 2 + 5;
-  trayDeleteAnim[i] = { piece: hand[i], startAt: performance.now(), dur: 280 };
-  if (!REDUCED) spawnHearts(sx, sy, 3);
-  partida.ajudasApagar++;
-  hand[i] = null; selected = -1; drag = null; apagarModo = false;
-  pintarAjudas();
-  mostrarMensagem('Peça apagada. Restam ' + wallet.apagar + '.');
-  afterMove();
-}
 function mostrarMensagem(txt) {
   const el = document.getElementById('status');
   el.textContent = txt;
@@ -1310,19 +1399,19 @@ function mostrarMensagem(txt) {
 function mostrarStatusPadrao() {
   const el = document.getElementById('status');
   if (!el || !hand) return;
-  const restantes = hand.filter(Boolean).length;
+  if (ajudaModo === 'catnip') { el.textContent = '🌿 Toque numa peça da bandeja pra trocar com Catnip.'; return; }
+  if (ajudaModo === 'laser')  { el.textContent = '🔴 Toque num gato na caixa pra ele perseguir o laser.'; return; }
+  if (ajudaModo === 'churu')  { el.textContent = '🥫 Toque num gato pra chamar todos da mesma cor.'; return; }
   const travada = !over && hand.some(p => p && !fitsAnywhere(p.variant));
   const temAndarilho = !over && placed && placed.some(e => e.wanderer && e.cells.some(c => c.alive));
-  const podeSalvar = ajudasRerolar > 0 || ajudasApagar >= restantes;
-  el.textContent = apagarModo
-    ? 'Toque numa peça da bandeja pra apagar.'
-    : travada
-      ? (temAndarilho
-          ? '⚠ Não cabe! Arraste o andarilho ou use uma ajuda.'
-          : (podeSalvar
-              ? '⚠ Um gatinho não cabe. Rerolar ou Apagar pode salvar a partida.'
-              : '⚠ Um gatinho não cabe em lugar nenhum.'))
-      : 'Arraste um gatinho pra caixona.';
+  const podeSalvar = ajudasRerolar > 0 || ajudasDesfazer > 0 || ajudasApagar > 0 || ajudasRacao > 0;
+  el.textContent = travada
+    ? (temAndarilho
+        ? '⚠ Não cabe! Arraste o andarilho ou use uma ajuda.'
+        : (podeSalvar
+            ? '⚠ Um gatinho não cabe. Use Catnip, Laser, Churu ou Ração!'
+            : '⚠ Um gatinho não cabe em lugar nenhum.'))
+    : 'Arraste um gatinho pra caixona.';
 }
 /* Ronrono sintetizado, sem arquivo externo. Só toca depois de um toque do
    jogador (política de autoplay dos navegadores).
@@ -1551,7 +1640,8 @@ function spawnLeapingCat(wx, wy, breed, hat = null) {
     bubble: null
   });
 }
-function resolveClearedCells(clearedCoords) {
+function resolveClearedCells(clearedCoords, opts = {}) {
+  const skipBowl = !!opts.skipBowl;
   const clearedSet = new Set(clearedCoords.map(([x, y]) => y * 8 + x));
   const touched = [];
   const touchedSet = new Set();
@@ -1590,7 +1680,7 @@ function resolveClearedCells(clearedCoords) {
     for (let ai = 0; ai < actors.length; ai++) {
       const { cleared, surviving } = groups[ai];
       const bIdx = (en.actorBreeds && en.actorBreeds[ai] !== undefined) ? en.actorBreeds[ai] : en.breed;
-      if (cleared.length > 0) {
+      if (cleared.length > 0 && !skipBowl) {
         const avgX = cleared.reduce((s, c) => s + c.x, 0) / cleared.length;
         const avgY = cleared.reduce((s, c) => s + c.y, 0) / cleared.length;
         const cc = cellCenter(avgX, avgY);
@@ -1662,7 +1752,6 @@ function checkAndClearLines(goldenFlag = false, silentNoCombo = false) {
 }
 function place(piece, ox, oy) {
   cancelarFechamentoPendente();
-  if (!demoMode) captureUndoSnapshot();
   const entry = createEntry(piece, ox, oy);
   lastPlacedBreed = piece.breed || 0;
   for (const c of entry.cells) grid[c.y * 8 + c.x] = entry;
@@ -1722,10 +1811,11 @@ function abrirModalDecisao() {
   const empEl = document.getElementById('fimEmpacotada');
   if (decEl) decEl.hidden = false;
   if (empEl) empEl.hidden = true;
-  const temAjuda = (ajudasDesfazer > 0 && undoSnapshot)
-    || ajudasRacao > 0
+  const temGatos = placed && placed.some(e => e.cells && e.cells.some(c => c.alive));
+  const temAjuda = (ajudasDesfazer > 0 && temGatos)
+    || (ajudasRacao > 0 && temGatos)
     || (ajudasRerolar > 0 && hand.some(p => p))
-    || (ajudasApagar > 0 && hand.some(p => p))
+    || (ajudasApagar > 0 && temGatos)
     || (window.catboardTemAjudaExtra && window.catboardTemAjudaExtra());
   const txtEl = document.getElementById('fimDecisaoTexto');
   if (txtEl) txtEl.textContent = temAjuda
@@ -1739,7 +1829,7 @@ function iniciarFechamentoCaixa() {
   cancelarFechamentoPendente();
   if (over) return;
   over = true;
-  drag = null; boardGrab = null; apagarModo = false;
+  drag = null; boardGrab = null; ajudaModo = null;
   if (REDUCED) {
     packAnim = { mode: 'sealed', t: 1 };
     abrirModalDecisao();
@@ -2224,7 +2314,61 @@ function updateLiveBehaviors(dt, now) {
       }
     }
   }
-  if (over || REDUCED) return;
+  if (!REDUCED) {
+    // 0b. Gatos correndo atrás do pontinho vermelho do Laser (nunca congelam!)
+    for (let i = laserChasers.length - 1; i >= 0; i--) {
+      const ch = laserChasers[i];
+      ch.timer += dt;
+      const t = Math.min(1, ch.timer / ch.dur);
+      const td = Math.min(1, t + 0.14);
+      const zig = Math.sin(t * Math.PI * 5) * 18 * (1 - t * 0.35);
+      const zigD = Math.sin(td * Math.PI * 5) * 18 * (1 - td * 0.35);
+      const dx = ch.endX - ch.startX, dy = ch.endY - ch.startY;
+      const len = Math.max(1, Math.hypot(dx, dy));
+      const nx = -dy / len, ny = dx / len;
+      const px = ch.startX + dx * t + nx * zig, py = ch.startY + dy * t + ny * zig;
+      ch.dotX = ch.startX + dx * td + nx * zigD;
+      ch.dotY = ch.startY + dy * td + ny * zigD;
+      ch.heading = lerpAngle(ch.heading, Math.atan2(-(ch.dotX - px), ch.dotY - py), Math.min(1, dt * 16));
+      ch.x = px; ch.y = py;
+      ch.walkCycle += dt * 19;
+      if (t >= 1) laserChasers.splice(i, 1);
+    }
+    // 0c. Gatos chamados pelo Churu marchando reto pra baixo ("pra cima de você")!
+    for (let i = churuMarchers.length - 1; i >= 0; i--) {
+      const m = churuMarchers[i];
+      m.timer += dt;
+      if (m.timer < m.delay) continue;
+      const t = Math.min(1, (m.timer - m.delay) / m.dur);
+      m.x = m.startX + (m.endX - m.startX) * t;
+      m.y = m.startY + (m.endY - m.startY) * t;
+      m.z = t < 0.22 ? Math.sin((t / 0.22) * Math.PI) * 18 : 0;
+      m.walkCycle += dt * 14;
+      if (t >= 1) churuMarchers.splice(i, 1);
+    }
+  }
+  if (over || REDUCED) { boardTussle = null; return; }
+  // Brigas emergentes em QUALQUER matriz cheia 3x3 ou 2x2 com 2+ gatos distintos!
+  if (boardTussle && (drag || now >= boardTussle.until || !isBoardTussleStillValid(boardTussle))) {
+    boardTussle = null;
+    nextBoardTussleAt = now + 5800 + Math.random() * 4200;
+  } else if (!boardTussle && !drag && now >= nextBoardTussleAt) {
+    const cands = findBoardTussleCandidates();
+    if (cands.length) {
+      const c3 = cands.filter(c => c.size === 3);
+      const c2 = cands.filter(c => c.size === 2);
+      const pool = (c3.length && (!c2.length || Math.random() < 0.70)) ? c3 : c2;
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      boardTussle = {
+        ...pick,
+        until: now + (pick.size === 3 ? 2500 : 1700),
+        bubble: TUSSLE_PHRASES[Math.floor(Math.random() * TUSSLE_PHRASES.length)],
+        tint: '#fff1d0'
+      };
+    } else {
+      nextBoardTussleAt = now + 2600;
+    }
+  }
   for (const entry of placed) {
     // 1. Gatos andarilhos (1x1 ou 2x2 pesado: viram pro destino ANTES de andar — sem modo siri!)
     if (entry.wanderer && entry.wander && !(drag && drag.fromBoard === entry)) {
@@ -2297,14 +2441,10 @@ function updateLiveBehaviors(dt, now) {
       }
     }
 
-    // 3. 3x3: variações compostas brigam em nuvem de fumaça; gatão enorme tira soneca Zzz!
+    // 3. Gatão 3x3 gigante tira soneca Zzz! (brigas agora são emergentes em qualquer 3x3 / 2x2 cheio!)
     if (entry.variant.id === 'quad3' && entry.cells.every(c => c.alive)) {
       const qm = getQuad3Meta(entry.q3Style);
-      if (qm.tussle && now >= entry.nextTussleAt && now > entry.tussleUntil) {
-        entry.tussleUntil = now + 2400;
-        entry.nextTussleAt = now + 8000 + Math.random() * 4500;
-        entry.bubble = { text: TUSSLE_PHRASES[Math.floor(Math.random() * TUSSLE_PHRASES.length)], until: now + 2200, tint: '#fff1d0' };
-      } else if (qm.giant && now >= entry.nextTussleAt) {
+      if (qm.giant && now >= entry.nextTussleAt) {
         entry.nextTussleAt = now + 6500 + Math.random() * 4000;
         entry.bubble = { text: 'Zzz... ♪', until: now + 2000, tint: '#FFFDF7' };
       }
@@ -2328,7 +2468,49 @@ function drawActorWithClip(targetCtx, entry, actor, actorBreed, wx, wy, liftZ, a
   }
   drawStackObject(targetCtx, sheet, wx, wy, liftZ, angle, scale);
 }
-function drawTussleCloud(targetCtx, wx, wy, now, breeds) {
+function findBoardTussleCandidates() {
+  const out = [];
+  for (const size of [3, 2]) {
+    for (let oy = 0; oy <= 8 - size; oy++) {
+      for (let ox = 0; ox <= 8 - size; ox++) {
+        const actorKeys = new Set();
+        const breedSet = [];
+        const cellKeys = [];
+        let full = true;
+        for (let dy = 0; dy < size && full; dy++) {
+          for (let dx = 0; dx < size && full; dx++) {
+            const gx = ox + dx, gy = oy + dy;
+            const en = grid[gy * 8 + gx];
+            if (!en) { full = false; break; }
+            const { owner } = getEntryActorOwner(en);
+            const ci = en.cells.findIndex(c => c.x === gx && c.y === gy && c.alive);
+            if (ci < 0) { full = false; break; }
+            const ai = owner.has(ci) ? owner.get(ci) : 0;
+            const key = en.id + ':' + ai;
+            if (!actorKeys.has(key)) {
+              actorKeys.add(key);
+              const bIdx = (en.actorBreeds && en.actorBreeds[ai] !== undefined) ? en.actorBreeds[ai] : en.breed;
+              if (!breedSet.includes(bIdx)) breedSet.push(bIdx);
+            }
+            cellKeys.push(gy * 8 + gx);
+          }
+        }
+        if (full && actorKeys.size >= 2) {
+          out.push({ size, ox, oy, cellKeys, breeds: breedSet });
+        }
+      }
+    }
+  }
+  return out;
+}
+function isBoardTussleStillValid(tussle) {
+  if (!tussle) return false;
+  return tussle.cellKeys.every(k => !!grid[k]);
+}
+function clearBoardTussleIfNeeded() {
+  if (boardTussle && !isBoardTussleStillValid(boardTussle)) boardTussle = null;
+}
+function drawTussleCloud(targetCtx, wx, wy, now, breeds, scale = 1.0) {
   const c = project(wx, wy, 10);
   const bList = (breeds && breeds.length) ? breeds : [0, 2, 5];
   const t = now / 95;
@@ -2344,31 +2526,32 @@ function drawTussleCloud(targetCtx, wx, wy, now, breeds) {
   ];
   for (let i = 0; i < puffs.length; i++) {
     const [dx, dy, r, col] = puffs[i];
-    const px = Math.round(c.x + dx + Math.sin(t * 1.7 + i * 2.3) * 2.5);
-    const py = Math.round(c.y + dy + Math.cos(t * 1.9 + i * 1.7) * 2.2);
-    const rr = Math.round(r + Math.sin(t * 2.5 + i) * 1.6);
+    const px = Math.round(c.x + dx * scale + Math.sin(t * 1.7 + i * 2.3) * 2.5 * scale);
+    const py = Math.round(c.y + dy * scale + Math.cos(t * 1.9 + i * 1.7) * 2.2 * scale);
+    const rr = Math.max(4, Math.round((r + Math.sin(t * 2.5 + i) * 1.6) * scale));
     targetCtx.fillStyle = col;
     targetCtx.beginPath(); targetCtx.arc(px, py, rr, 0, Math.PI * 2); targetCtx.fill();
   }
 
   // 2. rabinhos, patinhas e cabecinhas reais (nas CORES REAIS dos gatos brigando!) saindo pra fora
-  for (let i = 0; i < 6; i++) {
+  const peekCount = scale >= 0.9 ? 6 : 4;
+  for (let i = 0; i < peekCount; i++) {
     const bIdx = bList[i % bList.length];
-    const ang = t * (i % 2 === 0 ? 0.55 : -0.45) + i * (Math.PI * 2 / 6);
-    const out = 21 + Math.sin(t * 2.1 + i * 1.9) * 6;
+    const ang = t * (i % 2 === 0 ? 0.55 : -0.45) + i * (Math.PI * 2 / peekCount);
+    const out = (21 + Math.sin(t * 2.1 + i * 1.9) * 6) * scale;
     const ox = wx + Math.cos(ang) * out;
     const oy = wy + Math.sin(ang) * out;
-    const oz = 7 + Math.abs(Math.sin(t * 2.6 + i)) * 7;
+    const oz = (7 + Math.abs(Math.sin(t * 2.6 + i)) * 7) * Math.max(0.75, scale);
     const key = i % 3 === 0 ? 'headPeek' : i % 3 === 1 ? 'tailPeek' : 'paw';
     const item = getSliceSheet(key, bIdx, false, false);
-    drawStackObject(targetCtx, item, ox, oy, oz, ang + Math.PI / 2, 1.0);
+    drawStackObject(targetCtx, item, ox, oy, oz, ang + Math.PI / 2, Math.max(0.78, scale));
   }
 
   // 3. estrelinhas / faíscas cartoon nas bordas
   for (let i = 0; i < 4; i++) {
     const ang = t * 0.9 + i * (Math.PI / 2);
-    const sx = Math.round(c.x + Math.cos(ang) * 26);
-    const sy = Math.round(c.y + Math.sin(ang) * 19);
+    const sx = Math.round(c.x + Math.cos(ang) * 26 * scale);
+    const sy = Math.round(c.y + Math.sin(ang) * 19 * scale);
     targetCtx.fillStyle = i % 2 === 0 ? '#F5C542' : '#EB5E78';
     targetCtx.fillRect(sx - 2, sy, 5, 1);
     targetCtx.fillRect(sx, sy - 2, 1, 5);
@@ -2492,19 +2675,7 @@ function draw(now) {
     const dropLift = (!REDUCED && dropAge < 260) ? Math.abs(Math.sin(dropAge / 260 * Math.PI * 2)) * (1 - dropAge / 260) * 4 : 0;
     const petLift = (!REDUCED && petActive) ? Math.sin((now - entry.petAt) / 60) * 1.4 * (1 - (now - entry.petAt) / 700) : 0;
 
-    // 3x3 em briga cartoon!
-    if (entry.variant.id === 'quad3' && getQuad3Meta(entry.q3Style).tussle && entry.tussleUntil > now && entry.cells.every(c => c.alive)) {
-      const cc = cellCenter(entry.ox + entry.variant.avgX, entry.oy + entry.variant.avgY);
-      const p = project(cc.x, cc.y, 0);
-      renderList.push({
-        depth: p.depth, rx: p.rx, id: entry.id,
-        draw: () => drawTussleCloud(stackCtx, cc.x, cc.y, now, entry.actorBreeds)
-      });
-      if (entry.bubble && entry.bubble.until > now) {
-        queueSpeech(p.x, p.y - 26, entry.bubble.text, entry.bubble.tint || '#FFFDF7');
-      }
-      continue;
-    }
+    // Briga emergente: oculta gatos somente quando estiver dentro da nuvem ativa? (nuvem desenha por cima!)
 
     // 1x1 virando de barriguinha (BELLY_SLICES + 4 patas chutando!)
     if ((entry.variant.id === 'um' || (entry.wanderer && !entry.heavyWanderer)) && entry.bellyUntil > now && entry.cells.some(c => c.alive)) {
@@ -2623,6 +2794,19 @@ function draw(now) {
     }
   }
 
+  // Briga emergente 3x3 / 2x2 desenhada por cima dos gatos daquela matriz
+  if (boardTussle && isBoardTussleStillValid(boardTussle) && !drag) {
+    const tc = cellCenter(boardTussle.ox + (boardTussle.size - 1) / 2, boardTussle.oy + (boardTussle.size - 1) / 2);
+    const tp = project(tc.x, tc.y, 0);
+    const tScale = boardTussle.size === 3 ? 1.0 : 0.68;
+    renderList.push({
+      depth: tp.depth + 26, rx: tp.rx, id: 999999,
+      draw: () => drawTussleCloud(stackCtx, tc.x, tc.y, now, boardTussle.breeds, tScale)
+    });
+    if (boardTussle.bubble) {
+      queueSpeech(tp.x, tp.y - (boardTussle.size === 3 ? 26 : 18), boardTussle.bubble, boardTussle.tint || '#fff1d0');
+    }
+  }
   renderList.sort((a, b) => a.depth - b.depth || a.rx - b.rx || a.id - b.id);
   stackCtx.clearRect(0, 0, LOW_W, LOW_H);
   for (const item of renderList) item.draw();
@@ -2642,12 +2826,20 @@ function draw(now) {
       : piece && piece.wanderer ? '#e8f5ee' : '#fff8ec';
     lctx.beginPath(); lctx.roundRect(sx, TRAY_Y, SLOT_W, SLOT_H, 7); lctx.fill();
     lctx.save();
-    if (piece && !cabe) lctx.setLineDash([4, 3]);
-    lctx.strokeStyle = piece && !cabe ? '#b3261e'
-      : selected === i ? '#de864a'
-      : piece && piece.golden ? '#c98a12'
-      : piece && piece.wanderer ? '#4f8f6b' : '#c9a06b';
-    lctx.lineWidth = selected === i || (piece && !cabe) ? 2 : 1;
+    if (ajudaModo === 'catnip' && piece) {
+      lctx.setLineDash([4, 3]);
+      lctx.strokeStyle = '#2f6a49';
+      lctx.lineWidth = 2;
+    } else if (piece && !cabe) {
+      lctx.setLineDash([4, 3]);
+      lctx.strokeStyle = '#b3261e';
+      lctx.lineWidth = 2;
+    } else {
+      lctx.strokeStyle = selected === i ? '#de864a'
+        : piece && piece.golden ? '#c98a12'
+        : piece && piece.wanderer ? '#4f8f6b' : '#c9a06b';
+      lctx.lineWidth = selected === i ? 2 : 1;
+    }
     lctx.stroke();
     lctx.restore();
 
@@ -2758,6 +2950,47 @@ function draw(now) {
       lctx.textAlign = 'center'; lctx.textBaseline = 'middle';
       lctx.fillText('!', sx + SLOT_W - 10, TRAY_Y + 10.5);
     }
+    // 🌿 Nuvem fofa de Catnip (sem patinhas!) + folhinhas verdes
+    const cn = trayCatnipAnim[i];
+    if (cn) {
+      const elp = now - cn.startAt;
+      if (REDUCED || elp >= cn.dur) {
+        trayCatnipAnim[i] = null;
+      } else {
+        const ct = Math.max(0, Math.min(1, elp / cn.dur));
+        const alpha = ct < 0.35 ? 1 : (1 - (ct - 0.35) / 0.65);
+        const midX = sx + SLOT_W / 2, midY = TRAY_Y + (SLOT_H - 18) / 2 + 2;
+        lctx.save();
+        lctx.globalAlpha = Math.max(0, alpha);
+        const cpuffs = [[0,0,15],[ -12,-5,10],[12,-4,10],[-9,8,9],[10,7,9],[0,-11,8]];
+        for (let k = 0; k < cpuffs.length; k++) {
+          const [dx, dy, rad] = cpuffs[k];
+          const px = Math.round(midX + dx * (0.7 + ct * 0.55));
+          const py = Math.round(midY + dy * (0.7 + ct * 0.55) - ct * 4);
+          const rr = Math.round(rad * (0.85 + Math.sin(ct * Math.PI) * 0.35));
+          lctx.fillStyle = OUTLINE;
+          lctx.beginPath(); lctx.arc(px, py, rr + 1, 0, Math.PI * 2); lctx.fill();
+        }
+        for (let k = 0; k < cpuffs.length; k++) {
+          const [dx, dy, rad] = cpuffs[k];
+          const px = Math.round(midX + dx * (0.7 + ct * 0.55));
+          const py = Math.round(midY + dy * (0.7 + ct * 0.55) - ct * 4);
+          const rr = Math.round(rad * (0.85 + Math.sin(ct * Math.PI) * 0.35));
+          lctx.fillStyle = k % 2 === 0 ? '#f4fff6' : '#d6f0db';
+          lctx.beginPath(); lctx.arc(px, py, rr, 0, Math.PI * 2); lctx.fill();
+        }
+        // folhinhas verdes de catnip polvilhadas
+        for (let k = 0; k < 5; k++) {
+          const lx = Math.round(midX + Math.sin(k * 2.1 + ct * 4) * (16 + ct * 12));
+          const ly = Math.round(midY - 14 + ct * 28 + Math.cos(k * 1.7) * 6);
+          lctx.fillStyle = '#2f6a49';
+          lctx.fillRect(lx - 1, ly, 3, 2);
+          lctx.fillStyle = '#6abf87';
+          lctx.fillRect(lx, ly, 1, 1);
+        }
+        lctx.restore();
+      }
+    }
   }
 
   // peça sendo arrastada (wiggle ao pegar!)
@@ -2840,6 +3073,102 @@ function draw(now) {
   for (const bi of bowlItems) bi.draw();
   compositeWithSingleOutline(lctx, stackCanvas, OUTLINE);
 
+  // 🔴 Gatos correndo atrás do pontinho vermelho do Laser (com halo + alvo daltônico-safe!)
+  if (laserChasers.length) {
+    const chItems = [];
+    for (const ch of laserChasers) {
+      const cp = projectTable(ch.x, ch.y, 0);
+      lctx.fillStyle = 'rgba(59,34,25,.18)';
+      lctx.beginPath(); lctx.ellipse(cp.x, cp.y + 1, 8, 5, 0, 0, Math.PI * 2); lctx.fill();
+      chItems.push({
+        depth: cp.depth, id: ch.id,
+        draw: () => {
+          const t = ch.walkCycle;
+          const bob = Math.abs(Math.sin(t * 2)) * 1.6;
+          const paws = [
+            [-4.2, -5.5 - Math.cos(t + Math.PI + 0.3) * 2.5, Math.max(0, Math.sin(t + Math.PI + 0.3) * 3.2)],
+            [ 3.2, -5.5 - Math.cos(t + 0.3) * 2.5,           Math.max(0, Math.sin(t + 0.3) * 3.2)],
+            [-4.2,  3.5 - Math.cos(t) * 2.5,                 Math.max(0, Math.sin(t) * 3.2)],
+            [ 3.2,  3.5 - Math.cos(t + Math.PI) * 2.5,       Math.max(0, Math.sin(t + Math.PI) * 3.2)],
+          ];
+          const pawS = getSliceSheet('paw', ch.breed, false, false);
+          const ca0 = Math.cos(ch.heading), sa0 = Math.sin(ch.heading);
+          for (const [lx, ly, exZ = 0] of paws) {
+            drawStackObjectTable(stackCtx, pawS, ch.x + lx * ca0 - ly * sa0, ch.y + lx * sa0 + ly * ca0, bob + exZ, ch.heading, 0.95);
+          }
+          drawStackObjectTable(stackCtx, getSliceSheet('cat1', ch.breed, false, false), ch.x, ch.y, bob, ch.heading, 0.95);
+          if (ch.hat) {
+            drawStackObjectTable(stackCtx, getSliceSheet(ch.hat, 0, false, true), ch.x - 4 * sa0, ch.y + 4 * ca0, bob + 13.0, ch.heading, 0.95);
+          }
+        }
+      });
+      if (ch.bubble && ch.bubble.until > now) {
+        queueSpeech(cp.x, cp.y - 22, ch.bubble.text, '#fff1d0');
+      }
+      // Pontinho vermelho do laser com anel branco + cruz fina (visível também em P&B!)
+      const dp = projectTable(ch.dotX, ch.dotY, 2);
+      lctx.save();
+      lctx.fillStyle = 'rgba(255,253,247,.95)';
+      lctx.beginPath(); lctx.arc(dp.x, dp.y, 6, 0, Math.PI * 2); lctx.fill();
+      lctx.strokeStyle = OUTLINE; lctx.lineWidth = 1.2; lctx.stroke();
+      lctx.fillStyle = '#d92020';
+      lctx.beginPath(); lctx.arc(dp.x, dp.y, 3.6, 0, Math.PI * 2); lctx.fill();
+      lctx.strokeStyle = '#FFFDF7'; lctx.lineWidth = 1;
+      lctx.beginPath(); lctx.moveTo(dp.x - 8, dp.y); lctx.lineTo(dp.x - 4, dp.y);
+      lctx.moveTo(dp.x + 4, dp.y); lctx.lineTo(dp.x + 8, dp.y);
+      lctx.moveTo(dp.x, dp.y - 8); lctx.lineTo(dp.x, dp.y - 4);
+      lctx.moveTo(dp.x, dp.y + 4); lctx.lineTo(dp.x, dp.y + 8); lctx.stroke();
+      lctx.restore();
+    }
+    chItems.sort((a, b) => a.depth - b.depth || a.id - b.id);
+    stackCtx.clearRect(0, 0, LOW_W, LOW_H);
+    for (const ci of chItems) ci.draw();
+    compositeWithSingleOutline(lctx, stackCanvas, OUTLINE);
+  }
+
+  // 🥫 Gatos do Churu marchando em bando reto pra baixo da tela ("pra cima de você")!
+  if (churuMarchers.length) {
+    const cmItems = [];
+    for (const m of churuMarchers) {
+      if (m.timer < m.delay) continue;
+      const mp = projectTable(m.x, m.y, 0);
+      lctx.fillStyle = 'rgba(59,34,25,.18)';
+      lctx.beginPath(); lctx.ellipse(mp.x, mp.y + 1, 9, 5, 0, 0, Math.PI * 2); lctx.fill();
+      const sc = 0.95 + Math.min(0.28, (mp.y - 120) / 700);
+      cmItems.push({
+        depth: mp.depth, id: m.id,
+        draw: () => {
+          const t = m.walkCycle;
+          const bob = Math.abs(Math.sin(t * 2)) * 1.3;
+          const paws = [
+            [-4.2, -5.5 - Math.cos(t + Math.PI + 0.3) * 2.3, Math.max(0, Math.sin(t + Math.PI + 0.3) * 3.0)],
+            [ 3.2, -5.5 - Math.cos(t + 0.3) * 2.3,           Math.max(0, Math.sin(t + 0.3) * 3.0)],
+            [-4.2,  3.5 - Math.cos(t) * 2.3,                 Math.max(0, Math.sin(t) * 3.0)],
+            [ 3.2,  3.5 - Math.cos(t + Math.PI) * 2.3,       Math.max(0, Math.sin(t + Math.PI) * 3.0)],
+          ];
+          const pawS = getSliceSheet('paw', m.breed, false, false);
+          const ca0 = Math.cos(m.heading), sa0 = Math.sin(m.heading);
+          for (const [lx, ly, exZ = 0] of paws) {
+            drawStackObjectTable(stackCtx, pawS, m.x + lx * ca0 - ly * sa0, m.y + lx * sa0 + ly * ca0, m.z + bob + exZ, m.heading, sc);
+          }
+          drawStackObjectTable(stackCtx, getSliceSheet('cat1', m.breed, false, false), m.x, m.y, m.z + bob, m.heading, sc);
+          if (m.hat) {
+            drawStackObjectTable(stackCtx, getSliceSheet(m.hat, 0, false, true), m.x - 4 * sa0, m.y + 4 * ca0, m.z + bob + 13.0 * sc, m.heading, sc);
+          }
+        }
+      });
+      if (m.bubble && m.bubble.until > now) {
+        queueSpeech(mp.x, mp.y - m.z - 22, m.bubble.text, '#fff3c4');
+      }
+    }
+    if (cmItems.length) {
+      cmItems.sort((a, b) => a.depth - b.depth || a.id - b.id);
+      stackCtx.clearRect(0, 0, LOW_W, LOW_H);
+      for (const mi of cmItems) mi.draw();
+      compositeWithSingleOutline(lctx, stackCanvas, OUTLINE);
+    }
+  }
+
   drawHearts(now);
 
   // Upscale inteiro nítido (nearest-neighbor)
@@ -2904,6 +3233,15 @@ function draw(now) {
     else if (piece.wanderer) { ctx.fillStyle = '#2f6a49'; ctx.fillText('🐾 andarilho', sx, sy); }
   }
 
+  // Destaque sutil na borda da caixa quando Laser ou Churu está mirando num gato
+  if (ajudaModo === 'laser' || ajudaModo === 'churu') {
+    ctx.save();
+    ctx.setLineDash([12, 8]);
+    ctx.strokeStyle = ajudaModo === 'laser' ? '#d92020' : '#a94d18';
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.roundRect(8, 8, tela.width - 16, TRAY_Y * scY - 12, 16); ctx.stroke();
+    ctx.restore();
+  }
   // balões de fala (diorama-core-math.md) — esconde enquanto a caixa está fechada/selando
   if (packAnim.mode === 'open') {
     ctx.font = 'bold 18px system-ui, sans-serif';
@@ -2945,20 +3283,24 @@ function dragOrigin(piece, cx, cy) {
     oy: Math.round(w.y / TILE + 3.5 - v.avgY)
   };
 }
-function petEntry(entry, now) {
+function petEntry(entry, now, gx = null, gy = null) {
   if (!entry) return;
+  if (boardTussle && gx !== null && gy !== null && boardTussle.cellKeys.includes(gy * 8 + gx)) {
+    const tc = cellCenter(boardTussle.ox + (boardTussle.size - 1) / 2, boardTussle.oy + (boardTussle.size - 1) / 2);
+    const tp = project(tc.x, tc.y, 16);
+    boardTussle = null;
+    nextBoardTussleAt = now + 9000 + Math.random() * 3500;
+    spawnHearts(tp.x, tp.y, 5);
+    ronrono(false, 0);
+    entry.bubble = { text: 'Purrr... calminhos ♥', until: now + 1800 };
+    mostrarMensagem('Carinho acalmou a briga!');
+    return;
+  }
   entry.petAt = now;
   const cc = cellCenter(entry.ox + entry.variant.avgX, entry.oy + entry.variant.avgY);
   const p = project(cc.x, cc.y, 16);
   spawnHearts(p.x, p.y, 5);
   ronrono(entry.golden, 0);
-  if (entry.variant.id === 'quad3' && entry.tussleUntil > now) {
-    entry.tussleUntil = 0;
-    entry.nextTussleAt = now + 9000 + Math.random() * 4000;
-    entry.bubble = { text: 'Purrr... calminhos ♥', until: now + 1800 };
-    mostrarMensagem('Carinho acalmou a briga do 3×3!');
-    return;
-  }
   if (entry.variant.id === 'um' || (entry.wanderer && !entry.heavyWanderer)) {
     entry.bellyUntil = now + 2200;
     entry.bubble = { text: PET_PHRASES[Math.floor(Math.random() * PET_PHRASES.length)], until: now + 2000 };
@@ -2977,20 +3319,22 @@ tela.addEventListener('pointerdown', e => {
   if (over) return;
   const p = toLow(e);
   // 0. Clique na tigelinha de ração (Pspsps!) — referencial fixo da mesa
-  const bowlScreen = projectTable(BOWL_POS.x, BOWL_POS.y, 2);
-  if (Math.hypot(p.x - bowlScreen.x, p.y - bowlScreen.y) <= 18
-      || (p.x >= bowlScreen.x - 20 && p.x <= bowlScreen.x + 20 && p.y >= bowlScreen.y + 4 && p.y <= bowlScreen.y + 26)) {
-    if (ajudasRacao > 0) usarRacao();
-    else mostrarMensagem('Sem ração agora. Feche ' + (LINHAS_POR_RACAO - linhasParaRacao) + ' linha(s) para ganhar +1 🥣!');
-    e.preventDefault();
-    return;
+  if (!ajudaModo) {
+    const bowlScreen = projectTable(BOWL_POS.x, BOWL_POS.y, 2);
+    if (Math.hypot(p.x - bowlScreen.x, p.y - bowlScreen.y) <= 18
+        || (p.x >= bowlScreen.x - 20 && p.x <= bowlScreen.x + 20 && p.y >= bowlScreen.y + 4 && p.y <= bowlScreen.y + 26)) {
+      if (ajudasRacao > 0) usarRacao();
+      else mostrarMensagem('Sem ração agora. Feche ' + (LINHAS_POR_RACAO - linhasParaRacao) + ' linha(s) para ganhar +1 🥣!');
+      e.preventDefault();
+      return;
+    }
   }
   // 1. Clique na bandeja
   if (p.y >= TRAY_Y && p.y <= TRAY_Y + SLOT_H) {
     const i = Math.floor((p.x - TRAY_X) / (SLOT_W + SLOT_GAP));
-    if (i >= 0 && i < 3 && hand[i] && apagarModo) {
-      apagarPeca(i);
-    } else if (i >= 0 && i < 3 && hand[i]) {
+    if (i >= 0 && i < 3 && hand[i] && ajudaModo === 'catnip') {
+      usarCatnipNaPeca(i);
+    } else if (i >= 0 && i < 3 && hand[i] && !ajudaModo) {
       selected = i;
       const lift = e.pointerType === 'touch' ? 22 : 0;
       drag = { index: i, fromBoard: null, piece: hand[i], lift, cx: p.x, cy: p.y - lift, moved: false, startX: p.x, startY: p.y };
@@ -2998,6 +3342,20 @@ tela.addEventListener('pointerdown', e => {
       drag.ox = o.ox; drag.oy = o.oy; drag.valid = fits(drag.piece.variant, o.ox, o.oy);
       tela.setPointerCapture(e.pointerId);
     }
+    e.preventDefault();
+    return;
+  }
+  // 1b. Modo Laser / Churu: toque num gato dentro da caixona!
+  if (ajudaModo === 'laser' || ajudaModo === 'churu') {
+    const wt = unproject(p.x, p.y);
+    const { gx: tx, gy: ty } = worldToCell(wt.x, wt.y);
+    if (tx >= 0 && tx < 8 && ty >= 0 && ty < 8 && grid[ty * 8 + tx]) {
+      if (ajudaModo === 'laser') usarLaserNoGato(tx, ty);
+      else usarChuruNaRaca(tx, ty);
+      e.preventDefault();
+      return;
+    }
+    ajudaModo = null; pintarAjudas(); mostrarStatusPadrao();
     e.preventDefault();
     return;
   }
@@ -3017,7 +3375,7 @@ tela.addEventListener('pointerdown', e => {
     const entry = grid[gy * 8 + gx];
     if (entry) {
       boardGrab = {
-        entry, prevGx: entry.ox, prevGy: entry.oy,
+        entry, prevGx: entry.ox, prevGy: entry.oy, gx, gy,
         startX: p.x, startY: p.y,
         lift: e.pointerType === 'touch' ? 22 : 0,
         lifted: false
@@ -3060,7 +3418,7 @@ tela.addEventListener('pointermove', e => {
 });
 function endDrag() {
   if (boardGrab && !boardGrab.lifted) {
-    petEntry(boardGrab.entry, performance.now());
+    petEntry(boardGrab.entry, performance.now(), boardGrab.gx, boardGrab.gy);
     boardGrab = null;
     return;
   }
@@ -3181,12 +3539,12 @@ document.addEventListener('keydown', e => {
 
 /* ---------- Roleta Diária (Canvas 2D, 6 fatias alto contraste P&B) ---------- */
 const WHEEL_SLICES = [
-  { label: '+1 ↻', sub: 'Rerolar', color: '#fdfbf7', delta: { rerolar: 1, apagar: 0, desfazer: 0 } },
-  { label: '+1 ✕', sub: 'Apagar',  color: '#e8c088', delta: { rerolar: 0, apagar: 1, desfazer: 0 } },
-  { label: '+1 ↶', sub: 'Desfazer',color: '#fdfbf7', delta: { rerolar: 0, apagar: 0, desfazer: 1 } },
-  { label: '+1 ↻', sub: 'Rerolar', color: '#f7d8a8', delta: { rerolar: 1, apagar: 0, desfazer: 0 } },
-  { label: '+1 ✕', sub: 'Apagar',  color: '#e8c088', delta: { rerolar: 0, apagar: 1, desfazer: 0 } },
-  { label: '★ +1', sub: 'De cada!',color: '#fff3c4', delta: { rerolar: 1, apagar: 1, desfazer: 1 }, golden: true },
+  { label: '+1 🌿', sub: 'Catnip',  color: '#fdfbf7', delta: { rerolar: 1, apagar: 0, desfazer: 0 } },
+  { label: '+1 🔴', sub: 'Laser',   color: '#e8c088', delta: { rerolar: 0, apagar: 0, desfazer: 1 } },
+  { label: '+1 🥫', sub: 'Churu',   color: '#fdfbf7', delta: { rerolar: 0, apagar: 1, desfazer: 0 } },
+  { label: '+1 🌿', sub: 'Catnip',  color: '#f7d8a8', delta: { rerolar: 1, apagar: 0, desfazer: 0 } },
+  { label: '+1 🔴', sub: 'Laser',   color: '#e8c088', delta: { rerolar: 0, apagar: 0, desfazer: 1 } },
+  { label: '★ +1',  sub: 'De cada!',color: '#fff3c4', delta: { rerolar: 1, apagar: 1, desfazer: 1 }, golden: true },
 ];
 let wheelAngle = 0, wheelSpinning = false;
 function tocarTicRoleta(high = false) {
@@ -3284,20 +3642,47 @@ document.getElementById('limparHistorico').addEventListener('click', () => {
   renderHistorico();
 });
 document.getElementById('deNovo').addEventListener('click', reset);
-document.getElementById('ajudaRerolar').addEventListener('click', rerolarPecas);
-document.getElementById('ajudaApagar').addEventListener('click', () => {
-  if (over || ajudasApagar <= 0) return;
-  apagarModo = !apagarModo; selected = -1; drag = null; boardGrab = null;
+document.getElementById('ajudaRerolar').addEventListener('click', () => {
+  if (over || ajudasRerolar <= 0 || !hand.some(p => p)) return;
+  ajudaModo = ajudaModo === 'catnip' ? null : 'catnip';
+  selected = -1; drag = null; boardGrab = null;
   pintarAjudas(); mostrarStatusPadrao();
 });
-document.getElementById('ajudaDesfazer').addEventListener('click', desfazerUltimaJogada);
-document.getElementById('fimBtnDesfazer').addEventListener('click', desfazerUltimaJogada);
+document.getElementById('ajudaDesfazer').addEventListener('click', () => {
+  const temGatos = placed && placed.some(e => e.cells && e.cells.some(c => c.alive));
+  if (over || ajudasDesfazer <= 0 || !temGatos) return;
+  ajudaModo = ajudaModo === 'laser' ? null : 'laser';
+  selected = -1; drag = null; boardGrab = null;
+  pintarAjudas(); mostrarStatusPadrao();
+});
+document.getElementById('ajudaApagar').addEventListener('click', () => {
+  const temGatos = placed && placed.some(e => e.cells && e.cells.some(c => c.alive));
+  if (over || ajudasApagar <= 0 || !temGatos) return;
+  ajudaModo = ajudaModo === 'churu' ? null : 'churu';
+  selected = -1; drag = null; boardGrab = null;
+  pintarAjudas(); mostrarStatusPadrao();
+});
+document.getElementById('fimBtnDesfazer').addEventListener('click', () => {
+  if (ajudasDesfazer <= 0) return;
+  reabrirCaixa();
+  ajudaModo = 'laser'; selected = -1; drag = null; boardGrab = null;
+  pintarAjudas(); mostrarStatusPadrao();
+});
 document.getElementById('fimBtnRacao').addEventListener('click', usarRacao);
-document.getElementById('fimBtnRerolar').addEventListener('click', rerolarPecas);
+document.getElementById('fimBtnRerolar').addEventListener('click', () => {
+  if (ajudasRerolar <= 0 || !hand.some(p => p)) return;
+  const filled = hand.map((p, i) => p ? i : -1).filter(i => i >= 0);
+  reabrirCaixa();
+  if (filled.length === 1) usarCatnipNaPeca(filled[0]);
+  else {
+    ajudaModo = 'catnip'; selected = -1; drag = null; boardGrab = null;
+    pintarAjudas(); mostrarStatusPadrao();
+  }
+});
 document.getElementById('fimBtnApagar').addEventListener('click', () => {
   if (ajudasApagar <= 0) return;
   reabrirCaixa();
-  apagarModo = true; selected = -1; drag = null; boardGrab = null;
+  ajudaModo = 'churu'; selected = -1; drag = null; boardGrab = null;
   pintarAjudas(); mostrarStatusPadrao();
 });
 document.getElementById('fimEmpacotar').addEventListener('click', () => empacotarEEnviar(false));
@@ -3368,11 +3753,40 @@ if (new URLSearchParams(location.search).has('demo')) {
   turnRecord = Math.max(turnRec0, turns);
   combo = 3; updateHud();
   mostrarMensagem('Combo x3! +40 de bônus');
+  if (params.has('cathelps')) {
+    trayCatnipAnim[0] = { startAt: performance.now() - 160, dur: 60000, oldPiece: hand[0] };
+    const c2 = findBoardTussleCandidates().filter(c => c.size === 2);
+    if (c2.length) {
+      boardTussle = { ...c2[0], until: performance.now() + 60000, bubble: 'Mrrrow!!', tint: '#fff1d0' };
+      nextBoardTussleAt = performance.now() + 60000;
+    }
+    ajudaModo = 'catnip'; pintarAjudas(); mostrarStatusPadrao();
+  }
+  if (params.has('churu')) {
+    const start0 = cellCenter(4, 1), start1 = cellCenter(4, 3), start2 = cellCenter(1, 5);
+    spawnChuruMarcher(start0.x, start0.y, 2, null, 0);
+    spawnChuruMarcher(start1.x, start1.y, 2, null, 1);
+    spawnChuruMarcher(start2.x, start2.y, 2, null, 2);
+    churuMarchers.forEach((m, idx) => {
+      m.timer = 0.55 + idx * 0.09;
+      m.bubble = { text: CHURU_PHRASES[idx % CHURU_PHRASES.length], until: performance.now() + 60000 };
+    });
+  }
+  if (params.has('laser')) {
+    const st = cellCenter(4, 3);
+    spawnLaserChaser(st.x, st.y, 5, null);
+    const ch = laserChasers[0];
+    ch.timer = 0.35;
+    ch.dotX = st.x + 28; ch.dotY = st.y + 42;
+    ch.x = st.x + 8; ch.y = st.y + 14;
+    ch.heading = Math.atan2(-(ch.dotX - ch.x), ch.dotY - ch.y);
+    ch.bubble = { text: 'Pega! 🐾', until: performance.now() + 60000 };
+  }
   if (params.has('tussle')) {
-    const q3 = placed.find(e => e.variant.id === 'quad3');
-    if (q3 && getQuad3Meta(q3.q3Style).tussle) {
-      q3.tussleUntil = performance.now() + 60000;
-      q3.bubble = { text: 'Mrrrow!!', until: performance.now() + 60000, tint: '#fff1d0' };
+    const c3 = findBoardTussleCandidates().filter(c => c.size === 3);
+    if (c3.length) {
+      boardTussle = { ...c3[0], until: performance.now() + 60000, bubble: 'Mrrrow!!', tint: '#fff1d0' };
+      nextBoardTussleAt = performance.now() + 60000;
     }
   }
   if (params.has('belly')) {
@@ -3406,7 +3820,6 @@ if (new URLSearchParams(location.search).has('demo')) {
     turn = BASE_TURN + Math.PI / 2;
   }
   if (params.has('pack')) {
-    undoSnapshot = { placed: [] };
     ajudasDesfazer = 1; ajudasRacao = 1; ajudasRerolar = 2; ajudasApagar = 2;
     over = true; packAnim = { mode: 'sealed', t: 1 };
     abrirModalDecisao();

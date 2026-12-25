@@ -452,10 +452,12 @@ function decodeRleSlice(str, total) {
   return out;
 }
 const decodedModelCache = new Map();
-function getModelData(key, isHat = false) {
-  const ck = (isHat ? 'hat:' : 'm:') + key;
+function getModelData(key, kind = 'model') {
+  const ck = kind + ':' + key;
   if (decodedModelCache.has(ck)) return decodedModelCache.get(ck);
-  const raw = isHat ? VOXELS.hats[key] : VOXELS.models[key];
+  const raw = kind === 'hat' ? VOXELS.hats[key]
+    : kind === 'prop' ? VOXELS.props[key]
+    : VOXELS.models[key];
   const total = raw.w * raw.h;
   const slices = raw.rle.map(s => decodeRleSlice(s, total));
   const dec = { w: raw.w, h: raw.h, d: raw.d, pal: raw.pal || null, slices };
@@ -463,12 +465,13 @@ function getModelData(key, isHat = false) {
   return dec;
 }
 const sheetCache = new Map();
-function getSliceSheet(key, breedIdx = 0, altCoat = false, isHat = false) {
-  const ck = isHat ? ('hat:' + key) : (key + ':' + breedIdx + ':' + (altCoat ? 1 : 0));
+function getSliceSheet(key, breedIdx = 0, altCoat = false, isHatOrProp = false) {
+  const kind = isHatOrProp === true ? 'hat' : (isHatOrProp === 'prop' ? 'prop' : 'model');
+  const ck = kind !== 'model' ? (kind + ':' + key) : (key + ':' + breedIdx + ':' + (altCoat ? 1 : 0));
   if (sheetCache.has(ck)) return sheetCache.get(ck);
-  const m = getModelData(key, isHat);
+  const m = getModelData(key, kind);
   let pal;
-  if (isHat) pal = m.pal;
+  if (kind !== 'model') pal = m.pal;
   else {
     const bp = BREEDS[breedIdx].pal;
     pal = altCoat ? [bp[0], bp[2], bp[1], bp[3], bp[4], bp[5], bp[6], bp[7]] : bp;
@@ -510,7 +513,14 @@ const outCtx = outlineCanvas.getContext('2d'); outCtx.imageSmoothingEnabled = fa
 const actorCanvas = document.createElement('canvas'); actorCanvas.width = LOW_W; actorCanvas.height = LOW_H;
 const actCtx = actorCanvas.getContext('2d'); actCtx.imageSmoothingEnabled = false;
 
-let hearts = [], speechQueue = [], nextEntryId = 1, lastFrameMs = 0;
+let hearts = [], speechQueue = [], leapers = [], nextEntryId = 1, lastFrameMs = 0;
+const BOWL_POS = { x: -2, y: 134 };
+const BOWL_SPOTS = [
+  { x: -18, y: 134, eatAngle: -Math.PI / 2 },
+  { x: -2,  y: 150, eatAngle: Math.PI },
+  { x: 14,  y: 134, eatAngle: Math.PI / 2 },
+];
+const BOWL_PHRASES = ['Nhac! ♥', 'Ração! ♪', 'Delícia!'];
 
 function storageGet(key, fallback = null) {
   try { const v = localStorage.getItem(key); return v === null ? fallback : v; } catch (e) { return fallback; }
@@ -688,7 +698,7 @@ function reset() {
   salvarPartida('abandonada');       // reiniciar no meio também vira histórico
   grid = Array.from({ length: 64 }, () => null);
   placed = []; score = 0; turns = 0; combo = 0; drag = null; boardGrab = null; selected = -1; over = false;
-  hearts = []; speechQueue = []; nextEntryId = 1; lastFrameMs = 0;
+  hearts = []; speechQueue = []; leapers = []; nextEntryId = 1; lastFrameMs = 0;
   ajudasRerolar = AJUDAS_POR_PARTIDA; ajudasApagar = AJUDAS_POR_PARTIDA; apagarModo = false;
   partida = novaPartidaStats(); partidaSalva = false; partidaEncerradaItem = null;
   newHand(); updateHud(); pintarAjudas(); mostrarStatusPadrao(); renderHistorico();
@@ -913,6 +923,174 @@ function createEntry(piece, ox, oy) {
   }
   return entry;
 }
+/* ---------- reacomodar sobras em gatos 100% inteiros (nunca corta gato!) ---------- */
+const SINGLE_CAT_ORDER = ['quad2', 'ele', 'linha4', 'linha3', 'cantinho', 'domino', 'um'];
+const SINGLE_PACK_VARS = [];
+for (const id of SINGLE_CAT_ORDER) {
+  const g = VARIANTS.find(v => v.vars[0].id === id);
+  if (g) for (const v of g.vars) SINGLE_PACK_VARS.push(v);
+}
+function packCellsIntoIntactEntries(coords, breed, hat = null, wanderer = false) {
+  const rem = new Set(coords.map(c => c.y * 8 + c.x));
+  const created = [];
+  while (rem.size > 0) {
+    // BFS de componente 4-conectado
+    const startKey = rem.values().next().value;
+    const comp = [];
+    const queue = [startKey];
+    rem.delete(startKey);
+    while (queue.length) {
+      const k = queue.shift();
+      const cx = k % 8, cy = Math.floor(k / 8);
+      comp.push([cx, cy]);
+      for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+        const nx = cx + dx, ny = cy + dy;
+        if (nx < 0 || nx >= 8 || ny < 0 || ny >= 8) continue;
+        const nk = ny * 8 + nx;
+        if (rem.has(nk)) { rem.delete(nk); queue.push(nk); }
+      }
+    }
+    const compSet = new Set(comp.map(([x, y]) => y * 8 + x));
+    while (compSet.size > 0) {
+      let best = null;
+      for (const v of SINGLE_PACK_VARS) {
+        if (v.cells.length > compSet.size) continue;
+        for (const k of compSet) {
+          const sx = k % 8, sy = Math.floor(k / 8);
+          // Tenta alinhar qualquer célula da variante em (sx, sy)
+          const ox = sx - v.cells[0][0], oy = sy - v.cells[0][1];
+          if (v.cells.every(([dx, dy]) => compSet.has((oy + dy) * 8 + (ox + dx)))) {
+            best = { variant: v, ox, oy };
+            break;
+          }
+        }
+        if (best) break;
+      }
+      if (!best) break;
+      for (const [dx, dy] of best.variant.cells) compSet.delete((best.oy + dy) * 8 + (best.ox + dx));
+      const useWander = !!(wanderer && best.variant.id === 'um');
+      const en = createEntry({
+        variant: best.variant,
+        breed,
+        actorBreeds: [breed],
+        q3Style: 0,
+        golden: breed === GOLDEN_BREED,
+        wanderer: useWander,
+        hat: useWander ? hat : null
+      }, best.ox, best.oy);
+      en.dropAt = performance.now();
+      for (const c of en.cells) grid[c.y * 8 + c.x] = en;
+      placed.push(en);
+      created.push(en);
+    }
+  }
+  return created;
+}
+function spawnLeapingCat(wx, wy, breed, hat = null) {
+  if (REDUCED) {
+    const bp = project(BOWL_POS.x, BOWL_POS.y, 12);
+    spawnHearts(bp.x, bp.y, 2);
+    return;
+  }
+  if (leapers.length >= 3) return;
+  const usedSpots = new Set(leapers.map(l => l.spotIdx));
+  let spotIdx = 0;
+  for (let i = 0; i < BOWL_SPOTS.length; i++) {
+    if (!usedSpots.has(i)) { spotIdx = i; break; }
+  }
+  const sp = BOWL_SPOTS[spotIdx];
+  leapers.push({
+    id: nextEntryId++,
+    startX: wx, startY: wy,
+    x: wx, y: wy, z: 4,
+    spotIdx,
+    targetX: sp.x, targetY: sp.y, eatAngle: sp.eatAngle,
+    breed, hat: hat || null,
+    phase: 'jump',
+    timer: 0,
+    heading: Math.atan2(-(sp.x - wx), sp.y - wy),
+    walkCycle: 0,
+    bubble: null
+  });
+}
+function resolveClearedCells(clearedCoords) {
+  const clearedSet = new Set(clearedCoords.map(([x, y]) => y * 8 + x));
+  const touched = [];
+  const touchedSet = new Set();
+  for (const k of clearedSet) {
+    const en = grid[k];
+    if (en && !touchedSet.has(en)) {
+      touchedSet.add(en);
+      touched.push(en);
+    }
+  }
+  // Remove todos os entries tocados da grade e de placed antes de reacomodar
+  for (const en of touched) {
+    const idx = placed.indexOf(en);
+    if (idx >= 0) placed.splice(idx, 1);
+    for (const c of en.cells) {
+      if (grid[c.y * 8 + c.x] === en) grid[c.y * 8 + c.x] = null;
+    }
+  }
+  for (const en of touched) {
+    const actors = getPieceActors(en.variant, en.q3Style);
+    const owner = new Map();
+    // Garante que cada célula pertence a exatamente 1 ator dono (no T, ator 0 possui [0,1,2] e ator 1 possui [3])
+    for (let ai = 0; ai < actors.length; ai++) {
+      for (const ci of actors[ai].cells) {
+        if (!owner.has(ci) && en.cells[ci]) owner.set(ci, ai);
+      }
+    }
+    const groups = actors.map(() => ({ cleared: [], surviving: [] }));
+    for (let ci = 0; ci < en.cells.length; ci++) {
+      const c = en.cells[ci];
+      if (!c.alive) continue;
+      const ai = owner.has(ci) ? owner.get(ci) : 0;
+      if (clearedSet.has(c.y * 8 + c.x)) groups[ai].cleared.push(c);
+      else groups[ai].surviving.push(c);
+    }
+    for (let ai = 0; ai < actors.length; ai++) {
+      const { cleared, surviving } = groups[ai];
+      const bIdx = (en.actorBreeds && en.actorBreeds[ai] !== undefined) ? en.actorBreeds[ai] : en.breed;
+      if (cleared.length > 0) {
+        const avgX = cleared.reduce((s, c) => s + c.x, 0) / cleared.length;
+        const avgY = cleared.reduce((s, c) => s + c.y, 0) / cleared.length;
+        const cc = cellCenter(avgX, avgY);
+        spawnLeapingCat(cc.x, cc.y, bIdx, en.wanderer ? en.hat : null);
+      }
+      if (surviving.length > 0) {
+        // Se for gato intacto (não tocado pela fileira) mantém forma original quando possível,
+        // senão se espreme automaticamente nos maiores gatos inteiros possíveis!
+        if (cleared.length === 0 && actors.length > 1) {
+          const allIdxs = actors[ai].cells.filter(ci => owner.get(ci) === ai && en.cells[ci]);
+          const intactCoords = allIdxs.map(ci => ({ x: en.cells[ci].x, y: en.cells[ci].y }));
+          const a = actors[ai];
+          const matchSingle = SINGLE_PACK_VARS.find(v => {
+            if (v.cells.length !== intactCoords.length) return false;
+            const ox = Math.min(...intactCoords.map(c => c.x));
+            const oy = Math.min(...intactCoords.map(c => c.y));
+            return v.cells.every(([dx, dy]) => intactCoords.some(c => c.x === ox + dx && c.y === oy + dy));
+          });
+          if (matchSingle) {
+            const ox = Math.min(...intactCoords.map(c => c.x));
+            const oy = Math.min(...intactCoords.map(c => c.y));
+            const kept = createEntry({
+              variant: matchSingle, breed: bIdx, actorBreeds: [bIdx],
+              q3Style: 0, golden: bIdx === GOLDEN_BREED, wanderer: false, hat: null
+            }, ox, oy);
+            kept.dropAt = en.dropAt;
+            for (const c of kept.cells) grid[c.y * 8 + c.x] = kept;
+            placed.push(kept);
+            continue;
+          }
+          // Fallback: se 1 gato do T foi separado (1 célula) etc., re-empacota inteiro
+          void a;
+        }
+        packCellsIntoIntactEntries(surviving, bIdx, en.wanderer ? en.hat : null, en.wanderer);
+      }
+    }
+  }
+}
 function checkAndClearLines(goldenFlag = false, silentNoCombo = false) {
   const fullRows = [], fullCols = [];
   for (let y = 0; y < 8; y++) if ([0,1,2,3,4,5,6,7].every(x => grid[y*8+x])) fullRows.push(y);
@@ -930,8 +1108,10 @@ function checkAndClearLines(goldenFlag = false, silentNoCombo = false) {
     partida.pontosLinhas += pontosLinhas;
     partida.bonusCombo += comboBonus;
     score += pontosLinhas + comboBonus;
-    for (const y of fullRows) for (let x = 0; x < 8; x++) clearCell(x, y);
-    for (const x of fullCols) for (let y = 0; y < 8; y++) clearCell(x, y);
+    const clearedCoords = [];
+    for (const y of fullRows) for (let x = 0; x < 8; x++) clearedCoords.push([x, y]);
+    for (const x of fullCols) for (let y = 0; y < 8; y++) clearedCoords.push([x, y]);
+    resolveClearedCells(clearedCoords);
   } else if (!silentNoCombo) {
     combo = 0;
   }
@@ -1275,6 +1455,43 @@ function updateLiveBehaviors(dt, now) {
       }
     }
   }
+
+  // 4. Gatos pulando pra fora da caixa até a tigelinha de ração
+  for (let i = leapers.length - 1; i >= 0; i--) {
+    const l = leapers[i];
+    l.timer += dt;
+    if (l.phase === 'jump') {
+      const t = Math.min(1, l.timer / 0.65);
+      l.x = l.startX + (l.targetX - l.startX) * t;
+      l.y = l.startY + (l.targetY - l.startY) * t;
+      l.z = 4 * 34 * t * (1 - t);
+      if (t >= 1) {
+        l.phase = 'eat'; l.timer = 0; l.z = 0;
+        l.heading = l.eatAngle;
+        const someoneTalking = leapers.some(o => o !== l && o.bubble && o.bubble.until > now);
+        if (!someoneTalking) {
+          l.bubble = { text: BOWL_PHRASES[Math.floor(Math.random() * BOWL_PHRASES.length)], until: now + 1400 };
+        }
+        const sp = project(l.x, l.y, 16);
+        spawnHearts(sp.x, sp.y, 3);
+      }
+    } else if (l.phase === 'eat') {
+      l.heading = lerpAngle(l.heading, l.eatAngle, Math.min(1, dt * 12));
+      if (l.timer >= 1.65) {
+        l.phase = 'exit'; l.timer = 0;
+        l.startX = l.x; l.startY = l.y;
+        l.targetX = 36; l.targetY = 176;
+      }
+    } else if (l.phase === 'exit') {
+      const t = Math.min(1, l.timer / 0.9);
+      l.x = l.startX + (l.targetX - l.startX) * t;
+      l.y = l.startY + (l.targetY - l.startY) * t;
+      l.z = 0;
+      l.walkCycle += dt * 12;
+      l.heading = lerpAngle(l.heading, Math.atan2(-(l.targetX - l.startX), l.targetY - l.startY), Math.min(1, dt * 10));
+      if (t >= 1) leapers.splice(i, 1);
+    }
+  }
 }
 
 /* ---------- helpers de desenho de gatos, patas, chapéu e fumaça ---------- */
@@ -1285,35 +1502,13 @@ function drawPaws(targetCtx, paws, wx, wy, liftZ, angle, breedIdx, scale = 1, cx
     drawStackObject(targetCtx, pawS, wx + lx * ca - ly * sa, wy + lx * sa + ly * ca, liftZ + extraLift, angle, scale, cx, cy);
   }
 }
-function drawActorWithClip(targetCtx, entry, actor, actorBreed, wx, wy, liftZ, angle, scale, now) {
-  const aliveCells = actor.cells.map(ci => entry.cells[ci]).filter(c => c && c.alive);
-  if (!aliveCells.length) return;
-  const partial = aliveCells.length < actor.cells.length;
+function drawActorWithClip(targetCtx, entry, actor, actorBreed, wx, wy, liftZ, angle, scale) {
+  // Sem recorte parcial! Ao limpar fileiras os gatos sempre se espremem em moldes inteiros.
   const sheet = getSliceSheet(actor.model, actorBreed, false, false);
-  const dest = partial ? actCtx : targetCtx;
-  if (partial) {
-    actCtx.clearRect(0, 0, LOW_W, LOW_H);
-  }
   if (actor.paws && actor.paws.length) {
-    drawPaws(dest, actor.paws, wx, wy, liftZ, angle, actorBreed, scale);
+    drawPaws(targetCtx, actor.paws, wx, wy, liftZ, angle, actorBreed, scale);
   }
-  drawStackObject(dest, sheet, wx, wy, liftZ, angle, scale);
-  if (partial) {
-    actCtx.save();
-    actCtx.globalCompositeOperation = 'destination-in';
-    actCtx.fillStyle = '#000';
-    for (const c of aliveCells) {
-      const wx0 = -BOARD_HALF + c.x * TILE - 1, wy0 = -BOARD_HALF + c.y * TILE - 1;
-      const wx1 = -BOARD_HALF + (c.x + 1) * TILE + 1, wy1 = -BOARD_HALF + (c.y + 1) * TILE + 1;
-      const p0 = project(wx0, wy0, 0), p1 = project(wx1, wy0, 0), p2 = project(wx1, wy1, 0), p3 = project(wx0, wy1, 0);
-      actCtx.beginPath();
-      actCtx.moveTo(p0.x, p0.y - 26); actCtx.lineTo(p1.x, p1.y - 26);
-      actCtx.lineTo(p2.x, p2.y + 4); actCtx.lineTo(p3.x, p3.y + 4);
-      actCtx.closePath(); actCtx.fill();
-    }
-    actCtx.restore();
-    targetCtx.drawImage(actorCanvas, 0, 0);
-  }
+  drawStackObject(targetCtx, sheet, wx, wy, liftZ, angle, scale);
 }
 function drawTussleCloud(targetCtx, wx, wy, now, breeds) {
   const c = project(wx, wy, 10);
@@ -1645,6 +1840,53 @@ function draw(now) {
     lctx.restore();
   }
 
+  // tigelinha de ração + gatinhos pulando pra fora da caixa pra comer!
+  const bowlP = project(BOWL_POS.x, BOWL_POS.y, 0);
+  lctx.fillStyle = 'rgba(59,34,25,.18)';
+  lctx.beginPath(); lctx.ellipse(bowlP.x, bowlP.y + 1, 8, 5, 0, 0, Math.PI * 2); lctx.fill();
+  const bowlItems = [{
+    depth: bowlP.depth, id: -1,
+    draw: () => drawStackObject(stackCtx, getSliceSheet('bowl', 0, false, 'prop'), BOWL_POS.x, BOWL_POS.y, 0, 0, 1.0)
+  }];
+  for (const l of leapers) {
+    const lp = project(l.x, l.y, 0);
+    // sombra no chão enquanto pula/come/sai
+    lctx.fillStyle = l.phase === 'jump' ? 'rgba(59,34,25,.12)' : 'rgba(59,34,25,.18)';
+    lctx.beginPath(); lctx.ellipse(lp.x, lp.y + 1, l.phase === 'jump' ? 6 : 9, l.phase === 'jump' ? 4 : 5, 0, 0, Math.PI * 2); lctx.fill();
+    bowlItems.push({
+      depth: lp.depth + (l.phase === 'jump' ? 18 : 0),
+      id: l.id,
+      draw: () => {
+        const eating = l.phase === 'eat';
+        const exiting = l.phase === 'exit';
+        const t = l.walkCycle;
+        const bob = eating ? Math.abs(Math.sin(now / 120)) * 1.4
+          : exiting ? Math.abs(Math.sin(t * 2)) * 1.1 : 0;
+        const roll = exiting ? Math.sin(t) * 0.06 : 0;
+        const paws = exiting ? [
+          [-4.2, -5.5 - Math.cos(t + Math.PI + 0.3) * 2.2, Math.max(0, Math.sin(t + Math.PI + 0.3) * 3.0)],
+          [ 3.2, -5.5 - Math.cos(t + 0.3) * 2.2,           Math.max(0, Math.sin(t + 0.3) * 3.0)],
+          [-4.2,  3.5 - Math.cos(t) * 2.2,                 Math.max(0, Math.sin(t) * 3.0)],
+          [ 3.2,  3.5 - Math.cos(t + Math.PI) * 2.2,       Math.max(0, Math.sin(t + Math.PI) * 3.0)],
+        ] : [[-4,-4, l.phase === 'jump' ? -1.5 : 0],[3,-4, l.phase === 'jump' ? -1.5 : 0],[-4,3,0],[3,3,0]];
+        drawPaws(stackCtx, paws, l.x, l.y, l.z + bob, l.heading, l.breed, 0.92);
+        drawStackObject(stackCtx, getSliceSheet('cat1', l.breed, false, false), l.x, l.y, l.z + bob, l.heading + roll, 0.92);
+        if (l.hat) {
+          const ca = Math.cos(l.heading), sa = Math.sin(l.heading);
+          drawStackObject(stackCtx, getSliceSheet(l.hat, 0, false, true), l.x - 3.8 * sa, l.y + 3.8 * ca, l.z + bob + 12.6, l.heading + roll, 0.92);
+        }
+      }
+    });
+    if (l.bubble && l.bubble.until > now) {
+      const bp = project(l.x, l.y, l.z + 20);
+      queueSpeech(bp.x, bp.y, l.bubble.text, '#FFFDF7');
+    }
+  }
+  bowlItems.sort((a, b) => a.depth - b.depth || a.id - b.id);
+  stackCtx.clearRect(0, 0, LOW_W, LOW_H);
+  for (const bi of bowlItems) bi.draw();
+  compositeWithSingleOutline(lctx, stackCanvas, OUTLINE);
+
   drawHearts(now);
 
   // Upscale inteiro nítido (nearest-neighbor)
@@ -1655,11 +1897,11 @@ function draw(now) {
   // Overlay Pass Hi-Res (textos, selos e balões de fala 100% nítidos!)
   const scX = tela.width / LOW_W, scY = tela.height / LOW_H;
   ctx.save();
-  // carimbo centralizado sob a caixona
+  // carimbo deslocado levemente pra esquerda pra equilibrar com a tigelinha na direita
   ctx.font = 'bold 12px system-ui, sans-serif';
   ctx.fillStyle = 'rgba(107,62,24,.72)';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('CatBoard · ↑↑ frágil: contém gatos', tela.width / 2, (BOARD_CY + 100) * scY);
+  ctx.fillText('CatBoard · ↑↑ frágil', tela.width * 0.34, (BOARD_CY + 96) * scY);
 
   // rótulos nítidos da bandeja (sem pixelizar)
   for (let i = 0; i < 3; i++) {
@@ -1952,6 +2194,24 @@ if (new URLSearchParams(location.search).has('demo')) {
   if (params.has('belly')) {
     wEntry.bellyUntil = performance.now() + 60000;
     wEntry.bubble = { text: 'Purrr... ♥', until: performance.now() + 60000 };
+  }
+  if (params.has('eat')) {
+    // Demonstração visual: 1 gato no meio do pulo sobre a caixa + 1 comendo na tigelinha!
+    leapers.push({
+      id: nextEntryId++,
+      startX: 10, startY: 30, x: 4, y: 84, z: 32,
+      spotIdx: 0, targetX: BOWL_SPOTS[0].x, targetY: BOWL_SPOTS[0].y, eatAngle: BOWL_SPOTS[0].eatAngle,
+      breed: 5, hat: null, phase: 'jump', timer: 0.33,
+      heading: Math.atan2(20, 104), walkCycle: 0, bubble: null
+    });
+    leapers.push({
+      id: nextEntryId++,
+      startX: BOWL_SPOTS[1].x, startY: BOWL_SPOTS[1].y, x: BOWL_SPOTS[1].x, y: BOWL_SPOTS[1].y, z: 0,
+      spotIdx: 1, targetX: BOWL_SPOTS[1].x, targetY: BOWL_SPOTS[1].y, eatAngle: BOWL_SPOTS[1].eatAngle,
+      breed: 2, hat: null, phase: 'eat', timer: 0.4,
+      heading: BOWL_SPOTS[1].eatAngle, walkCycle: 0,
+      bubble: { text: 'Nhac! ♥', until: performance.now() + 60000 }
+    });
   }
   if (params.has('menu')) menuBtn.click();
   if (params.has('aviso')) {

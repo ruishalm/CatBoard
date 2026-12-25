@@ -730,6 +730,44 @@ def render_catalog(models: Dict[str, List[List[List[int]]]]) -> None:
     print(f"Saved {bw_path} ({sheet_img.width}x{sheet_img.height})")
 
 
+def build_food_bowl() -> Tuple[List[List[List[int]]], List[str | None]]:
+    """Cozy 3D ceramic cat food bowl (14x14x6) for cats leaping out to snack."""
+    w, h, d = 14, 14, 6
+    pal: List[str | None] = [
+        None,
+        "#C95B48",  # 1: terracota body
+        "#E88A6B",  # 2: rim highlight
+        "#6B3E26",  # 3: dark kibble
+        "#9C623B",  # 4: light kibble
+        "#FFFDF7",  # 5: tiny bone/fish emblem on front
+    ]
+    out = make_empty_grid(w, h, d)
+    cx, cy = 6.5, 6.5
+    for z in range(d):
+        outer_r = 5.6 - z * 0.16 if z < 5 else 4.9
+        inner_r = 3.8 if z >= 2 else 0.0
+        for y in range(h):
+            for x in range(w):
+                dist = math.hypot(x - cx, y - cy)
+                if dist <= outer_r:
+                    if z >= 2 and dist <= inner_r:
+                        # Cozy mound of kibble inside the bowl
+                        if z <= 3 or (z == 4 and dist <= 2.9) or (z == 5 and dist <= 1.7):
+                            out[z][y][x] = 4 if ((x + y + z) % 3 == 0) else 3
+                    elif z == d - 1 and dist > inner_r - 0.1:
+                        out[z][y][x] = 2
+                    else:
+                        out[z][y][x] = 1
+    # Cute white emblem on front wall (+Y)
+    for x in (5, 8):
+        out[2][11][x] = 5
+    for x in (5, 6, 7, 8):
+        out[2][11][x] = 5
+    out[1][12][6] = 5
+    out[1][12][7] = 5
+    return out, pal
+
+
 def main() -> None:
     src = load_pixelart_voxels()
     body = str_slices_to_grid(src["BODY_SLICES"])
@@ -753,10 +791,15 @@ def main() -> None:
     for hkey, hdata in src["HATS"].items():
         models[hkey] = str_slices_to_grid(hdata)
 
+    bowl_grid, bowl_pal = build_food_bowl()
+
     payload = {
         "tile": TILE,
         "models": {k: make_entry(g) for k, g in models.items() if k not in HAT_PALS},
         "hats": {k: {**make_entry(models[k]), "pal": HAT_PALS[k]} for k in HAT_PALS},
+        "props": {
+            "bowl": {**make_entry(bowl_grid), "pal": bowl_pal},
+        },
     }
 
     js_text = (
@@ -769,6 +812,8 @@ def main() -> None:
     print(f"Saved {OUT_JS} ({len(js_text.encode('utf-8'))} bytes)")
     for k, m in payload["models"].items():
         print(f"  {k:10s}: {m['w']}x{m['h']}x{m['d']}")
+    for k, m in payload["props"].items():
+        print(f"  prop.{k:5s}: {m['w']}x{m['h']}x{m['d']}")
     render_catalog(models)
 
 

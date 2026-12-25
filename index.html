@@ -32,6 +32,12 @@
   header, #wrap, footer { width: var(--w); }
   header { position: relative; z-index: 25; display: flex; flex-direction: column; gap: 8px; }
   .title-row { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .header-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+  .icon-btn {
+    width: 44px; height: 44px; min-height: 44px; flex: none; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--paper); color: var(--ink); border-radius: 12px; font-size: 19px; line-height: 1;
+  }
   h1 { font-size: 21px; line-height: 1.1; margin: 0; white-space: nowrap; letter-spacing: -.2px; }
   .menu-btn {
     width: 44px; height: 44px; min-height: 44px; flex: none; padding: 0;
@@ -40,14 +46,16 @@
   }
   .menu-btn span { display: block; width: 20px; height: 3px; border-radius: 2px; background: var(--ink); }
   .menu-panel {
-    position: absolute; top: 50px; right: 0; z-index: 20; width: min(344px, 100%);
+    position: absolute; top: 50px; right: 0; z-index: 45; width: min(344px, 100%);
     max-height: min(620px, calc(100dvh - 92px)); overflow-y: auto; overscroll-behavior: contain;
     touch-action: pan-y; scrollbar-gutter: stable;
     background: var(--paper); border: 2px solid var(--ink); border-radius: 16px;
     box-shadow: 0 12px 32px rgba(59,34,25,.28); padding: 14px;
     display: flex; flex-direction: column; gap: 12px;
+    opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(-6px) scale(.98);
+    transition: opacity .22s cubic-bezier(.22,.8,.36,1), transform .22s cubic-bezier(.22,.8,.36,1), visibility .22s;
   }
-  .menu-panel[hidden] { display: none; }
+  .menu-panel.aberto { opacity: 1; visibility: visible; pointer-events: auto; transform: translateY(0) scale(1); }
   .menu-panel h2 { margin: 0; font-size: 16px; }
   .menu-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 700; }
   .menu-row small { display: block; font-weight: 600; font-size: 12px; opacity: .65; }
@@ -111,11 +119,83 @@
   }
   canvas { display: block; width: 100%; height: auto; border-radius: 12px; image-rendering: pixelated; touch-action: none; }
   #fim {
-    position: absolute; inset: 0; display: none; flex-direction: column; gap: 10px;
+    position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px;
     align-items: center; justify-content: flex-end; background: rgba(59,34,25,.38); color: var(--paper);
     text-align: center; padding: 12px 12px 14px; border-radius: 18px; overflow-y: auto; z-index: 30;
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity .24s cubic-bezier(.22,.8,.36,1), visibility .24s;
   }
-  #fim.aberto { display: flex; }
+  #fim.aberto { opacity: 1; visibility: visible; pointer-events: auto; }
+  #fim .fim-card { transform: translateY(12px) scale(.97); transition: transform .24s cubic-bezier(.22,.8,.36,1); }
+  #fim.aberto .fim-card { transform: translateY(0) scale(1); }
+  .overlay-sheet {
+    position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center;
+    padding: max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
+    background: rgba(59,34,25,.48);
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity .24s cubic-bezier(.22,.8,.36,1), visibility .24s;
+  }
+  .overlay-sheet.aberto { opacity: 1; visibility: visible; pointer-events: auto; }
+  .overlay-card {
+    width: 100%; max-width: 332px; max-height: calc(100dvh - 28px); overflow-y: auto; touch-action: pan-y;
+    background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 20px;
+    padding: 16px 14px; box-shadow: 0 16px 36px rgba(59,34,25,.36);
+    display: flex; flex-direction: column; gap: 10px; text-align: center;
+    transform: translateY(12px) scale(.97); transition: transform .24s cubic-bezier(.22,.8,.36,1);
+  }
+  .overlay-sheet.aberto .overlay-card { transform: translateY(0) scale(1); }
+  .overlay-card h2 { margin: 0; font-size: 22px; line-height: 1.15; }
+  .overlay-card p { margin: 0; font-size: 13px; line-height: 1.35; opacity: .82; }
+  .overlay-card button { width: 100%; min-height: 46px; padding: 8px 14px; font-size: 14.5px; }
+  .home-logo { font-size: 30px !important; letter-spacing: -.4px; }
+  .home-wallet {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
+    padding: 8px; border-radius: 13px; background: var(--panel); border: 1.5px solid rgba(59,34,25,.35);
+  }
+  .home-wallet div { display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 11px; font-weight: 800; }
+  .home-wallet strong { font-size: 16px; line-height: 1.1; }
+  .home-wallet .hw-best { color: #6e4a00; }
+  .home-btn-primary { background: #a94d18; color: #fff8ec; font-size: 16px !important; min-height: 50px !important; }
+  .home-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .home-btn-sec {
+    background: var(--paper); color: var(--ink); position: relative;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  }
+  .home-btn-sec.destaque { background: #fff3c4; border-color: #8a5f00; }
+  .pill-badge {
+    position: absolute; top: -8px; right: -4px; padding: 2px 6px; border-radius: 999px;
+    background: var(--ink); color: #fff3c4; font-size: 9px; font-weight: 900; letter-spacing: .04em;
+  }
+  .roleta-wrap { position: relative; width: 240px; height: 240px; margin: 2px auto 0; }
+  #roletaCanvas { width: 240px; height: 240px; image-rendering: auto; border-radius: 50%; display: block; }
+  .roleta-ponteiro {
+    position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+    font-size: 26px; line-height: 1; filter: drop-shadow(0 2px 0 rgba(59,34,25,.5)); pointer-events: none;
+  }
+  .roleta-status { font-size: 12.5px; font-weight: 700; min-height: 18px; }
+  .roleta-dourada-tag {
+    display: inline-block; margin: 0 auto; padding: 2px 9px; border-radius: 999px;
+    background: #fff3c4; border: 2px solid #8a5f00; color: #3b2219; font-size: 11px; font-weight: 900;
+  }
+  .livrinho-list {
+    margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px;
+    text-align: left; max-height: 300px; overflow-y: auto; touch-action: pan-y;
+  }
+  .livrinho-list li {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 6px 8px; border-radius: 10px; border: 1px solid rgba(59,34,25,.2);
+    background: rgba(222,134,74,.08); font-size: 12.5px;
+  }
+  .livrinho-list li.is-npc { background: var(--panel); border-style: dashed; border-color: rgba(59,34,25,.45); }
+  .livrinho-list li.is-new { background: #fff3c4; border: 2px solid #8a5f00; font-weight: 800; }
+  .livrinho-list .rk-left { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
+  .livrinho-list .lk-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .livrinho-list .rk-tag { font-size: 11px; opacity: .78; flex: none; margin-left: 2px; }
+  .fim-badge.npc { background: #5a4236; color: #fff8ec; }
+  .overlay-close { background: var(--paper); color: var(--ink); }
+  @media (prefers-reduced-motion: reduce) {
+    .menu-panel, #fim, #fim .fim-card, .overlay-sheet, .overlay-card { transition: none !important; }
+  }
   #fim [hidden] { display: none !important; }
   .fim-card {
     width: 100%; max-width: 318px; display: flex; flex-direction: column; gap: 7px;
@@ -223,12 +303,15 @@
 <header>
   <div class="title-row">
     <h1>CatBoard</h1>
-    <button id="menuBtn" class="menu-btn" type="button" aria-label="Configurações"
-            aria-expanded="false" aria-controls="menuPanel">
-      <span></span><span></span><span></span>
-    </button>
+    <div class="header-actions">
+      <button id="homeBtn" class="icon-btn" type="button" aria-label="Menu inicial">🏠</button>
+      <button id="menuBtn" class="menu-btn" type="button" aria-label="Configurações"
+              aria-expanded="false" aria-controls="menuPanel">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
   </div>
-  <div id="menuPanel" class="menu-panel" role="dialog" aria-label="Configurações" hidden>
+  <div id="menuPanel" class="menu-panel" role="dialog" aria-label="Configurações" aria-hidden="true">
     <section class="perfil" aria-labelledby="perfilTitulo">
       <h2 id="perfilTitulo">Meu perfil</h2>
       <div class="perfil-topo">
@@ -306,7 +389,7 @@
       </div>
       <div class="fim-ranking-wrap">
         <h3>Livrinho · Top 5</h3>
-        <p class="fim-ranking-sub">Ranking local · Global em breve</p>
+        <p class="fim-ranking-sub">Ranking local + Gatos da Casa · Global em breve</p>
         <ol id="fimRanking" class="fim-ranking"></ol>
       </div>
       <button id="deNovo" type="button">Nova caixona 🐱</button>
@@ -321,6 +404,52 @@
 <footer>
   <p id="status" role="status" aria-live="polite">Arraste um gatinho pra caixona.</p>
 </footer>
+
+<div id="homeOverlay" class="overlay-sheet" role="dialog" aria-label="Menu inicial" aria-hidden="true">
+  <div class="overlay-card">
+    <h2 class="home-logo">CatBoard</h2>
+    <p>Encaixe os gatinhos na caixona!</p>
+    <div class="home-wallet" aria-label="Carteira de ajudas">
+      <div><span>↻ Rerolar</span><strong id="hwRerolar">1</strong></div>
+      <div><span>✕ Apagar</span><strong id="hwApagar">1</strong></div>
+      <div><span>↶ Desfazer</span><strong id="hwDesfazer">1</strong></div>
+      <div class="hw-best"><span>★ Best</span><strong id="hwBest">0</strong></div>
+    </div>
+    <button id="homePlayBtn" class="home-btn-primary" type="button">▶ Jogar</button>
+    <div class="home-btn-row">
+      <button id="homeWheelBtn" class="home-btn-sec destaque" type="button">
+        <span>🎡 Roleta</span>
+        <span id="homeWheelBadge" class="pill-badge" hidden>GRÁTIS</span>
+      </button>
+      <button id="homeBookBtn" class="home-btn-sec" type="button"><span>📖 Livrinho</span></button>
+    </div>
+    <button id="homeProfileBtn" class="overlay-close" type="button">👤 Perfil &amp; Config</button>
+  </div>
+</div>
+
+<div id="roletaOverlay" class="overlay-sheet" role="dialog" aria-label="Roleta Diária" aria-hidden="true">
+  <div class="overlay-card">
+    <h2>🎡 Roleta Diária</h2>
+    <span id="roletaDouradaTag" class="roleta-dourada-tag" hidden>★ MODO DOURADO — 7º dia!</span>
+    <p id="roletaSub">Gire 1× por dia grátis pra encher sua carteira.</p>
+    <div class="roleta-wrap">
+      <canvas id="roletaCanvas" width="480" height="480"></canvas>
+      <div class="roleta-ponteiro" aria-hidden="true">🐾</div>
+    </div>
+    <p id="roletaStatus" class="roleta-status" role="status" aria-live="polite"></p>
+    <button id="roletaGirarBtn" class="home-btn-primary" type="button">Girar agora!</button>
+    <button id="roletaFecharBtn" class="overlay-close" type="button">Voltar</button>
+  </div>
+</div>
+
+<div id="livrinhoOverlay" class="overlay-sheet" role="dialog" aria-label="Livrinho" aria-hidden="true">
+  <div class="overlay-card">
+    <h2>📖 Livrinho</h2>
+    <p>Ranking local + Gatos da Casa · Global em breve</p>
+    <ol id="livrinhoLista" class="livrinho-list"></ol>
+    <button id="livrinhoFecharBtn" class="overlay-close" type="button">Voltar</button>
+  </div>
+</div>
 
 <script src="cat-voxels.js"></script>
 <script>
@@ -975,6 +1104,7 @@ function updateHud() {
   document.getElementById('recordeTurnos').textContent = turnRecord;
   const bestEl = document.getElementById('statBest');
   if (bestEl) bestEl.classList.toggle('novo-recorde', beatenRecord);
+  atualizarCarteiraUI();
   // combo aparece só na mensagem do rodapé, sem pílula duplicando no topo
 }
 function pintarAjudas() {
@@ -1618,28 +1748,34 @@ function iniciarFechamentoCaixa() {
   }
   pintarAjudas();
 }
-function renderRankingLocal(atualItem) {
-  const ol = document.getElementById('fimRanking');
+const HOUSE_CATS = [
+  { nome: 'Frajola da Caixa', pontos: 120, turnos: 10, linhas: 3, npc: true, tag: '🐱 casa' },
+  { nome: 'Gatão Laranja',    pontos: 280, turnos: 20, linhas: 7, npc: true, tag: '🐱 casa' },
+  { nome: 'Mestre Siamês',    pontos: 520, turnos: 34, linhas: 14, npc: true, tag: '🐱 casa' },
+  { nome: 'Rei da Caixona',   pontos: 900, turnos: 52, linhas: 26, npc: true, tag: '👑 casa' },
+];
+function buildLivrinhoEntries(atualItem = null) {
+  const playerItems = (historico || []).map(p => ({ ...p, npc: false, _ref: p }));
+  const npcItems = HOUSE_CATS.map(h => ({ ...h, _ref: null }));
+  return [...playerItems, ...npcItems]
+    .sort((a, b) => (b.pontos || 0) - (a.pontos || 0) || (b.turnos || 0) - (a.turnos || 0));
+}
+function renderRankingList(ol, items, atualItem) {
   if (!ol) return;
-  const top = [...historico]
-    .sort((a, b) => (b.pontos || 0) - (a.pontos || 0) || (b.turnos || 0) - (a.turnos || 0))
-    .slice(0, 5);
   ol.replaceChildren();
-  if (!top.length) {
+  items.forEach((p, idx) => {
     const li = document.createElement('li');
-    li.textContent = 'Sua primeira caixa aparecerá aqui!';
-    ol.appendChild(li);
-    return;
-  }
-  top.forEach((p, idx) => {
-    const li = document.createElement('li');
-    const isNew = !!(atualItem && p === atualItem);
-    if (isNew) li.className = 'is-new';
+    const isNew = !!(atualItem && p._ref === atualItem);
+    if (p.npc) li.classList.add('is-npc');
+    if (isNew) li.classList.add('is-new');
     const left = document.createElement('span'); left.className = 'rk-left';
     const pos = document.createElement('strong'); pos.textContent = (idx + 1) + '.';
-    const pts = document.createElement('span'); pts.textContent = numero(p.pontos) + ' pts · ' + numero(p.turnos) + 't';
+    const label = p.npc
+      ? p.nome + ' · ' + numero(p.pontos)
+      : numero(p.pontos) + ' pts · ' + numero(p.turnos) + 't';
+    const pts = document.createElement('span'); pts.className = 'lk-name'; pts.textContent = label;
     left.append(pos, pts);
-    if (p.tag) {
+    if (p.tag && !p.npc) {
       const tg = document.createElement('span'); tg.className = 'rk-tag'; tg.textContent = p.tag;
       left.appendChild(tg);
     }
@@ -1647,10 +1783,56 @@ function renderRankingLocal(atualItem) {
     if (isNew) {
       const bd = document.createElement('span'); bd.className = 'fim-badge'; bd.textContent = 'NOVA';
       li.appendChild(bd);
+    } else if (p.npc) {
+      const bd = document.createElement('span'); bd.className = 'fim-badge npc'; bd.textContent = 'CASA';
+      li.appendChild(bd);
     }
     ol.appendChild(li);
   });
 }
+function renderRankingLocal(atualItem) {
+  renderRankingList(document.getElementById('fimRanking'), buildLivrinhoEntries(atualItem).slice(0, 5), atualItem);
+}
+function renderLivrinhoModal() {
+  renderRankingList(document.getElementById('livrinhoLista'), buildLivrinhoEntries(null).slice(0, 15), null);
+}
+function atualizarCarteiraUI() {
+  const rEl = document.getElementById('hwRerolar');
+  const aEl = document.getElementById('hwApagar');
+  const dEl = document.getElementById('hwDesfazer');
+  const bEl = document.getElementById('hwBest');
+  const pEl = document.getElementById('homePlayBtn');
+  if (rEl) rEl.textContent = wallet.rerolar;
+  if (aEl) aEl.textContent = wallet.apagar;
+  if (dEl) dEl.textContent = wallet.desfazer;
+  if (bEl) bEl.textContent = record || 0;
+  if (pEl) pEl.textContent = (turns > 0 && !over) ? '▶ Continuar' : '▶ Jogar';
+}
+window.catboardMergeCloudBoxes = cloudBoxes => {
+  if (!Array.isArray(cloudBoxes) || !cloudBoxes.length) return;
+  const seen = new Set(historico.map(p => p.data));
+  let added = 0;
+  for (const b of cloudBoxes) {
+    if (!b || !b.data || seen.has(b.data)) continue;
+    historico.push({
+      data: b.data, resultado: 'encerrada', tag: b.tag || '',
+      pontos: +b.pontos || 0, turnos: +b.turnos || 0, linhas: +b.linhas || 0,
+      fechamentos: 0, maiorFechamento: 0, comboMaximo: 0, douradas: 0,
+      gatos: 0, celulas: 0, pontosColocacao: 0, pontosLinhas: 0, bonusCombo: 0,
+      ajudasRerolar: 0, ajudasApagar: 0, ajudasDesfazer: 0, ajudasRacao: 0,
+      duracaoSegundos: 0, racas: Array(BREEDS.length).fill(0)
+    });
+    seen.add(b.data);
+    added++;
+  }
+  if (added) {
+    historico.sort((a, b) => (b.data || '').localeCompare(a.data || ''));
+    historico = historico.slice(0, HISTORICO_MAX);
+    if (!demoMode) storageSet(HISTORICO_KEY, JSON.stringify(historico));
+    renderHistorico();
+    renderLivrinhoModal();
+  }
+};
 function spawnFlyingPaw() {
   const statEl = document.getElementById('statTurnos');
   const rkEl = document.getElementById('fimRanking');
@@ -1676,6 +1858,9 @@ function spawnFlyingPaw() {
 }
 function empacotarEEnviar(instant = false) {
   const item = salvarPartida('encerrada') || partidaEncerradaItem;
+  if (item && !demoMode && typeof window.catboardSyncBoxToCloud === 'function') {
+    window.catboardSyncBoxToCloud(item);
+  }
   fimStage = 'empacotada';
   const decEl = document.getElementById('fimDecisao');
   const empEl = document.getElementById('fimEmpacotada');
@@ -1721,6 +1906,9 @@ function aplicarTagDaPartida(novaTag) {
   if (partidaEncerradaItem) {
     partidaEncerradaItem.tag = clean;
     if (!demoMode) storageSet(HISTORICO_KEY, JSON.stringify(historico));
+    if (!demoMode && typeof window.catboardSyncBoxToCloud === 'function') {
+      window.catboardSyncBoxToCloud(partidaEncerradaItem);
+    }
     renderRankingLocal(partidaEncerradaItem);
     renderHistorico();
   }
@@ -2914,29 +3102,181 @@ tela.addEventListener('pointercancel', () => {
   }
   drag = null; boardGrab = null;
 });
-/* ---------- menu de configurações (três risquinhos no canto) ---------- */
+/* ---------- menu de configurações + overlays suaves (Home, Roleta, Livrinho) ---------- */
 const menuBtn = document.getElementById('menuBtn');
 const menuPanel = document.getElementById('menuPanel');
+const homeOverlay = document.getElementById('homeOverlay');
+const roletaOverlay = document.getElementById('roletaOverlay');
+const livrinhoOverlay = document.getElementById('livrinhoOverlay');
+function setOverlayOpen(el, open) {
+  if (!el) return;
+  el.classList.toggle('aberto', !!open);
+  el.setAttribute('aria-hidden', String(!open));
+}
 function fecharMenu(devolverFoco) {
-  if (menuPanel.hidden) return;
-  menuPanel.hidden = true;
+  if (!menuPanel.classList.contains('aberto')) return;
+  menuPanel.classList.remove('aberto');
+  menuPanel.setAttribute('aria-hidden', 'true');
   menuBtn.setAttribute('aria-expanded', 'false');
   if (devolverFoco) menuBtn.focus();
 }
+function abrirMenu() {
+  renderHistorico();
+  setOverlayOpen(homeOverlay, false);
+  setOverlayOpen(roletaOverlay, false);
+  setOverlayOpen(livrinhoOverlay, false);
+  menuPanel.classList.add('aberto');
+  menuPanel.setAttribute('aria-hidden', 'false');
+  menuBtn.setAttribute('aria-expanded', 'true');
+  document.getElementById('som').focus();
+}
 menuBtn.addEventListener('click', () => {
-  const abrir = menuPanel.hidden;
-  if (abrir) renderHistorico();
-  menuPanel.hidden = !abrir;
-  menuBtn.setAttribute('aria-expanded', String(abrir));
-  if (abrir) document.getElementById('som').focus();
+  if (menuPanel.classList.contains('aberto')) fecharMenu(false);
+  else abrirMenu();
+});
+document.getElementById('homeBtn').addEventListener('click', () => {
+  fecharMenu(false);
+  atualizarCarteiraUI();
+  if (window.catboardAtualizarRoletaUI) window.catboardAtualizarRoletaUI();
+  setOverlayOpen(homeOverlay, true);
+});
+document.getElementById('homePlayBtn').addEventListener('click', () => {
+  setOverlayOpen(homeOverlay, false);
+  prepararAudio();
+});
+document.getElementById('homeWheelBtn').addEventListener('click', () => {
+  setOverlayOpen(homeOverlay, false);
+  if (window.catboardAtualizarRoletaUI) window.catboardAtualizarRoletaUI();
+  drawWheel();
+  setOverlayOpen(roletaOverlay, true);
+});
+document.getElementById('homeBookBtn').addEventListener('click', () => {
+  setOverlayOpen(homeOverlay, false);
+  renderLivrinhoModal();
+  setOverlayOpen(livrinhoOverlay, true);
+});
+document.getElementById('homeProfileBtn').addEventListener('click', () => {
+  abrirMenu();
+});
+document.getElementById('roletaFecharBtn').addEventListener('click', () => {
+  setOverlayOpen(roletaOverlay, false);
+  atualizarCarteiraUI();
+  setOverlayOpen(homeOverlay, true);
+});
+document.getElementById('livrinhoFecharBtn').addEventListener('click', () => {
+  setOverlayOpen(livrinhoOverlay, false);
+  setOverlayOpen(homeOverlay, true);
 });
 document.addEventListener('pointerdown', e => {
-  if (!menuPanel.hidden && !menuPanel.contains(e.target) && !menuBtn.contains(e.target))
+  if (menuPanel.classList.contains('aberto') && !menuPanel.contains(e.target) && !menuBtn.contains(e.target) && e.target.id !== 'homeProfileBtn')
     fecharMenu(false);
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') fecharMenu(true);
+  if (e.key === 'Escape') {
+    fecharMenu(true);
+    setOverlayOpen(roletaOverlay, false);
+    setOverlayOpen(livrinhoOverlay, false);
+  }
 });
+
+/* ---------- Roleta Diária (Canvas 2D, 6 fatias alto contraste P&B) ---------- */
+const WHEEL_SLICES = [
+  { label: '+1 ↻', sub: 'Rerolar', color: '#fdfbf7', delta: { rerolar: 1, apagar: 0, desfazer: 0 } },
+  { label: '+1 ✕', sub: 'Apagar',  color: '#e8c088', delta: { rerolar: 0, apagar: 1, desfazer: 0 } },
+  { label: '+1 ↶', sub: 'Desfazer',color: '#fdfbf7', delta: { rerolar: 0, apagar: 0, desfazer: 1 } },
+  { label: '+1 ↻', sub: 'Rerolar', color: '#f7d8a8', delta: { rerolar: 1, apagar: 0, desfazer: 0 } },
+  { label: '+1 ✕', sub: 'Apagar',  color: '#e8c088', delta: { rerolar: 0, apagar: 1, desfazer: 0 } },
+  { label: '★ +1', sub: 'De cada!',color: '#fff3c4', delta: { rerolar: 1, apagar: 1, desfazer: 1 }, golden: true },
+];
+let wheelAngle = 0, wheelSpinning = false;
+function tocarTicRoleta(high = false) {
+  if (!somLigado || !audioCtx || audioCtx.state !== 'running') return;
+  try {
+    const t = audioCtx.currentTime;
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = 'triangle';
+    o.frequency.value = high ? 880 : 520;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.04, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t + 0.065);
+  } catch (e) {}
+}
+function drawWheel() {
+  const cv = document.getElementById('roletaCanvas');
+  if (!cv) return;
+  const c = cv.getContext('2d');
+  const cx = cv.width / 2, cy = cv.height / 2, r = cx - 10;
+  const sliceArc = (Math.PI * 2) / WHEEL_SLICES.length;
+  c.clearRect(0, 0, cv.width, cv.height);
+  c.save();
+  c.translate(cx, cy);
+  c.rotate(wheelAngle - Math.PI / 2);
+  WHEEL_SLICES.forEach((s, i) => {
+    const a0 = i * sliceArc, a1 = a0 + sliceArc;
+    c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r, a0, a1); c.closePath();
+    c.fillStyle = s.color; c.fill();
+    c.lineWidth = 4; c.strokeStyle = OUTLINE; c.stroke();
+    // texto nítido na fatia
+    c.save();
+    c.rotate(a0 + sliceArc / 2);
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = s.golden ? '#6e4a00' : OUTLINE;
+    c.font = '900 34px system-ui, sans-serif';
+    c.fillText(s.label, r * 0.62, -10);
+    c.font = '800 20px system-ui, sans-serif';
+    c.fillText(s.sub, r * 0.62, 22);
+    c.restore();
+  });
+  c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.lineWidth = 6; c.strokeStyle = OUTLINE; c.stroke();
+  c.beginPath(); c.arc(0, 0, 28, 0, Math.PI * 2); c.fillStyle = OUTLINE; c.fill();
+  c.beginPath(); c.arc(0, 0, 18, 0, Math.PI * 2); c.fillStyle = '#fff3c4'; c.fill();
+  c.restore();
+}
+function spinWheelTo(targetIdx, onDone) {
+  if (wheelSpinning) return;
+  wheelSpinning = true;
+  const sliceArc = (Math.PI * 2) / WHEEL_SLICES.length;
+  // ponteiro fica no topo (ângulo -π/2 no Canvas; fatia i cobre [i*arc, (i+1)*arc] após wheelAngle)
+  const targetOffset = -(targetIdx + 0.5) * sliceArc;
+  const startAngle = wheelAngle;
+  const turnsExtra = Math.PI * 2 * 4;
+  let deltaAng = (targetOffset - (startAngle % (Math.PI * 2)));
+  while (deltaAng < 0) deltaAng += Math.PI * 2;
+  const endAngle = startAngle + turnsExtra + deltaAng;
+  if (REDUCED) {
+    wheelAngle = endAngle;
+    drawWheel();
+    wheelSpinning = false;
+    if (onDone) onDone(WHEEL_SLICES[targetIdx]);
+    return;
+  }
+  const t0 = performance.now(), dur = 3100;
+  let lastSlice = -1;
+  function step(now) {
+    const t = Math.min(1, (now - t0) / dur);
+    const e = 1 - Math.pow(1 - t, 3);
+    wheelAngle = startAngle + (endAngle - startAngle) * e;
+    drawWheel();
+    const curSlice = Math.floor(((-wheelAngle % (Math.PI * 2)) + Math.PI * 2) / sliceArc) % WHEEL_SLICES.length;
+    if (curSlice !== lastSlice) { lastSlice = curSlice; tocarTicRoleta(false); }
+    if (t < 1) requestAnimationFrame(step);
+    else {
+      wheelSpinning = false;
+      tocarTicRoleta(true);
+      if (onDone) onDone(WHEEL_SLICES[targetIdx]);
+    }
+  }
+  requestAnimationFrame(step);
+}
+document.getElementById('roletaGirarBtn').addEventListener('click', () => {
+  prepararAudio();
+  if (wheelSpinning) return;
+  if (window.catboardOnWheelButtonClick) window.catboardOnWheelButtonClick();
+});
+drawWheel();
 document.getElementById('reiniciar').addEventListener('click', () => { fecharMenu(false); reset(); });
 document.getElementById('limparHistorico').addEventListener('click', () => {
   historico = [];
@@ -3084,6 +3424,28 @@ if (new URLSearchParams(location.search).has('demo')) {
     updateHud();
     empacotarEEnviar(true);
   }
+  if (params.has('home')) {
+    atualizarCarteiraUI();
+    setOverlayOpen(homeOverlay, true);
+  }
+  if (params.has('wheel')) {
+    document.getElementById('roletaDouradaTag').hidden = false;
+    document.getElementById('roletaStatus').textContent = 'Pronto para girar! (preview)';
+    drawWheel();
+    setOverlayOpen(roletaOverlay, true);
+  }
+  if (params.has('livrinho')) {
+    historico = [
+      { data: new Date().toISOString(), pontos: 420, turnos: 31, linhas: 12, tag: '#recorde' },
+      { data: new Date().toISOString(), pontos: 194, turnos: 16, linhas: 5, tag: '#fofura' },
+    ];
+    renderLivrinhoModal();
+    setOverlayOpen(livrinhoOverlay, true);
+  }
+} else {
+  // Abre o menu inicial suave sobre a caixona viva
+  atualizarCarteiraUI();
+  setOverlayOpen(homeOverlay, true);
 }
 requestAnimationFrame(draw);
 </script>
@@ -3133,11 +3495,116 @@ function pintarPerfil() {
   if (temDiario) {
     ui.streak.textContent = '🔥 ' + perfil.dailyStreak +
       (perfil.dailyStreak === 1 ? ' dia seguido' : ' dias seguidos');
-    ui.extras.textContent = 'ajudas extras: ' + (perfil.ajudasExtras || 0);
-    ui.usarExtra.disabled = !(perfil.ajudasExtras > 0);
+    const extras = perfil.ajudasExtras || 0;
+    ui.extras.textContent = extras > 0 ? ('extras legadas: ' + extras) : 'bônus via Roleta Diária';
+    ui.usarExtra.disabled = !(extras > 0);
   }
   if (window.catboardAtualizarBotaoFimExtra) window.catboardAtualizarBotaoFimExtra();
+  atualizarRoletaUI();
 }
+function podeGirarRoletaHoje() {
+  if (!usuario || !perfil) return false;
+  const ultimo = perfil.dailyLastAt && perfil.dailyLastAt.toDate
+    ? perfil.dailyLastAt.toDate() : null;
+  if (!ultimo) return true;
+  return diaUTC(ultimo) < diaUTC(new Date());
+}
+function isGoldenWheelDay() {
+  if (!perfil) return false;
+  const streakAntes = perfil.dailyStreak || 0;
+  return streakAntes > 0 && ((streakAntes + 1) % 7 === 0);
+}
+function atualizarRoletaUI() {
+  const badge = el('homeWheelBadge');
+  const btn = el('roletaGirarBtn');
+  const sub = el('roletaSub');
+  const dTag = el('roletaDouradaTag');
+  if (!btn) return;
+  if (new URLSearchParams(location.search).has('wheel')) return;
+  const pode = podeGirarRoletaHoje();
+  if (badge) badge.hidden = !(!usuario || pode);
+  if (dTag) dTag.hidden = !(usuario && pode && isGoldenWheelDay());
+  if (!usuario) {
+    btn.disabled = configFaltando;
+    btn.textContent = configFaltando ? 'Login indisponível agora' : 'Entrar com Google para girar';
+    if (sub) sub.textContent = 'Opcional: entre com o Google para girar 1× por dia grátis.';
+  } else if (pode) {
+    btn.disabled = false;
+    btn.textContent = isGoldenWheelDay() ? '★ Girar Roleta Dourada!' : 'Girar agora!';
+    if (sub) sub.textContent = 'Sequência atual: ' + (perfil.dailyStreak || 0) + ' dia(s) · 1 giro grátis hoje.';
+  } else {
+    btn.disabled = true;
+    btn.textContent = 'Volte amanhã! 🐾';
+    if (sub) sub.textContent = 'Giro de hoje já resgatado! Sequência: ' + (perfil.dailyStreak || 1) + ' dia(s).';
+  }
+}
+window.catboardAtualizarRoletaUI = atualizarRoletaUI;
+window.catboardOnWheelButtonClick = async () => {
+  const stEl = el('roletaStatus');
+  if (!usuario) {
+    el('perfilEntrar').click();
+    return;
+  }
+  if (!podeGirarRoletaHoje() || !db || !fb) return;
+  const btn = el('roletaGirarBtn');
+  btn.disabled = true;
+  const golden = isGoldenWheelDay();
+  const targetIdx = golden ? 5 : Math.floor(Math.random() * 6);
+  const prize = WHEEL_SLICES[targetIdx];
+  if (stEl) stEl.textContent = 'Girando…';
+  spinWheelTo(targetIdx, async () => {
+    try {
+      const ref = fb.doc(db, 'users', usuario.uid);
+      const ultimo = perfil.dailyLastAt && perfil.dailyLastAt.toDate
+        ? perfil.dailyLastAt.toDate() : null;
+      const hoje = diaUTC(new Date());
+      const ultimoDia = ultimo ? diaUTC(ultimo) : null;
+      const streak = (ultimoDia !== null && ultimoDia === hoje - 864e5)
+        ? (perfil.dailyStreak || 0) + 1 : 1;
+      const wR = Math.min(99, (perfil.walletRerolar ?? 1) + prize.delta.rerolar);
+      const wA = Math.min(99, (perfil.walletApagar ?? 1) + prize.delta.apagar);
+      const wD = Math.min(99, (perfil.walletDesfazer ?? 1) + prize.delta.desfazer);
+      await fb.updateDoc(ref, {
+        dailyStreak: streak,
+        dailyLastAt: fb.serverTimestamp(),
+        lastLoginAt: fb.serverTimestamp(),
+        photoURL: usuario.photoURL || perfil.photoURL || null,
+        walletRerolar: wR, walletApagar: wA, walletDesfazer: wD
+      });
+      perfil = { ...perfil, dailyStreak: streak, dailyLastAt: { toDate: () => new Date() }, walletRerolar: wR, walletApagar: wA, walletDesfazer: wD };
+      if (window.catboardSyncWalletFromCloud) window.catboardSyncWalletFromCloud({ rerolar: wR, apagar: wA, desfazer: wD });
+      if (stEl) stEl.textContent = 'Você ganhou ' + prize.label + ' (' + prize.sub + ')!';
+      statusPerfil('Roleta diária resgatada: ' + prize.label + ' · sequência ' + streak + ' dia(s).');
+    } catch (e) {
+      if (stEl) stEl.textContent = 'Não foi possível resgatar: ' + erroAmigavel(e);
+    }
+    pintarPerfil();
+  });
+};
+window.catboardOnWalletSpend = async tipo => {
+  if (!usuario || !db || !fb || !perfil) return;
+  const field = tipo === 'rerolar' ? 'walletRerolar'
+    : tipo === 'apagar' ? 'walletApagar' : 'walletDesfazer';
+  const cur = perfil[field];
+  if (typeof cur !== 'number' || cur <= 0) return;
+  perfil[field] = cur - 1;
+  try {
+    await fb.updateDoc(fb.doc(db, 'users', usuario.uid), { [field]: cur - 1 });
+  } catch (e) { /* mantém local se offline */ }
+};
+window.catboardSyncBoxToCloud = async item => {
+  if (!usuario || !db || !fb || !item || !item.data) return;
+  const boxId = String(item.data).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40);
+  try {
+    await fb.setDoc(fb.doc(db, 'users', usuario.uid, 'boxes', boxId), {
+      pontos: Math.max(0, Math.min(1000000, Math.floor(+item.pontos || 0))),
+      turnos: Math.max(1, Math.min(100000, Math.floor(+item.turnos || 1))),
+      linhas: Math.max(0, Math.min(100000, Math.floor(+item.linhas || 0))),
+      tag: String(item.tag || '').slice(0, 24),
+      data: String(item.data).slice(0, 40)
+    });
+  } catch (e) { /* sync offline silencioso */ }
+};
 
 async function carregarConfig() {
   if (window.CATBOARD_FIREBASE_CONFIG) return window.CATBOARD_FIREBASE_CONFIG;
@@ -3186,61 +3653,62 @@ async function garantirPerfil(user) {
     const snap = await fb.getDoc(ref);
     const agora = fb.serverTimestamp();
     if (!snap.exists()) {
-      // Primeiro login conta como dia 1 e ganha a primeira ajuda extra.
-      // As rules exigem esses valores exatos com timestamp do servidor.
-      perfil = {
+      // Novo perfil Fase 2: carteira 1/1/1 e giro diário da roleta liberado hoje!
+      const docNovo = {
         uid: user.uid,
         displayName: (user.displayName || 'Jogador').slice(0, 40),
         photoURL: user.photoURL || null,
         createdAt: agora, lastLoginAt: agora,
-        dailyStreak: 1, dailyLastAt: agora, ajudasExtras: 1
+        dailyStreak: 0, dailyLastAt: null,
+        walletRerolar: 1, walletApagar: 1, walletDesfazer: 1
       };
-      await fb.setDoc(ref, perfil);
-      perfil = { ...perfil, dailyStreak: 1, ajudasExtras: 1 };
-      statusPerfil('Perfil criado. Dia 1 do login diário: +1 ajuda extra no banco.');
+      await fb.setDoc(ref, docNovo);
+      perfil = { ...docNovo, dailyStreak: 0, dailyLastAt: null };
+      if (window.catboardSyncWalletFromCloud) window.catboardSyncWalletFromCloud({ rerolar: 1, apagar: 1, desfazer: 1 });
+      statusPerfil('Perfil criado! Kit 1/1/1 na carteira + giro grátis na Roleta Diária.');
     } else {
       perfil = snap.data();
-      const ultimo = perfil.dailyLastAt && perfil.dailyLastAt.toDate
-        ? perfil.dailyLastAt.toDate() : null;
-      const hoje = diaUTC(new Date());
-      const ultimoDia = ultimo ? diaUTC(ultimo) : null;
-      if (ultimoDia === hoje) {
+      // Migração única de perfil legado (main) -> carteira persistente Fase 2
+      if (typeof perfil.walletRerolar !== 'number') {
+        const oldExtras = Math.max(0, Math.floor(+perfil.ajudasExtras || 0));
+        const wR = Math.min(99, 1 + oldExtras);
+        const wA = Math.min(99, 1 + oldExtras);
+        const wD = Math.min(99, 1 + oldExtras);
+        try {
+          await fb.updateDoc(ref, {
+            walletRerolar: wR, walletApagar: wA, walletDesfazer: wD,
+            ajudasExtras: 0, lastLoginAt: agora,
+            photoURL: user.photoURL || perfil.photoURL || null
+          });
+          perfil = { ...perfil, walletRerolar: wR, walletApagar: wA, walletDesfazer: wD, ajudasExtras: 0 };
+        } catch (migErr) {
+          await fb.updateDoc(ref, { lastLoginAt: agora, photoURL: user.photoURL || perfil.photoURL || null });
+        }
+      } else {
         await fb.updateDoc(ref, {
           lastLoginAt: agora,
           photoURL: user.photoURL || perfil.photoURL || null
         });
-        statusPerfil('Perfil carregado. Login diário de hoje já resgatado.');
-      } else {
-        // Claim do dia: a data que vale é a do servidor (serverTimestamp
-        // + rules conferindo request.time), não a do aparelho. Streak
-        // sobe se ontem foi o último dia; senão recomeça em 1.
-        const streak = ultimoDia === hoje - 864e5
-          ? (perfil.dailyStreak || 0) + 1 : 1;
-        const extrasAntes = perfil.ajudasExtras || 0;
-        const extras = Math.min(99, extrasAntes + 1);
-        const noLimite = extrasAntes >= 99;
-        try {
-          await fb.updateDoc(ref, {
-            lastLoginAt: agora,
-            photoURL: user.photoURL || perfil.photoURL || null,
-            dailyStreak: streak, dailyLastAt: agora, ajudasExtras: extras
-          });
-          perfil = { ...perfil, dailyStreak: streak, ajudasExtras: extras };
-          statusPerfil('Login diário resgatado: ' + streak +
-            (streak === 1 ? ' dia seguido' : ' dias seguidos') +
-            (noLimite ? ' (banco já no limite de 99 ajudas extras).' : ', +1 ajuda extra no banco.'));
-        } catch (claimErr) {
-          if (((claimErr && claimErr.code) || '').includes('permission-denied')) {
-            // Relógio local pode estar adiantado em relação ao UTC do servidor.
-            await fb.updateDoc(ref, {
-              lastLoginAt: agora,
-              photoURL: user.photoURL || perfil.photoURL || null
-            });
-            statusPerfil('Perfil carregado. Login diário de hoje já resgatado.');
-          } else throw claimErr;
-        }
       }
+      if (typeof perfil.walletRerolar === 'number' && window.catboardSyncWalletFromCloud) {
+        window.catboardSyncWalletFromCloud({
+          rerolar: perfil.walletRerolar,
+          apagar: perfil.walletApagar,
+          desfazer: perfil.walletDesfazer
+        });
+      }
+      statusPerfil(podeGirarRoletaHoje()
+        ? 'Perfil carregado! Giro grátis disponível na Roleta Diária.'
+        : 'Perfil carregado. Roleta de hoje já resgatada.');
     }
+    // Sincroniza caixas/etiquetas salvas na nuvem pro Livrinho
+    try {
+      const qBoxes = fb.query(fb.collection(db, 'users', user.uid, 'boxes'), fb.limit(50));
+      const boxSnap = await fb.getDocs(qBoxes);
+      const list = [];
+      boxSnap.forEach(d => list.push(d.data()));
+      if (list.length && window.catboardMergeCloudBoxes) window.catboardMergeCloudBoxes(list);
+    } catch (e) { /* offline ou vazio */ }
   } catch (e) {
     statusPerfil('Logado, mas não consegui salvar o perfil: ' + erroAmigavel(e));
   }

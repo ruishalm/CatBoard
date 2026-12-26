@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3e3cb">
+<meta name="description" content="Como jogar CatBoard: encaixe gatos numa caixona de papelão 8×8, feche linhas e colunas, use Catnip, Laser e Churu e aguente o máximo de turnos.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://playcatboard.web.app/como-jogar/">
+<link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="CatBoard">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:url" content="https://playcatboard.web.app/como-jogar/">
+<meta property="og:title" content="Como jogar CatBoard — regras do jogo de encaixar gatos na caixa 8×8">
+<meta property="og:description" content="Encaixe gatos de formas diferentes numa caixona de papelão 8×8, feche linhas e colunas e aguente o máximo de turnos. Veja as regras e as ajudas.">
+<meta property="og:image" content="https://playcatboard.web.app/cover.jpg">
+<meta property="og:image:alt" content="Gatinhos encaixados dentro de uma caixona de papelão no jogo CatBoard">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Como jogar CatBoard — regras do jogo de encaixar gatos na caixa 8×8">
+<meta name="twitter:description" content="Encaixe gatos de formas diferentes numa caixona de papelão 8×8, feche linhas e colunas e aguente o máximo de turnos. Veja as regras e as ajudas.">
+<meta name="twitter:image" content="https://playcatboard.web.app/cover.jpg">
+<meta name="twitter:image:alt" content="Gatinhos encaixados dentro de uma caixona de papelão no jogo CatBoard">
+<title>Como jogar CatBoard — regras do jogo de encaixar gatos na caixa 8×8</title>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "name": "Como jogar CatBoard",
+      "url": "https://playcatboard.web.app/como-jogar/",
+      "description": "Regras do CatBoard, jogo de encaixar gatos numa caixona de papelão em grade 8×8.",
+      "inLanguage": "pt-BR",
+      "isPartOf": {
+        "@type": "VideoGame",
+        "name": "CatBoard",
+        "url": "https://playcatboard.web.app/"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "CatBoard é grátis?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sim. Você joga CatBoard de graça direto no navegador, sem baixar nada. Se quiser, pode instalar o jogo como aplicativo no celular."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Preciso criar conta para jogar CatBoard?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Não. Dá para jogar sem conta. O login com Google é opcional e serve para guardar seu perfil, suas ajudas e sua posição no ranking."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "CatBoard funciona offline?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Depois da primeira visita, sim: o jogo fica guardado no aparelho e abre sem internet. O ranking e a sincronização do perfil precisam de conexão."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Como a partida de CatBoard termina?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "A partida termina quando nenhuma peça da bandeja cabe mais na caixa. Antes de empacotar, o jogo oferece usar uma ajuda para reabrir espaço, se você ainda tiver alguma."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Qual é o objetivo do CatBoard?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Encaixar gatos na caixona 8×8 fechando linhas e colunas para limpar fileiras, fazer a maior pontuação e aguentar o máximo de turnos antes de a caixa encher."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #f3e3cb; color: #3b2219;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.55; padding: 20px 16px 40px;
+  }
+  main { max-width: 720px; margin: 0 auto; }
+  h1 { font-size: 30px; line-height: 1.15; margin: 0 0 10px; }
+  h2 { font-size: 21px; line-height: 1.25; margin: 30px 0 8px; }
+  h3 { font-size: 17px; margin: 20px 0 4px; }
+  p, li { font-size: 16px; }
+  p { margin: 0 0 12px; }
+  ul, ol { margin: 0 0 12px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  a { color: #3b2219; font-weight: 800; text-underline-offset: 3px; }
+  .jogar {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 52px; padding: 10px 22px; margin: 8px 0 4px;
+    background: #de864a; color: #fff8ec; border: 2px solid #3b2219;
+    border-radius: 14px; font-size: 17px; text-decoration: none;
+    box-shadow: 0 3px 0 rgba(59,34,25,.35);
+  }
+  .capa {
+    display: block; width: 100%; height: auto; border-radius: 18px;
+    border: 2px solid rgba(59,34,25,.4); margin: 16px 0 4px;
+  }
+  .cartao {
+    background: #fff8ec; border: 2px solid rgba(59,34,25,.55);
+    border-radius: 16px; padding: 16px 18px 6px; margin: 18px 0;
+  }
+  .cartao h2 { margin-top: 0; }
+  footer { margin-top: 36px; font-size: 14px; opacity: .8; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Como jogar CatBoard</h1>
+  <p>CatBoard é um jogo de encaixar gatos numa caixona de papelão. A caixa tem uma grade <strong>8×8</strong> e você recebe <strong>três peças por vez</strong> na bandeja, cada uma formada por gatos deitados em um formato diferente. Arraste cada peça para dentro da caixa e tente deixar todo mundo confortável.</p>
+  <p><a class="jogar" href="../">Jogar CatBoard agora</a></p>
+  <img class="capa" src="../cover.jpg" alt="Gatinhos encaixados dentro de uma caixona de papelão no jogo CatBoard">
+
+  <h2>O objetivo</h2>
+  <p>Quando uma <strong>linha ou uma coluna fica completa</strong>, a fileira limpa e abre espaço para mais gatos. Fechar várias fileiras de uma vez rende mais pontos. A partida continua enquanto houver lugar para as peças da bandeja: o objetivo é fazer a maior pontuação e aguentar o máximo de turnos antes de a caixa encher.</p>
+
+  <h2>Passo a passo</h2>
+  <ol>
+    <li>Toque em <strong>Jogar</strong> na tela inicial.</li>
+    <li>Arraste um gatinho da bandeja para dentro da caixona. A peça ocupa exatamente o formato dos gatos deitados.</li>
+    <li>Use as três peças da mão. Ao esvaziar a bandeja, chegam três peças novas.</li>
+    <li>Complete linhas e colunas para limpar fileiras e liberar espaço.</li>
+    <li>Se nenhuma peça couber, use uma ajuda para reabrir a caixa ou empacote e envie a caixona para encerrar a partida.</li>
+  </ol>
+  <p>Não dá para girar as peças: o desafio é escolher onde cada formato encaixa melhor. Deixar buracos isolados de um quadradinho só costuma travar a caixa mais cedo, então vale planejar pensando nas três peças da mão.</p>
+
+  <section class="cartao" aria-label="Ajudas do CatBoard">
+    <h2>As ajudas</h2>
+    <p>Quando a caixa aperta, três treats destravam a partida:</p>
+    <ul>
+      <li><strong>Catnip:</strong> troca uma peça da bandeja por outra.</li>
+      <li><strong>Laser:</strong> faz um gato sair da caixa correndo atrás da luzinha, liberando o espaço dele.</li>
+      <li><strong>Churu:</strong> chama todos os gatos da mesma raça para fora da caixa de uma vez.</li>
+    </ul>
+    <p>Além delas, o <strong>Pspsps! Ração</strong> é uma ajuda gratuita da partida: você começa com uma e ganha outra a cada dez fileiras fechadas.</p>
+  </section>
+
+  <h2>Recorde, ranking e perfil</h2>
+  <p>O jogo guarda sua melhor pontuação e seu recorde de turnos. Entrando com o Google, seu perfil e suas ajudas ficam salvos e sua pontuação entra no ranking. Sem login também dá para jogar normalmente, com os recordes guardados no próprio aparelho.</p>
+
+  <h2>Perguntas frequentes</h2>
+
+  <h3>CatBoard é grátis?</h3>
+  <p>Sim. Você joga CatBoard de graça direto no navegador, sem baixar nada. Se quiser, pode instalar o jogo como aplicativo no celular.</p>
+
+  <h3>Preciso criar conta para jogar CatBoard?</h3>
+  <p>Não. Dá para jogar sem conta. O login com Google é opcional e serve para guardar seu perfil, suas ajudas e sua posição no ranking.</p>
+
+  <h3>CatBoard funciona offline?</h3>
+  <p>Depois da primeira visita, sim: o jogo fica guardado no aparelho e abre sem internet. O ranking e a sincronização do perfil precisam de conexão.</p>
+
+  <h3>Como a partida de CatBoard termina?</h3>
+  <p>A partida termina quando nenhuma peça da bandeja cabe mais na caixa. Antes de empacotar, o jogo oferece usar uma ajuda para reabrir espaço, se você ainda tiver alguma.</p>
+
+  <h3>Qual é o objetivo do CatBoard?</h3>
+  <p>Encaixar gatos na caixona 8×8 fechando linhas e colunas para limpar fileiras, fazer a maior pontuação e aguentar o máximo de turnos antes de a caixa encher.</p>
+
+  <p><a class="jogar" href="../">Jogar CatBoard agora</a></p>
+
+  <footer>
+    <p>CatBoard — jogo de encaixar gatos numa caixa de papelão 8×8, grátis no navegador.</p>
+  </footer>
+</main>
+</body>
+</html>

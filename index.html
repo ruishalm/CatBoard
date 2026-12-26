@@ -11,15 +11,59 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
+<meta name="description" content="Jogue CatBoard grátis no navegador: encaixe gatos de formas diferentes numa caixona de papelão 8×8, feche linhas e colunas e aguente o máximo de turnos.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://playcatboard.web.app/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="CatBoard">
-<meta property="og:description" content="Encaixe os gatinhos na caixona de papelão em diorama isométrico 3/4.">
+<meta property="og:site_name" content="CatBoard">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:url" content="https://playcatboard.web.app/">
+<meta property="og:title" content="CatBoard — jogo de encaixar gatos numa caixa de papelão 8×8">
+<meta property="og:description" content="Encaixe gatos de formas diferentes numa caixona de papelão 8×8, feche linhas e colunas e aguente o máximo de turnos. Grátis, direto no navegador.">
 <meta property="og:image" content="https://playcatboard.web.app/cover.jpg">
+<meta property="og:image:alt" content="Gatinhos encaixados dentro de uma caixona de papelão no jogo CatBoard">
 <meta name="twitter:card" content="summary_large_image">
-<title>CatBoard</title>
+<meta name="twitter:title" content="CatBoard — jogo de encaixar gatos numa caixa de papelão 8×8">
+<meta name="twitter:description" content="Encaixe gatos de formas diferentes numa caixona de papelão 8×8, feche linhas e colunas e aguente o máximo de turnos. Grátis, direto no navegador.">
+<meta name="twitter:image" content="https://playcatboard.web.app/cover.jpg">
+<meta name="twitter:image:alt" content="Gatinhos encaixados dentro de uma caixona de papelão no jogo CatBoard">
+<title>CatBoard — jogo de encaixar gatos numa caixa de papelão 8×8</title>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoGame",
+  "name": "CatBoard",
+  "url": "https://playcatboard.web.app/",
+  "description": "Jogo de encaixar gatos de formas diferentes numa caixona de papelão em grade 8×8. Feche linhas e colunas para limpar fileiras e aguente o máximo de turnos.",
+  "image": "https://playcatboard.web.app/cover.jpg",
+  "inLanguage": "pt-BR",
+  "genre": ["Puzzle", "Jogo de encaixe"],
+  "gamePlatform": "Navegador web",
+  "applicationCategory": "Game",
+  "operatingSystem": "Qualquer sistema com navegador",
+  "isAccessibleForFree": true
+}
+</script>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   [hidden] { display: none !important; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+  .noscript-aviso {
+    position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 80;
+    background: var(--paper); color: var(--ink); border: 2px solid var(--ink);
+    border-radius: 14px; padding: 12px 14px; font-size: 14px; line-height: 1.45;
+    box-shadow: 0 12px 32px rgba(59,34,25,.28);
+  }
+  .noscript-aviso p { margin: 0 0 6px; }
+  .noscript-aviso a { color: var(--ink); font-weight: 800; }
+  .home-como-jogar {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 44px; padding: 6px 10px; color: var(--ink);
+    font-size: 13.5px; font-weight: 800; text-underline-offset: 3px;
+  }
   .ico { width: 1.15em; height: 1.15em; vertical-align: -0.18em; display: inline-block; flex: none; fill: currentColor; }
   .treat-ico .ico { width: 22px; height: 22px; }
   .icon-btn .ico { width: 22px; height: 22px; }
@@ -653,7 +697,7 @@
     </div>
     <div class="home-brand">
       <h2 class="home-logo">CatBoard</h2>
-      <p class="home-tagline">Encaixe os gatinhos na caixona!</p>
+      <p class="home-tagline">Encaixe os gatinhos na caixona de papelão 8×8!</p>
     </div>
     <div class="home-best-pill" aria-label="Melhor pontuação">
       <span class="hbp-star" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#ico-star"/></svg></span>
@@ -695,8 +739,29 @@
       </button>
       <button id="homeBookBtn" class="home-btn-sec" type="button"><span><svg class="ico" aria-hidden="true"><use href="#ico-trophy"/></svg> Ranking</span></button>
     </div>
+    <a class="home-como-jogar" href="como-jogar/">Como jogar CatBoard</a>
   </div>
 </section>
+
+<section class="sr-only" aria-label="Sobre o jogo CatBoard">
+  <h2>CatBoard: jogo de encaixar gatos numa caixa de papelão</h2>
+  <p>CatBoard é um jogo de encaixe gratuito para jogar direto no navegador, no celular ou no computador. Você recebe três peças por vez, cada uma formada por gatos deitados em formatos diferentes, e arrasta cada peça para dentro de uma caixona de papelão com grade 8×8.</p>
+  <p>Quando uma linha ou uma coluna da caixa fica completa, a fileira limpa e abre espaço para mais gatos. A partida continua enquanto houver lugar para encaixar as peças da bandeja: o objetivo é fazer a maior pontuação e aguentar o máximo de turnos antes de a caixa encher.</p>
+  <ul>
+    <li>Grade 8×8 numa caixona de papelão, com mão de três peças por vez.</li>
+    <li>Linha ou coluna cheia limpa a fileira e libera espaço.</li>
+    <li>Ajudas Catnip, Laser e Churu para destravar a partida quando a caixa aperta.</li>
+    <li>Ranking, recorde de pontos e de turnos, e aplicativo instalável que funciona offline depois da primeira visita.</li>
+  </ul>
+  <p><a href="como-jogar/">Veja como jogar CatBoard, as regras e as perguntas frequentes</a>.</p>
+</section>
+
+<noscript>
+  <div class="noscript-aviso">
+    <p><strong>CatBoard</strong> é um jogo de encaixar gatos numa caixona de papelão 8×8. Para jogar, ative o JavaScript do navegador.</p>
+    <p>Enquanto isso, <a href="como-jogar/">veja como jogar, as regras e as perguntas frequentes</a>.</p>
+  </div>
+</noscript>
 
 <div id="menuPanel" class="menu-panel" role="dialog" aria-label="Configurações" aria-hidden="true">
   <section class="perfil" aria-labelledby="perfilTitulo">

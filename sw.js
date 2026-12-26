@@ -1,10 +1,12 @@
 'use strict';
 /* CatBoard: offline depois da primeira visita servida por http(s).
    HTML/config/cat-voxels usam network-first pra refletir deploys imediatamente. */
-const CACHE = 'catboard-v26';
+const CACHE = 'catboard-v27';
 const ARQUIVOS = [
   './',
   './index.html',
+  './como-jogar/',
+  './como-jogar/index.html',
   './cat-voxels.js',
   './manifest.webmanifest',
   './firebase-config.js',

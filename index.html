@@ -207,7 +207,9 @@
   #homeHeroCanvas {
     width: 272px; max-width: 100%; height: auto; aspect-ratio: 136 / 84;
     border-radius: 14px; image-rendering: pixelated; display: block;
+    touch-action: none; cursor: grab;
   }
+  #homeHeroCanvas.dragging { cursor: grabbing; }
   .home-screen button:not(.icon-btn):not(.home-profile-chip) { width: 100%; min-height: 48px; padding: 8px 14px; font-size: 15px; }
   .home-new-btn { background: transparent; color: var(--ink); border-style: dashed; min-height: 42px !important; font-size: 13.5px !important; }
   .home-new-btn[hidden] { display: none !important; }
@@ -2177,17 +2179,18 @@ function afterMove() {
 }
 
 /* ---------- sprite stacking & contorno único ---------- */
-function drawStackObjectAt(targetCtx, model, wx, wy, liftZ = 0, selfAngle = 0, scale = 1.0, ang = turn, cx = BOARD_CX, cy = BOARD_CY) {
+function drawStackObjectAt(targetCtx, model, wx, wy, liftZ = 0, selfAngle = 0, scale = 1.0, ang = turn, cx = BOARD_CX, cy = BOARD_CY, upsideDown = false) {
   const p = projectAtTurn(wx, wy, liftZ, ang, cx, cy);
   const totalAngle = selfAngle + ang;
   const { sheet, count, w, h } = model;
   const originX = w / 2, originY = h / 2;
   for (let z = 0; z < count; z++) {
+    const srcZ = upsideDown ? (count - 1 - z) : z;
     targetCtx.save();
     targetCtx.translate(p.x, Math.round(p.y - z * scale));
     targetCtx.scale(scale, SQUASH * scale);
     targetCtx.rotate(totalAngle);
-    targetCtx.drawImage(sheet, z * w, 0, w, h, -originX, -originY, w, h);
+    targetCtx.drawImage(sheet, srcZ * w, 0, w, h, -originX, -originY, w, h);
     targetCtx.restore();
   }
 }
@@ -3621,10 +3624,307 @@ const roletaOverlay = document.getElementById('roletaOverlay');
 const livrinhoOverlay = document.getElementById('livrinhoOverlay');
 let heroRafId = 0;
 
-function drawHeroPoly(pts, fill, stroke) {
+const HERO_H = 30, HERO_WH = 16, HERO_TILE = 20, HERO_CX = 62, HERO_CY = 48;
+const HERO_BOWL = { wx: 14, wy: 48 };
+const heroCats = [
+  { id: 'h1', model: 'cat1', breed: 2, cells: [[0, 0]], gx: 0, gy: 0, wx: -20, wy: -20, heading: 0.15, scale: 0.86, crown: false, wanderer: false, petAt: -9999, jumpT: 0 },
+  { id: 'h0', model: 'cat1', breed: 5, cells: [[0, 0]], gx: 2, gy: 0, wx: 20, wy: -20, heading: -0.22, scale: 0.86, crown: true, wanderer: true, petAt: -9999, jumpT: 0,
+    wState: 'idle', wTimer: 2200, wSteps: 0, wFromX: 20, wFromY: -20, wToX: 20, wToY: -20, wFromAng: -0.22, wToAng: -0.22, wT: 0, wDur: 0, wDestGx: 2, wDestGy: 0 },
+  { id: 'h2', model: 'cat2', breed: 0, cells: [[0, 0], [1, 0]], gx: 0, gy: 2, wx: -10, wy: 20, heading: -Math.PI / 2, scale: 0.78, crown: false, wanderer: false, petAt: -9999, jumpT: 0 },
+];
+let heroDrag = null;
+let heroHearts = [];
+let heroTussle = null;
+let heroNextTussleAt = 0;
+let heroShake = null;
+let heroNextShakeAt = 0;
+let heroBellyUntil = 0;
+let heroLastNow = 0;
+
+function heroCatCenter(cat, gx = cat.gx, gy = cat.gy) {
+  let sx = 0, sy = 0;
+  for (const [cx, cy] of cat.cells) { sx += (gx + cx - 1) * HERO_TILE; sy += (gy + cy - 1) * HERO_TILE; }
+  return { x: sx / cat.cells.length, y: sy / cat.cells.length };
+}
+function heroCatCellsAt(cat, gx = cat.gx, gy = cat.gy) {
+  return cat.cells.map(([cx, cy]) => [gx + cx, gy + cy]);
+}
+function heroCanPlace(cat, gx, gy) {
+  const occupied = new Set();
+  for (const other of heroCats) {
+    if (other === cat) continue;
+    for (const [ox, oy] of heroCatCellsAt(other)) occupied.add(ox + ',' + oy);
+    if (other.wanderer && (other.wState === 'returning' || other.wState === 'walking' || other.wState === 'turning')) {
+      occupied.add(other.wDestGx + ',' + other.wDestGy);
+    }
+  }
+  for (const [nx, ny] of heroCatCellsAt(cat, gx, gy)) {
+    if (nx < 0 || nx > 2 || ny < 0 || ny > 2) return false;
+    if (occupied.has(nx + ',' + ny)) return false;
+  }
+  return true;
+}
+function heroMoveCat(cat, gx, gy, now = performance.now()) {
+  if (!heroCanPlace(cat, gx, gy)) return false;
+  cat.gx = gx; cat.gy = gy;
+  const c = heroCatCenter(cat);
+  cat.wx = c.x; cat.wy = c.y;
+  if (cat.wanderer) {
+    cat.wDestGx = gx; cat.wDestGy = gy;
+    cat.wFromX = c.x; cat.wFromY = c.y;
+    cat.wToX = c.x; cat.wToY = c.y;
+    if (cat.wState !== 'eating') cat.wState = 'idle';
+    cat.wTimer = 2400 + Math.random() * 1400;
+  }
+  cat.jumpT = now;
+  heroCalmTussleIfInvolved(cat);
+  return true;
+}
+function heroSpawnHearts(wx, wy, count = 3, now = performance.now()) {
+  const p = projectAtTurn(wx, wy, 13, BASE_TURN, HERO_CX, HERO_CY);
+  for (let i = 0; i < count; i++) {
+    heroHearts.push({
+      x: p.x + (i - (count - 1) / 2) * 8 + (Math.random() - 0.5) * 4,
+      y: p.y - Math.random() * 3,
+      born: now + i * 90,
+      dur: 950 + Math.random() * 250,
+      pink: i % 2 === 1,
+    });
+  }
+  if (heroHearts.length > 18) heroHearts = heroHearts.slice(-18);
+}
+function heroCalmTussleIfInvolved(cat) {
+  if (!heroTussle) return;
+  if (!cat || heroTussle.a === cat || heroTussle.b === cat) {
+    heroTussle = null;
+    heroNextTussleAt = (heroLastNow || performance.now()) + 8500 + Math.random() * 4500;
+  }
+}
+function heroPetCat(cat, now = performance.now()) {
+  if (!cat) return;
+  cat.petAt = now;
+  cat.jumpT = now;
+  heroCalmTussleIfInvolved(cat);
+  heroSpawnHearts(cat.wx, cat.wy, 3, now);
+  prepararAudio();
+  ronrono(false, 0);
+}
+function heroFindTusslePair() {
+  const pairs = [];
+  for (let i = 0; i < heroCats.length; i++) {
+    const a = heroCats[i];
+    if (a.wanderer && a.wState !== 'idle') continue;
+    for (let j = i + 1; j < heroCats.length; j++) {
+      const b = heroCats[j];
+      if (b.wanderer && b.wState !== 'idle') continue;
+      let adj = false;
+      for (const [ax, ay] of heroCatCellsAt(a)) {
+        for (const [bx, by] of heroCatCellsAt(b)) {
+          if (Math.abs(ax - bx) + Math.abs(ay - by) === 1) { adj = true; break; }
+        }
+        if (adj) break;
+      }
+      if (adj) pairs.push([a, b]);
+    }
+  }
+  return pairs.length ? pairs[Math.floor(Math.random() * pairs.length)] : null;
+}
+function heroFreeCellsFor(cat) {
+  const list = [];
+  for (let gy = 0; gy <= 2; gy++) for (let gx = 0; gx <= 2; gx++) {
+    if (heroCanPlace(cat, gx, gy)) list.push([gx, gy]);
+  }
+  return list;
+}
+function heroTriggerBowlVisit(now = performance.now()) {
+  const w = heroCats.find(c => c.wanderer);
+  if (!w || heroDrag || heroShake || (w.wState !== 'idle')) return false;
+  heroCalmTussleIfInvolved(w);
+  w.wState = 'to_bowl';
+  w.wFromX = w.wx; w.wFromY = w.wy;
+  w.wToX = HERO_BOWL.wx - 4; w.wToY = HERO_BOWL.wy - 4;
+  w.wFromAng = w.heading;
+  w.wToAng = Math.atan2(w.wToY - w.wFromY, w.wToX - w.wFromX) - Math.PI / 2;
+  w.wT = now; w.wDur = 680;
+  return true;
+}
+function heroStartShake(now = performance.now(), startAtPhase = 0) {
+  if (heroDrag) return false;
+  heroTussle = null;
+  heroShake = { start: now - startAtPhase };
+  heroBellyUntil = 0;
+  return true;
+}
+function heroStepWanderer(now, dt) {
+  const w = heroCats.find(c => c.wanderer);
+  if (!w) return;
+  if (heroDrag && heroDrag.cat === w) return;
+  if (heroShake || now < heroBellyUntil) return;
+  if (w.wState === 'idle') {
+    w.wTimer -= dt;
+    if (w.wTimer <= 0) {
+      if (heroTussle && (heroTussle.a === w || heroTussle.b === w)) { w.wTimer = 1200; return; }
+      if (w.wSteps >= 2 && Math.random() < 0.72) {
+        w.wSteps = 0;
+        heroTriggerBowlVisit(now);
+        return;
+      }
+      const dirs = [[1,0],[-1,0],[0,1],[0,-1]].map(([dx, dy]) => [w.gx + dx, w.gy + dy]).filter(([nx, ny]) => heroCanPlace(w, nx, ny));
+      if (!dirs.length) { w.wTimer = 1800; return; }
+      const [nx, ny] = dirs[Math.floor(Math.random() * dirs.length)];
+      const dest = heroCatCenter(w, nx, ny);
+      w.wDestGx = nx; w.wDestGy = ny;
+      w.wFromX = w.wx; w.wFromY = w.wy;
+      w.wToX = dest.x; w.wToY = dest.y;
+      w.wFromAng = w.heading;
+      w.wToAng = Math.atan2(dest.y - w.wy, dest.x - w.wx) - Math.PI / 2;
+      w.wState = 'turning';
+      w.wT = now; w.wDur = 160;
+    }
+  } else if (w.wState === 'turning') {
+    const t = Math.min(1, (now - w.wT) / w.wDur);
+    w.heading = lerpAngle(w.wFromAng, w.wToAng, t);
+    if (t >= 1) { w.wState = 'walking'; w.wT = now; w.wDur = 460; }
+  } else if (w.wState === 'walking') {
+    const t = Math.min(1, (now - w.wT) / w.wDur);
+    const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    w.wx = w.wFromX + (w.wToX - w.wFromX) * e;
+    w.wy = w.wFromY + (w.wToY - w.wFromY) * e;
+    if (t >= 1) {
+      w.gx = w.wDestGx; w.gy = w.wDestGy;
+      w.wState = 'idle';
+      w.wSteps++;
+      w.wTimer = 2000 + Math.random() * 1400;
+    }
+  } else if (w.wState === 'to_bowl') {
+    const t = Math.min(1, (now - w.wT) / w.wDur);
+    w.heading = lerpAngle(w.wFromAng, w.wToAng, Math.min(1, t * 2));
+    w.wx = w.wFromX + (w.wToX - w.wFromX) * t;
+    w.wy = w.wFromY + (w.wToY - w.wFromY) * t;
+    if (t >= 1) {
+      w.wState = 'eating';
+      w.wT = now; w.wDur = 1900;
+      heroSpawnHearts(HERO_BOWL.wx, HERO_BOWL.wy, 2, now);
+    }
+  } else if (w.wState === 'eating') {
+    if (now - w.wT >= w.wDur) {
+      const free = heroFreeCellsFor(w);
+      const pick = free.length ? free[Math.floor(Math.random() * free.length)] : [w.gx, w.gy];
+      const dest = heroCatCenter(w, pick[0], pick[1]);
+      w.wDestGx = pick[0]; w.wDestGy = pick[1];
+      w.wFromX = w.wx; w.wFromY = w.wy;
+      w.wToX = dest.x; w.wToY = dest.y;
+      w.wFromAng = w.heading;
+      w.wToAng = Math.atan2(dest.y - w.wy, dest.x - w.wx) - Math.PI / 2;
+      w.wState = 'returning';
+      w.wT = now; w.wDur = 680;
+    }
+  } else if (w.wState === 'returning') {
+    const t = Math.min(1, (now - w.wT) / w.wDur);
+    w.heading = lerpAngle(w.wFromAng, w.wToAng, Math.min(1, t * 2));
+    w.wx = w.wFromX + (w.wToX - w.wFromX) * t;
+    w.wy = w.wFromY + (w.wToY - w.wFromY) * t;
+    if (t >= 1) {
+      w.gx = w.wDestGx; w.gy = w.wDestGy;
+      w.wState = 'idle';
+      w.wTimer = 2600 + Math.random() * 1400;
+    }
+  }
+}
+function heroFindCatAtCell(gx, gy) {
+  for (const cat of heroCats) {
+    if (cat.wanderer && (cat.wState === 'eating' || cat.wState === 'to_bowl' || cat.wState === 'returning')) continue;
+    for (const [cx, cy] of heroCatCellsAt(cat)) {
+      if (cx === gx && cy === gy) return cat;
+    }
+  }
+  return null;
+}
+function heroCanvasPoint(e) {
+  const r = homeHeroCanvas.getBoundingClientRect();
+  return {
+    sx: ((e.clientX - r.left) / r.width) * 136,
+    sy: ((e.clientY - r.top) / r.height) * 84,
+  };
+}
+if (homeHeroCanvas) {
+  homeHeroCanvas.addEventListener('pointerdown', e => {
+    if (heroShake) return;
+    const { sx, sy } = heroCanvasPoint(e);
+    const bp = projectAtTurn(HERO_BOWL.wx, HERO_BOWL.wy, 2, BASE_TURN, HERO_CX, HERO_CY);
+    if (Math.hypot(sx - bp.x, sy - bp.y) < 12) {
+      prepararAudio();
+      if (!heroTriggerBowlVisit(performance.now())) heroSpawnHearts(HERO_BOWL.wx, HERO_BOWL.wy, 1, performance.now());
+      return;
+    }
+    const wPos = unprojectTable(sx, sy, HERO_CX, HERO_CY);
+    const gx = Math.floor(wPos.x / HERO_TILE + 1.5);
+    const gy = Math.floor(wPos.y / HERO_TILE + 1.5);
+    let cat = (gx >= 0 && gx <= 2 && gy >= 0 && gy <= 2) ? heroFindCatAtCell(gx, gy) : null;
+    if (!cat) {
+      // Fallback: hit-test visual próximo da cabeça/corpo
+      let bestD = 16;
+      for (const c of heroCats) {
+        const cp = projectAtTurn(c.wx, c.wy, 5, BASE_TURN, HERO_CX, HERO_CY);
+        const d = Math.hypot(sx - cp.x, sy - cp.y);
+        if (d < bestD) { bestD = d; cat = c; }
+      }
+    }
+    if (!cat) return;
+    if (cat.wanderer && (cat.wState === 'eating' || cat.wState === 'to_bowl' || cat.wState === 'returning')) {
+      heroPetCat(cat, performance.now());
+      return;
+    }
+    homeHeroCanvas.setPointerCapture(e.pointerId);
+    heroDrag = {
+      pointerId: e.pointerId, cat,
+      startX: e.clientX, startY: e.clientY,
+      moved: false, grabOffX: wPos.x - cat.wx, grabOffY: wPos.y - cat.wy,
+      wx: cat.wx, wy: cat.wy, targetGx: cat.gx, targetGy: cat.gy, valid: true,
+    };
+    prepararAudio();
+  });
+  homeHeroCanvas.addEventListener('pointermove', e => {
+    if (!heroDrag || e.pointerId !== heroDrag.pointerId) return;
+    if (!heroDrag.moved && Math.hypot(e.clientX - heroDrag.startX, e.clientY - heroDrag.startY) > 4) {
+      heroDrag.moved = true;
+      homeHeroCanvas.classList.add('dragging');
+      heroCalmTussleIfInvolved(heroDrag.cat);
+    }
+    if (!heroDrag.moved) return;
+    const { sx, sy } = heroCanvasPoint(e);
+    const wPos = unprojectTable(sx, sy, HERO_CX, HERO_CY);
+    heroDrag.wx = wPos.x - heroDrag.grabOffX;
+    heroDrag.wy = wPos.y - heroDrag.grabOffY;
+    const cat = heroDrag.cat;
+    const minGx = Math.round(heroDrag.wx / HERO_TILE + 1 - (cat.cells.length > 1 ? 0.5 : 0));
+    const minGy = Math.round(heroDrag.wy / HERO_TILE + 1);
+    heroDrag.targetGx = minGx; heroDrag.targetGy = minGy;
+    heroDrag.valid = heroCanPlace(cat, minGx, minGy);
+  });
+  const endHeroDrag = e => {
+    if (!heroDrag || e.pointerId !== heroDrag.pointerId) return;
+    const d = heroDrag;
+    heroDrag = null;
+    homeHeroCanvas.classList.remove('dragging');
+    const now = performance.now();
+    if (!d.moved) {
+      heroPetCat(d.cat, now);
+    } else if (d.valid) {
+      heroMoveCat(d.cat, d.targetGx, d.targetGy, now);
+      ronrono(false, 0);
+    } else {
+      d.cat.jumpT = now;
+    }
+  };
+  homeHeroCanvas.addEventListener('pointerup', endHeroDrag);
+  homeHeroCanvas.addEventListener('pointercancel', endHeroDrag);
+}
+
+function drawHeroPoly(pts, fill, stroke, ox = 0, oy = 0) {
   heroCtx.beginPath();
   pts.forEach(([x, y, z], i) => {
-    const p = projectAtTurn(x, y, z, BASE_TURN, 62, 48);
+    const p = projectAtTurn(x, y, z, BASE_TURN, HERO_CX + ox, HERO_CY + oy);
     i ? heroCtx.lineTo(p.x, p.y) : heroCtx.moveTo(p.x, p.y);
   });
   heroCtx.closePath();
@@ -3641,67 +3941,225 @@ function compositeHeroOutline() {
   heroCtx.drawImage(heroOutline, 0, 0);
   heroCtx.drawImage(heroStack, 0, 0);
 }
+function drawHeroTussleCloud(wx, wy, now, ox, oy) {
+  const c = projectAtTurn(wx, wy, 9, BASE_TURN, HERO_CX + ox, HERO_CY + oy);
+  const t = now / 95;
+  const puffs = [[0,0,10,'#FFFDF7'],[-7,-3,7,'#F1E3CC'],[7,-2,7,'#FFFDF7'],[-5,4,6,'#FFFDF7'],[6,4,6,'#E5E0D8']];
+  for (let i = 0; i < puffs.length; i++) {
+    const [dx, dy, r, col] = puffs[i];
+    const px = Math.round(c.x + dx + Math.sin(t * 1.8 + i * 2.1) * 1.8);
+    const py = Math.round(c.y + dy + Math.cos(t * 2.0 + i * 1.5) * 1.5);
+    heroCtx.fillStyle = OUTLINE; heroCtx.beginPath(); heroCtx.arc(px, py, r + 1.2, 0, Math.PI * 2); heroCtx.fill();
+    heroCtx.fillStyle = col; heroCtx.beginPath(); heroCtx.arc(px, py, r, 0, Math.PI * 2); heroCtx.fill();
+  }
+  const pColors = ['#e0894c', '#3c393d', '#f7ede0'];
+  for (let k = 0; k < 3; k++) {
+    const ang = t * 2.3 + k * ((Math.PI * 2) / 3);
+    const lx = Math.round(c.x + Math.cos(ang) * 11), ly = Math.round(c.y + Math.sin(ang) * 8);
+    heroCtx.fillStyle = OUTLINE; heroCtx.fillRect(lx - 2, ly - 2, 5, 5);
+    heroCtx.fillStyle = pColors[k]; heroCtx.fillRect(lx - 1, ly - 1, 3, 3);
+  }
+}
+function drawHeroBellyPaws(wx, wy, now, ox, oy) {
+  const p = projectAtTurn(wx, wy, 10, BASE_TURN, HERO_CX + ox, HERO_CY + oy);
+  const w1 = Math.sin(now / 120) * 1.5;
+  // barriguinha fofa clara
+  heroCtx.fillStyle = OUTLINE; heroCtx.fillRect(Math.round(p.x - 4), Math.round(p.y - 2), 9, 5);
+  heroCtx.fillStyle = '#fff5e4'; heroCtx.fillRect(Math.round(p.x - 3), Math.round(p.y - 1), 7, 3);
+  // patinhas pra cima balançando
+  for (const sx of [-4, 2]) {
+    const py = Math.round(p.y - 4 + (sx < 0 ? w1 : -w1));
+    heroCtx.fillStyle = OUTLINE; heroCtx.fillRect(Math.round(p.x + sx), py, 3, 4);
+    heroCtx.fillStyle = '#f59ab0'; heroCtx.fillRect(Math.round(p.x + sx + 1), py + 1, 1, 1);
+  }
+}
+function drawHeroSealedFlaps(closeT, ox, oy) {
+  const H = HERO_H, WH = HERO_WH;
+  const e = 1 - Math.pow(1 - Math.min(1, closeT), 3);
+  const zTip = WH + (1 - e) * 10;
+  const wallNow = 5 + (WH - 5) * e;
+  drawHeroPoly([[-H, H, 0], [H, H, 0], [H, H, wallNow], [-H, H, wallNow]], '#dda968', '#6b3e18', ox, oy);
+  drawHeroPoly([[-H, -H, 0], [-H, H, 0], [-H, H, wallNow], [-H, -H, wallNow]], '#d39e5d', '#6b3e18', ox, oy);
+  drawHeroPoly([[-H, -H, WH], [0, -H, WH], [0, -H + H * e, zTip], [-H, -H + H * e, zTip]], '#d9a466', '#6b3e18', ox, oy);
+  drawHeroPoly([[0, -H, WH], [H, -H, WH], [H, -H + H * e, zTip], [0, -H + H * e, zTip]], '#cf9757', '#6b3e18', ox, oy);
+  drawHeroPoly([[-H, H, WH], [0, H, WH], [0, H - H * e, zTip], [-H, H - H * e, zTip]], '#e3b072', '#6b3e18', ox, oy);
+  drawHeroPoly([[0, H, WH], [H, H, WH], [H, H - H * e, zTip], [0, H - H * e, zTip]], '#dca765', '#6b3e18', ox, oy);
+  if (e > 0.72) {
+    drawHeroPoly([[-H + 4, -2, WH + 1], [H - 4, -2, WH + 1], [H - 4, 2, WH + 1], [-H + 4, 2, WH + 1]], 'rgba(248,229,186,.92)', 'rgba(140,88,38,.45)', ox, oy);
+  }
+}
 function renderHeroDiorama(now) {
   if (!heroCtx || !document.body.classList.contains('view-home')) { heroRafId = 0; return; }
-  const H = 30, WH = 16;
+  const dt = Math.min(80, Math.max(0, now - (heroLastNow || now)));
+  heroLastNow = now;
+  if (!heroNextTussleAt) heroNextTussleAt = now + 7000 + Math.random() * 4000;
+  if (!heroNextShakeAt) heroNextShakeAt = now + 15000 + Math.random() * 6000;
+
+  if (!REDUCED) {
+    heroStepWanderer(now, dt);
+    if (heroTussle && now >= heroTussle.end) {
+      heroTussle = null;
+      heroNextTussleAt = now + 9000 + Math.random() * 5000;
+    }
+    const wCat = heroCats.find(c => c.wanderer);
+    const wInBox = !wCat || wCat.wState === 'idle';
+    if (!heroShake && !heroTussle && !heroDrag && now >= heroBellyUntil && wInBox && now >= heroNextShakeAt) {
+      heroStartShake(now);
+    } else if (!heroShake && !heroTussle && !heroDrag && now >= heroBellyUntil && now >= heroNextTussleAt) {
+      const pair = heroFindTusslePair();
+      if (pair) heroTussle = { a: pair[0], b: pair[1], start: now, end: now + 3100 };
+      else heroNextTussleAt = now + 3000;
+    }
+  }
+
+  let ox = 0, oy = 0, closeT = 0, showCatsInside = true, bellyMode = false;
+  if (heroShake) {
+    const elap = now - heroShake.start;
+    if (elap < 500) { closeT = elap / 500; }
+    else if (elap < 1400) {
+      closeT = 1; showCatsInside = false;
+      ox = Math.round(Math.sin(elap / 26) * 4.2);
+      oy = Math.round(Math.cos(elap / 34) * 2.2);
+    } else if (elap < 1950) {
+      closeT = 1 - (elap - 1400) / 550;
+      bellyMode = true;
+    } else {
+      heroShake = null;
+      heroBellyUntil = now + 1250;
+      heroNextShakeAt = now + 17000 + Math.random() * 6000;
+      bellyMode = true;
+    }
+  } else if (now < heroBellyUntil) {
+    bellyMode = true;
+  }
+
+  const H = HERO_H, WH = HERO_WH;
   heroCtx.fillStyle = '#fff3dd';
   heroCtx.fillRect(0, 0, 136, 84);
   // sombra suave da caixona miniatura
-  drawHeroPoly([[-H - 4, -H + 4, -1], [H + 4, -H + 4, -1], [H + 4, H + 6, -1], [-H - 4, H + 6, -1]], 'rgba(90,50,15,.15)', null);
-  // paredes traseiras (N e E no ângulo BASE_TURN = -45°)
-  drawHeroPoly([[-H, -H, WH], [H, -H, WH], [H, -H - 9, WH + 4], [-H, -H - 9, WH + 4]], '#c99254', 'rgba(110,64,24,.55)');
-  drawHeroPoly([[H, -H, WH], [H, H, WH], [H + 9, H, WH + 4], [H + 9, -H, WH + 4]], '#ce995d', 'rgba(110,64,24,.55)');
-  drawHeroPoly([[-H, -H, 0], [H, -H, 0], [H, -H, WH], [-H, -H, WH]], '#b57f42', 'rgba(110,64,24,.55)');
-  drawHeroPoly([[H, -H, 0], [H, H, 0], [H, H, WH], [H, -H, WH]], '#bd8547', 'rgba(110,64,24,.55)');
+  drawHeroPoly([[-H - 4, -H + 4, -1], [H + 4, -H + 4, -1], [H + 4, H + 6, -1], [-H - 4, H + 6, -1]], 'rgba(90,50,15,.15)', null, ox * 0.5, oy * 0.5);
+  // paredes traseiras
+  drawHeroPoly([[-H, -H, WH], [H, -H, WH], [H, -H - 9, WH + 4], [-H, -H - 9, WH + 4]], '#c99254', 'rgba(110,64,24,.55)', ox, oy);
+  drawHeroPoly([[H, -H, WH], [H, H, WH], [H + 9, H, WH + 4], [H + 9, -H, WH + 4]], '#ce995d', 'rgba(110,64,24,.55)', ox, oy);
+  drawHeroPoly([[-H, -H, 0], [H, -H, 0], [H, -H, WH], [-H, -H, WH]], '#b57f42', 'rgba(110,64,24,.55)', ox, oy);
+  drawHeroPoly([[H, -H, 0], [H, H, 0], [H, H, WH], [H, -H, WH]], '#bd8547', 'rgba(110,64,24,.55)', ox, oy);
   // chão 3x3 da caixona hero
-  drawHeroPoly([[-H, -H, 0], [H, -H, 0], [H, H, 0], [-H, H, 0]], '#e3b276', 'rgba(110,64,24,.6)');
-  drawHeroPoly([[-H, -H, 0], [H, -H, 0], [H, -H + 8, 0], [-H, -H + 8, 0]], 'rgba(82,42,10,.15)', null);
+  drawHeroPoly([[-H, -H, 0], [H, -H, 0], [H, H, 0], [-H, H, 0]], '#e3b276', 'rgba(110,64,24,.6)', ox, oy);
+  drawHeroPoly([[-H, -H, 0], [H, -H, 0], [H, -H + 8, 0], [-H, -H + 8, 0]], 'rgba(82,42,10,.15)', null, ox, oy);
   for (const off of [-10, 10]) {
-    const a1 = projectAtTurn(off, -H, 0, BASE_TURN, 62, 48), a2 = projectAtTurn(off, H, 0, BASE_TURN, 62, 48);
-    const b1 = projectAtTurn(-H, off, 0, BASE_TURN, 62, 48), b2 = projectAtTurn(H, off, 0, BASE_TURN, 62, 48);
+    const a1 = projectAtTurn(off, -H, 0, BASE_TURN, HERO_CX + ox, HERO_CY + oy), a2 = projectAtTurn(off, H, 0, BASE_TURN, HERO_CX + ox, HERO_CY + oy);
+    const b1 = projectAtTurn(-H, off, 0, BASE_TURN, HERO_CX + ox, HERO_CY + oy), b2 = projectAtTurn(H, off, 0, BASE_TURN, HERO_CX + ox, HERO_CY + oy);
     heroCtx.strokeStyle = 'rgba(128,76,30,.28)';
     heroCtx.beginPath(); heroCtx.moveTo(a1.x, a1.y); heroCtx.lineTo(a2.x, a2.y); heroCtx.moveTo(b1.x, b1.y); heroCtx.lineTo(b2.x, b2.y); heroCtx.stroke();
   }
-  // 3 gatinhos voxel reais do PixelArtSkill + tigelinha!
-  const bob0 = REDUCED ? 0 : Math.sin(now / 420) * 0.8;
-  const bob1 = REDUCED ? 0 : Math.sin(now / 520 + 1.8) * 0.7;
-  const bob2 = REDUCED ? 0 : Math.sin(now / 380 + 3.2) * 1.0;
-  heroStackCtx.clearRect(0, 0, 136, 84);
-  const items = [
-    { d: projectAtTurn(-14, -14, 0, BASE_TURN, 62, 48).depth, draw: () => {
-      drawStackObjectAt(heroStackCtx, getSliceSheet('cat1', 2, false, false), -14, -14, bob1, 0.15, 0.86, BASE_TURN, 62, 48);
-    }},
-    { d: projectAtTurn(12, -12, 0, BASE_TURN, 62, 48).depth, draw: () => {
-      drawStackObjectAt(heroStackCtx, getSliceSheet('cat1', 5, false, false), 12, -12, bob2, -0.22, 0.86, BASE_TURN, 62, 48);
-      drawStackObjectAt(heroStackCtx, getSliceSheet('crown', 0, false, true), 12.8, -8.4, bob2 + 12.0, -0.22, 0.86, BASE_TURN, 62, 48);
-    }},
-    { d: projectAtTurn(-4, 14, 0, BASE_TURN, 62, 48).depth, draw: () => {
-      drawStackObjectAt(heroStackCtx, getSliceSheet('cat2', 0, false, false), -4, 14, bob0, -Math.PI / 2, 0.78, BASE_TURN, 62, 48);
-    }},
-  ];
-  items.sort((a, b) => a.d - b.d).forEach(it => it.draw());
-  compositeHeroOutline();
-  // rodapé frontal da caixona
-  drawHeroPoly([[-H, H, 0], [H, H, 0], [H, H, 5], [-H, H, 5]], '#dda968', 'rgba(110,64,24,.6)');
-  drawHeroPoly([[-H, -H, 0], [-H, H, 0], [-H, H, 5], [-H, -H, 5]], '#d39e5d', 'rgba(110,64,24,.6)');
-  // tigelinha na direita da cena hero
-  heroStackCtx.clearRect(0, 0, 136, 84);
-  drawStackObjectAt(heroStackCtx, getSliceSheet('bowl', 0, false, 'prop'), 14, 48, 0, 0, 1.05, BASE_TURN, 62, 48);
-  compositeHeroOutline();
-  // coraçõezinhos pixel flutuando
-  if (!REDUCED) {
-    for (let i = 0; i < 2; i++) {
-      const cyc = ((now / 1900) + i * 0.5) % 1;
-      const hx = Math.round(50 + i * 32 + Math.sin(now / 260 + i * 2) * 3);
-      const hy = Math.round(30 - cyc * 18);
-      heroCtx.save();
-      heroCtx.globalAlpha = Math.sin(cyc * Math.PI);
-      heroCtx.fillStyle = OUTLINE; heroCtx.fillRect(hx - 1, hy - 1, 7, 5); heroCtx.fillRect(hx + 1, hy + 4, 3, 2);
-      heroCtx.fillStyle = i ? '#f2a2ab' : '#eb5e78';
-      heroCtx.fillRect(hx, hy, 2, 2); heroCtx.fillRect(hx + 3, hy, 2, 2);
-      heroCtx.fillRect(hx, hy + 1, 5, 2); heroCtx.fillRect(hx + 1, hy + 3, 3, 1); heroCtx.fillRect(hx + 2, hy + 4, 1, 1);
-      heroCtx.restore();
+  // destaque dos tiles válidos ao arrastar
+  if (heroDrag && heroDrag.moved) {
+    for (const [tx, ty] of heroCatCellsAt(heroDrag.cat, heroDrag.targetGx, heroDrag.targetGy)) {
+      if (tx < 0 || tx > 2 || ty < 0 || ty > 2) continue;
+      const x0 = (tx - 1.5) * HERO_TILE, y0 = (ty - 1.5) * HERO_TILE;
+      drawHeroPoly([[x0, y0, 0.2], [x0 + HERO_TILE, y0, 0.2], [x0 + HERO_TILE, y0 + HERO_TILE, 0.2], [x0, y0 + HERO_TILE, 0.2]],
+        heroDrag.valid ? 'rgba(255,248,220,.58)' : 'rgba(195,55,40,.32)',
+        heroDrag.valid ? 'rgba(59,34,25,.65)' : '#8a1e18', ox, oy);
     }
+  }
+  // tigelinha fixa na mesa (fora da caixa)
+  const renderBowl = () => {
+    heroStackCtx.clearRect(0, 0, 136, 84);
+    drawStackObjectAt(heroStackCtx, getSliceSheet('bowl', 0, false, 'prop'), HERO_BOWL.wx, HERO_BOWL.wy, 0, 0, 1.05, BASE_TURN, HERO_CX, HERO_CY);
+    compositeHeroOutline();
+  };
+  if (showCatsInside) {
+    const items = [];
+    for (let i = 0; i < heroCats.length; i++) {
+      const cat = heroCats[i];
+      if (heroTussle && (cat === heroTussle.a || cat === heroTussle.b)) continue;
+      const isDragged = heroDrag && heroDrag.moved && heroDrag.cat === cat;
+      const outside = cat.wanderer && (cat.wState === 'eating' || cat.wState === 'to_bowl' || cat.wState === 'returning');
+      let wx = isDragged ? heroDrag.wx : cat.wx;
+      let wy = isDragged ? heroDrag.wy : cat.wy;
+      let liftZ = isDragged ? 9.5 : 0;
+      let ang = cat.heading;
+      if (isDragged && !REDUCED) ang += Math.sin(now / 70) * 0.14;
+      if (!REDUCED) {
+        if (cat.wanderer && cat.wState === 'walking') liftZ += Math.abs(Math.sin((now - cat.wT) / 90)) * 2.2;
+        else if (cat.wanderer && (cat.wState === 'to_bowl' || cat.wState === 'returning')) {
+          const jt = Math.min(1, (now - cat.wT) / cat.wDur);
+          liftZ += Math.sin(jt * Math.PI) * 18;
+        } else if (cat.wanderer && cat.wState === 'eating') {
+          liftZ += Math.abs(Math.sin(now / 150)) * 1.4;
+        } else if (!isDragged) {
+          liftZ += Math.sin(now / (400 + i * 65) + i * 1.6) * 0.7;
+        }
+        if (now - cat.jumpT < 360) liftZ += Math.sin(((now - cat.jumpT) / 360) * Math.PI) * 7.5;
+      }
+      const d = isDragged ? 9999 : projectAtTurn(wx, wy, 0, BASE_TURN, HERO_CX, HERO_CY).depth;
+      items.push({ d, outside, cat, wx, wy, liftZ, ang });
+    }
+    // gatos dentro da caixa
+    heroStackCtx.clearRect(0, 0, 136, 84);
+    items.filter(it => !it.outside).sort((a, b) => a.d - b.d).forEach(it => {
+      const ups = bellyMode && !(heroDrag && heroDrag.cat === it.cat);
+      drawStackObjectAt(heroStackCtx, getSliceSheet(it.cat.model, it.cat.breed, false, false),
+        it.wx, it.wy, it.liftZ, it.ang, it.cat.scale, BASE_TURN, HERO_CX + ox, HERO_CY + oy, ups);
+      if (it.cat.crown && !ups) {
+        drawStackObjectAt(heroStackCtx, getSliceSheet('crown', 0, false, true),
+          it.wx + 0.8, it.wy + 3.6, it.liftZ + 12.0, it.ang, it.cat.scale, BASE_TURN, HERO_CX + ox, HERO_CY + oy, false);
+      }
+    });
+    compositeHeroOutline();
+    if (bellyMode) {
+      items.filter(it => !it.outside && !(heroDrag && heroDrag.cat === it.cat)).forEach(it => {
+        drawHeroBellyPaws(it.wx, it.wy, now, ox, oy);
+      });
+    }
+    if (heroTussle) {
+      drawHeroTussleCloud((heroTussle.a.wx + heroTussle.b.wx) / 2, (heroTussle.a.wy + heroTussle.b.wy) / 2, now, ox, oy);
+    }
+    if (closeT > 0.01) drawHeroSealedFlaps(closeT, ox, oy);
+    else {
+      drawHeroPoly([[-H, H, 0], [H, H, 0], [H, H, 5], [-H, H, 5]], '#dda968', 'rgba(110,64,24,.6)', ox, oy);
+      drawHeroPoly([[-H, -H, 0], [-H, H, 0], [-H, H, 5], [-H, -H, 5]], '#d39e5d', 'rgba(110,64,24,.6)', ox, oy);
+    }
+    renderBowl();
+    // gatos fora da caixa (pulando pra/da tigelinha)
+    const outItems = items.filter(it => it.outside);
+    if (outItems.length) {
+      heroStackCtx.clearRect(0, 0, 136, 84);
+      outItems.forEach(it => {
+        drawStackObjectAt(heroStackCtx, getSliceSheet(it.cat.model, it.cat.breed, false, false),
+          it.wx, it.wy, it.liftZ, it.ang, it.cat.scale, BASE_TURN, HERO_CX, HERO_CY, false);
+        if (it.cat.crown) {
+          drawStackObjectAt(heroStackCtx, getSliceSheet('crown', 0, false, true),
+            it.wx + 0.8, it.wy + 3.6, it.liftZ + 12.0, it.ang, it.cat.scale, BASE_TURN, HERO_CX, HERO_CY, false);
+        }
+      });
+      compositeHeroOutline();
+    }
+  } else {
+    drawHeroSealedFlaps(1, ox, oy);
+    // risquinhos cartoon de chacoalhada
+    heroCtx.strokeStyle = OUTLINE; heroCtx.lineWidth = 1.5;
+    for (const sx of [-1, 1]) {
+      const lx = HERO_CX + ox + sx * 42;
+      heroCtx.beginPath(); heroCtx.moveTo(lx, 32); heroCtx.lineTo(lx + sx * 4, 28); heroCtx.moveTo(lx, 42); heroCtx.lineTo(lx + sx * 5, 42); heroCtx.stroke();
+    }
+    heroCtx.lineWidth = 1;
+    renderBowl();
+  }
+  // coraçõezinhos pixel (carinho / tigelinha)
+  heroHearts = heroHearts.filter(h => now < h.born + h.dur);
+  for (const h of heroHearts) {
+    if (now < h.born) continue;
+    const t = (now - h.born) / h.dur;
+    const hx = Math.round(h.x + Math.sin(t * Math.PI * 3) * 2.5);
+    const hy = Math.round(h.y - t * 18);
+    heroCtx.save();
+    heroCtx.globalAlpha = Math.max(0, 1 - t * t);
+    heroCtx.fillStyle = OUTLINE; heroCtx.fillRect(hx - 1, hy - 1, 7, 5); heroCtx.fillRect(hx + 1, hy + 4, 3, 2);
+    heroCtx.fillStyle = h.pink ? '#f2a2ab' : '#eb5e78';
+    heroCtx.fillRect(hx, hy, 2, 2); heroCtx.fillRect(hx + 3, hy, 2, 2);
+    heroCtx.fillRect(hx, hy + 1, 5, 2); heroCtx.fillRect(hx + 1, hy + 3, 3, 1); heroCtx.fillRect(hx + 2, hy + 4, 1, 1);
+    heroCtx.restore();
   }
   heroRafId = requestAnimationFrame(renderHeroDiorama);
 }
@@ -4107,6 +4565,10 @@ if (new URLSearchParams(location.search).has('demo')) {
   }
   if (params.has('home')) {
     setHomeView(true);
+    if (params.has('shake')) {
+      heroShake = { start: performance.now() - 2100 };
+      heroBellyUntil = performance.now() + 10000;
+    }
     if (heroCtx) renderHeroDiorama(performance.now());
   }
   if (params.has('wheel')) {

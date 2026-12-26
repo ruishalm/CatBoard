@@ -3658,21 +3658,17 @@ function petEntry(entry, now, gx = null, gy = null) {
   const p = project(cc.x, cc.y, 16);
   spawnHearts(p.x, p.y, 5);
   ronrono(entry.golden, 0);
-  if (entry.variant.id === 'um' || (entry.wanderer && !entry.heavyWanderer)) {
-    entry.bellyUntil = now + 2200;
-    entry.bubble = { text: PET_PHRASES[Math.floor(Math.random() * PET_PHRASES.length)], until: now + 2000 };
-    mostrarMensagem(entry.wanderer ? 'O andarilho virou de barriguinha!' : 'Barriguinha feliz! Purrr...');
-    return;
-  }
-  if (entry.heavyWanderer) {
+  const showBelly = (now < (entry.bellyUntil || 0)) || (Math.random() < 0.2);
+  if (showBelly) {
     entry.bellyUntil = now + 1800;
-    entry.bubble = { text: 'Barriguinha!', until: now + 1800 };
-    mostrarMensagem('O gatão andarilho virou de barriguinha! Arraste ele quando quiser.');
-    return;
-  }
-  if (now < (entry.bellyUntil || 0) || Math.random() < 0.55) {
-    entry.bellyUntil = now + 1650;
-    entry.bubble = { text: 'Barriguinha!', until: now + 1700 };
+    entry.bubble = { text: (entry.variant.id === 'um' || (entry.wanderer && !entry.heavyWanderer))
+      ? PET_PHRASES[Math.floor(Math.random() * PET_PHRASES.length)]
+      : 'Barriguinha!', until: now + 1800 };
+    if (entry.variant.id === 'um' || entry.wanderer) {
+      mostrarMensagem(entry.heavyWanderer
+        ? 'O gatão andarilho virou de barriguinha! Arraste ele quando quiser.'
+        : (entry.wanderer ? 'O andarilho virou de barriguinha!' : 'Barriguinha feliz! Purrr...'));
+    }
     return;
   }
   entry.bubble = { text: PET_PHRASES[Math.floor(Math.random() * PET_PHRASES.length)], until: now + 1700 };
@@ -3977,8 +3973,7 @@ function heroPetCat(cat, now = performance.now()) {
     cat.bellyUntil = now + 1500;
     heroSpawnHearts(cat.wx, cat.wy, 4, now);
   } else {
-    cat._bellyToggle = !cat._bellyToggle;
-    if (cat._bellyToggle) cat.bellyUntil = now + 1600;
+    if (Math.random() < 0.2) cat.bellyUntil = now + 1600;
     heroSpawnHearts(cat.wx, cat.wy, 3, now);
   }
   heroCalmTussleIfInvolved(cat);

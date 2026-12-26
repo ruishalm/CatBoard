@@ -1,7 +1,7 @@
 'use strict';
 /* CatBoard: offline depois da primeira visita servida por http(s).
    HTML/config/cat-voxels usam network-first pra refletir deploys imediatamente. */
-const CACHE = 'catboard-v20';
+const CACHE = 'catboard-v21';
 const ARQUIVOS = [
   './',
   './index.html',

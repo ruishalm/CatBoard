@@ -30,6 +30,13 @@
     touch-action: none; overscroll-behavior: none; user-select: none; -webkit-user-select: none;
   }
   header, #wrap, footer { width: var(--w); }
+  .game-shell {
+    display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%;
+    transition: opacity .26s cubic-bezier(.22,.8,.36,1), transform .26s cubic-bezier(.22,.8,.36,1), visibility .26s;
+  }
+  body.view-home .game-shell {
+    opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(10px) scale(.99);
+  }
   header { position: relative; z-index: 25; display: flex; flex-direction: column; gap: 8px; }
   .title-row { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .header-actions { display: flex; align-items: center; gap: 6px; flex: none; }
@@ -46,16 +53,17 @@
   }
   .menu-btn span { display: block; width: 20px; height: 3px; border-radius: 2px; background: var(--ink); }
   .menu-panel {
-    position: absolute; top: 50px; right: 0; z-index: 45; width: min(344px, 100%);
-    max-height: min(620px, calc(100dvh - 92px)); overflow-y: auto; overscroll-behavior: contain;
+    position: fixed; top: max(58px, calc(env(safe-area-inset-top) + 50px)); left: 50%; z-index: 55;
+    width: min(344px, calc(100vw - 24px));
+    max-height: min(620px, calc(100dvh - 84px)); overflow-y: auto; overscroll-behavior: contain;
     touch-action: pan-y; scrollbar-gutter: stable;
     background: var(--paper); border: 2px solid var(--ink); border-radius: 16px;
     box-shadow: 0 12px 32px rgba(59,34,25,.28); padding: 14px;
     display: flex; flex-direction: column; gap: 12px;
-    opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(-6px) scale(.98);
+    opacity: 0; visibility: hidden; pointer-events: none; transform: translate(-50%, -6px) scale(.98);
     transition: opacity .22s cubic-bezier(.22,.8,.36,1), transform .22s cubic-bezier(.22,.8,.36,1), visibility .22s;
   }
-  .menu-panel.aberto { opacity: 1; visibility: visible; pointer-events: auto; transform: translateY(0) scale(1); }
+  .menu-panel.aberto { opacity: 1; visibility: visible; pointer-events: auto; transform: translate(-50%, 0) scale(1); }
   .menu-panel h2 { margin: 0; font-size: 16px; }
   .menu-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 700; }
   .menu-row small { display: block; font-weight: 600; font-size: 12px; opacity: .65; }
@@ -147,10 +155,55 @@
   .overlay-card h2 { margin: 0; font-size: 22px; line-height: 1.15; }
   .overlay-card p { margin: 0; font-size: 13px; line-height: 1.35; opacity: .82; }
   .overlay-card button { width: 100%; min-height: 46px; padding: 8px 14px; font-size: 14.5px; }
-  .home-logo { font-size: 30px !important; letter-spacing: -.4px; }
+  .home-screen {
+    position: fixed; inset: 0; z-index: 35; background: #f3e3cb;
+    display: flex; align-items: center; justify-content: center;
+    padding: max(12px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom));
+    overflow-y: auto; touch-action: pan-y;
+    opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(-8px) scale(1.01);
+    transition: opacity .26s cubic-bezier(.22,.8,.36,1), transform .26s cubic-bezier(.22,.8,.36,1), visibility .26s;
+  }
+  body.view-home .home-screen {
+    opacity: 1; visibility: visible; pointer-events: auto; transform: translateY(0) scale(1);
+  }
+  .home-inner {
+    width: 100%; max-width: 348px; display: flex; flex-direction: column; gap: 12px; text-align: center;
+  }
+  .home-topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .home-profile-chip {
+    min-height: 44px; padding: 4px 12px 4px 6px; border-radius: 999px;
+    background: var(--paper); color: var(--ink); border: 2px solid var(--ink);
+    display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800;
+    max-width: 240px; cursor: pointer;
+  }
+  .home-chip-avatar {
+    width: 30px; height: 30px; border-radius: 50%; object-fit: cover; flex: none;
+    background: var(--panel); border: 1.5px solid var(--ink);
+    display: inline-flex; align-items: center; justify-content: center; font-size: 16px;
+  }
+  .home-chip-avatar[hidden] { display: none !important; }
+  .home-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .home-chip-arrow { opacity: .6; font-size: 12px; flex: none; }
+  .home-brand { display: flex; flex-direction: column; gap: 2px; }
+  .home-logo { margin: 0; font-size: 36px; line-height: 1.05; letter-spacing: -.6px; }
+  .home-tagline { margin: 0; font-size: 14px; font-weight: 650; opacity: .78; }
+  .home-hero-card {
+    background: var(--panel); border: 2px solid rgba(59,34,25,.24); border-radius: 22px;
+    padding: 10px 8px 6px; box-shadow: 0 10px 26px rgba(59,34,25,.12);
+    display: flex; align-items: center; justify-content: center;
+  }
+  #homeHeroCanvas {
+    width: 272px; max-width: 100%; height: auto; aspect-ratio: 136 / 84;
+    border-radius: 14px; image-rendering: pixelated; display: block;
+  }
+  .home-screen button:not(.icon-btn):not(.home-profile-chip) { width: 100%; min-height: 48px; padding: 8px 14px; font-size: 15px; }
+  .home-new-btn { background: transparent; color: var(--ink); border-style: dashed; min-height: 42px !important; font-size: 13.5px !important; }
+  .home-new-btn[hidden] { display: none !important; }
   .home-wallet {
     display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
-    padding: 8px; border-radius: 13px; background: var(--panel); border: 1.5px solid rgba(59,34,25,.35);
+    padding: 9px 7px; border-radius: 15px; background: var(--paper); border: 2px solid rgba(59,34,25,.28);
   }
   .home-wallet div { display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 11px; font-weight: 800; }
   .home-wallet strong { font-size: 16px; line-height: 1.1; }
@@ -194,7 +247,7 @@
   .fim-badge.npc { background: #5a4236; color: #fff8ec; }
   .overlay-close { background: var(--paper); color: var(--ink); }
   @media (prefers-reduced-motion: reduce) {
-    .menu-panel, #fim, #fim .fim-card, .overlay-sheet, .overlay-card { transition: none !important; }
+    .game-shell, .home-screen, .menu-panel, #fim, #fim .fim-card, .overlay-sheet, .overlay-card { transition: none !important; }
   }
   #fim [hidden] { display: none !important; }
   .fim-card {
@@ -299,7 +352,8 @@
   }
 </style>
 </head>
-<body>
+<body class="view-home">
+<main id="gameShell" class="game-shell">
 <header>
   <div class="title-row">
     <h1>CatBoard</h1>
@@ -310,49 +364,6 @@
         <span></span><span></span><span></span>
       </button>
     </div>
-  </div>
-  <div id="menuPanel" class="menu-panel" role="dialog" aria-label="Configurações" aria-hidden="true">
-    <section class="perfil" aria-labelledby="perfilTitulo">
-      <h2 id="perfilTitulo">Meu perfil</h2>
-      <div class="perfil-topo">
-        <img id="perfilAvatar" class="perfil-avatar" alt="" hidden>
-        <div id="perfilAvatarVazio" class="perfil-avatar" aria-hidden="true">🐱</div>
-        <div>
-          <div id="perfilNome" class="perfil-nome">Visitante</div>
-          <div id="perfilSub" class="perfil-sub">Opcional: entre com o Google para resgatar bônus diário de ajudas.</div>
-        </div>
-      </div>
-      <div id="perfilEditar" hidden>
-        <label for="perfilNomeInput">Nome no jogo</label>
-        <input id="perfilNomeInput" type="text" maxlength="40" autocomplete="nickname">
-      </div>
-      <div class="perfil-acoes">
-        <button id="perfilEntrar" type="button">Entrar com Google</button>
-        <button id="perfilSalvar" type="button" hidden>Salvar nome</button>
-        <button id="perfilSair" class="sair" type="button" hidden>Sair</button>
-      </div>
-      <div id="perfilDiario" class="perfil-diario" hidden>
-        <span id="perfilStreak">🔥 1 dia seguido</span>
-        <span id="perfilExtras">ajudas extras: 0</span>
-        <button id="perfilUsarExtra" type="button">Usar ajuda extra</button>
-      </div>
-      <p id="perfilStatus" class="perfil-status" role="status" aria-live="polite"></p>
-    </section>
-    <h2>Configurações</h2>
-    <div class="menu-row">
-      <span>Som<small>ronrono ao encaixar</small></span>
-      <button id="som" class="toggle" type="button" aria-pressed="true">Ligado</button>
-    </div>
-    <button id="reiniciar" class="reiniciar" type="button">Reiniciar partida</button>
-    <section class="menu-section" aria-labelledby="metricasTitulo">
-      <h3 id="metricasTitulo">Métricas</h3>
-      <div id="metricas" class="metric-grid"></div>
-    </section>
-    <section class="menu-section" aria-labelledby="historicoTitulo">
-      <h3 id="historicoTitulo">Histórico de partidas</h3>
-      <div id="historico"></div>
-      <button id="limparHistorico" class="clear-history" type="button">Apagar histórico</button>
-    </section>
   </div>
   <div class="stats" aria-label="Placar">
     <div class="stat"><span>Pontos</span><strong><span id="pontos">0</span></strong></div>
@@ -404,11 +415,26 @@
 <footer>
   <p id="status" role="status" aria-live="polite">Arraste um gatinho pra caixona.</p>
 </footer>
+</main>
 
-<div id="homeOverlay" class="overlay-sheet" role="dialog" aria-label="Menu inicial" aria-hidden="true">
-  <div class="overlay-card">
-    <h2 class="home-logo">CatBoard</h2>
-    <p>Encaixe os gatinhos na caixona!</p>
+<section id="homeScreen" class="home-screen" aria-label="Tela inicial">
+  <div class="home-inner">
+    <div class="home-topbar">
+      <button id="homeProfileChip" class="home-profile-chip" type="button" aria-label="Abrir perfil e configurações">
+        <img id="homeProfileAvatar" class="home-chip-avatar" alt="" hidden>
+        <span id="homeProfileAvatarVazio" class="home-chip-avatar" aria-hidden="true">🐱</span>
+        <span id="homeProfileName" class="home-chip-name">Visitante</span>
+        <span class="home-chip-arrow" aria-hidden="true">▸</span>
+      </button>
+      <button id="homeSoundBtn" class="icon-btn" type="button" aria-label="Alternar som" aria-pressed="true">🔊</button>
+    </div>
+    <div class="home-brand">
+      <h2 class="home-logo">CatBoard</h2>
+      <p class="home-tagline">Encaixe os gatinhos na caixona!</p>
+    </div>
+    <div class="home-hero-card">
+      <canvas id="homeHeroCanvas" width="136" height="84" aria-label="Diorama com gatinhos fofos dentro de uma caixona de papelão"></canvas>
+    </div>
     <div class="home-wallet" aria-label="Carteira de ajudas">
       <div><span>🌿 Catnip</span><strong id="hwRerolar">1</strong></div>
       <div><span>🔴 Laser</span><strong id="hwDesfazer">1</strong></div>
@@ -416,6 +442,7 @@
       <div class="hw-best"><span>★ Best</span><strong id="hwBest">0</strong></div>
     </div>
     <button id="homePlayBtn" class="home-btn-primary" type="button">▶ Jogar</button>
+    <button id="homeNewGameBtn" class="home-new-btn" type="button" hidden>↻ Nova partida</button>
     <div class="home-btn-row">
       <button id="homeWheelBtn" class="home-btn-sec destaque" type="button">
         <span>🎡 Roleta</span>
@@ -423,8 +450,51 @@
       </button>
       <button id="homeBookBtn" class="home-btn-sec" type="button"><span>📖 Livrinho</span></button>
     </div>
-    <button id="homeProfileBtn" class="overlay-close" type="button">👤 Perfil &amp; Config</button>
   </div>
+</section>
+
+<div id="menuPanel" class="menu-panel" role="dialog" aria-label="Configurações" aria-hidden="true">
+  <section class="perfil" aria-labelledby="perfilTitulo">
+    <h2 id="perfilTitulo">Meu perfil</h2>
+    <div class="perfil-topo">
+      <img id="perfilAvatar" class="perfil-avatar" alt="" hidden>
+      <div id="perfilAvatarVazio" class="perfil-avatar" aria-hidden="true">🐱</div>
+      <div>
+        <div id="perfilNome" class="perfil-nome">Visitante</div>
+        <div id="perfilSub" class="perfil-sub">Opcional: entre com o Google para resgatar bônus diário de ajudas.</div>
+      </div>
+    </div>
+    <div id="perfilEditar" hidden>
+      <label for="perfilNomeInput">Nome no jogo</label>
+      <input id="perfilNomeInput" type="text" maxlength="40" autocomplete="nickname">
+    </div>
+    <div class="perfil-acoes">
+      <button id="perfilEntrar" type="button">Entrar com Google</button>
+      <button id="perfilSalvar" type="button" hidden>Salvar nome</button>
+      <button id="perfilSair" class="sair" type="button" hidden>Sair</button>
+    </div>
+    <div id="perfilDiario" class="perfil-diario" hidden>
+      <span id="perfilStreak">🔥 1 dia seguido</span>
+      <span id="perfilExtras">ajudas extras: 0</span>
+      <button id="perfilUsarExtra" type="button">Usar ajuda extra</button>
+    </div>
+    <p id="perfilStatus" class="perfil-status" role="status" aria-live="polite"></p>
+  </section>
+  <h2>Configurações</h2>
+  <div class="menu-row">
+    <span>Som<small>ronrono ao encaixar</small></span>
+    <button id="som" class="toggle" type="button" aria-pressed="true">Ligado</button>
+  </div>
+  <button id="reiniciar" class="reiniciar" type="button">Reiniciar partida</button>
+  <section class="menu-section" aria-labelledby="metricasTitulo">
+    <h3 id="metricasTitulo">Métricas</h3>
+    <div id="metricas" class="metric-grid"></div>
+  </section>
+  <section class="menu-section" aria-labelledby="historicoTitulo">
+    <h3 id="historicoTitulo">Histórico de partidas</h3>
+    <div id="historico"></div>
+    <button id="limparHistorico" class="clear-history" type="button">Apagar histórico</button>
+  </section>
 </div>
 
 <div id="roletaOverlay" class="overlay-sheet" role="dialog" aria-label="Roleta Diária" aria-hidden="true">
@@ -3460,12 +3530,122 @@ tela.addEventListener('pointercancel', () => {
   }
   drag = null; boardGrab = null;
 });
-/* ---------- menu de configurações + overlays suaves (Home, Roleta, Livrinho) ---------- */
+/* ---------- menu de configurações + tela inicial real + overlays suaves ---------- */
 const menuBtn = document.getElementById('menuBtn');
 const menuPanel = document.getElementById('menuPanel');
-const homeOverlay = document.getElementById('homeOverlay');
+const homeProfileChip = document.getElementById('homeProfileChip');
+const homeSoundBtn = document.getElementById('homeSoundBtn');
+const homeHeroCanvas = document.getElementById('homeHeroCanvas');
+const heroCtx = homeHeroCanvas ? homeHeroCanvas.getContext('2d') : null;
+if (heroCtx) heroCtx.imageSmoothingEnabled = false;
+const heroStack = document.createElement('canvas'); heroStack.width = 136; heroStack.height = 84;
+const heroStackCtx = heroStack.getContext('2d'); heroStackCtx.imageSmoothingEnabled = false;
+const heroOutline = document.createElement('canvas'); heroOutline.width = 136; heroOutline.height = 84;
+const heroOutCtx = heroOutline.getContext('2d'); heroOutCtx.imageSmoothingEnabled = false;
+
 const roletaOverlay = document.getElementById('roletaOverlay');
 const livrinhoOverlay = document.getElementById('livrinhoOverlay');
+let heroRafId = 0;
+
+function drawHeroPoly(pts, fill, stroke) {
+  heroCtx.beginPath();
+  pts.forEach(([x, y, z], i) => {
+    const p = projectAtTurn(x, y, z, BASE_TURN, 62, 48);
+    i ? heroCtx.lineTo(p.x, p.y) : heroCtx.moveTo(p.x, p.y);
+  });
+  heroCtx.closePath();
+  if (fill) { heroCtx.fillStyle = fill; heroCtx.fill(); }
+  if (stroke) { heroCtx.strokeStyle = stroke; heroCtx.lineWidth = 1; heroCtx.stroke(); }
+}
+function compositeHeroOutline() {
+  heroOutCtx.globalCompositeOperation = 'source-over';
+  heroOutCtx.clearRect(0, 0, 136, 84);
+  for (const [dx, dy] of [[-1,0],[1,0],[0,-1],[0,1]]) heroOutCtx.drawImage(heroStack, dx, dy);
+  heroOutCtx.globalCompositeOperation = 'source-in';
+  heroOutCtx.fillStyle = OUTLINE;
+  heroOutCtx.fillRect(0, 0, 136, 84);
+  heroCtx.drawImage(heroOutline, 0, 0);
+  heroCtx.drawImage(heroStack, 0, 0);
+}
+function renderHeroDiorama(now) {
+  if (!heroCtx || !document.body.classList.contains('view-home')) { heroRafId = 0; return; }
+  const H = 30, WH = 16;
+  heroCtx.fillStyle = '#fff3dd';
+  heroCtx.fillRect(0, 0, 136, 84);
+  // sombra suave da caixona miniatura
+  drawHeroPoly([[-H - 4, -H + 4, -1], [H + 4, -H + 4, -1], [H + 4, H + 6, -1], [-H - 4, H + 6, -1]], 'rgba(90,50,15,.15)', null);
+  // paredes traseiras (N e E no ângulo BASE_TURN = -45°)
+  drawHeroPoly([[-H, -H, WH], [H, -H, WH], [H, -H - 9, WH + 4], [-H, -H - 9, WH + 4]], '#c99254', 'rgba(110,64,24,.55)');
+  drawHeroPoly([[H, -H, WH], [H, H, WH], [H + 9, H, WH + 4], [H + 9, -H, WH + 4]], '#ce995d', 'rgba(110,64,24,.55)');
+  drawHeroPoly([[-H, -H, 0], [H, -H, 0], [H, -H, WH], [-H, -H, WH]], '#b57f42', 'rgba(110,64,24,.55)');
+  drawHeroPoly([[H, -H, 0], [H, H, 0], [H, H, WH], [H, -H, WH]], '#bd8547', 'rgba(110,64,24,.55)');
+  // chão 3x3 da caixona hero
+  drawHeroPoly([[-H, -H, 0], [H, -H, 0], [H, H, 0], [-H, H, 0]], '#e3b276', 'rgba(110,64,24,.6)');
+  drawHeroPoly([[-H, -H, 0], [H, -H, 0], [H, -H + 8, 0], [-H, -H + 8, 0]], 'rgba(82,42,10,.15)', null);
+  for (const off of [-10, 10]) {
+    const a1 = projectAtTurn(off, -H, 0, BASE_TURN, 62, 48), a2 = projectAtTurn(off, H, 0, BASE_TURN, 62, 48);
+    const b1 = projectAtTurn(-H, off, 0, BASE_TURN, 62, 48), b2 = projectAtTurn(H, off, 0, BASE_TURN, 62, 48);
+    heroCtx.strokeStyle = 'rgba(128,76,30,.28)';
+    heroCtx.beginPath(); heroCtx.moveTo(a1.x, a1.y); heroCtx.lineTo(a2.x, a2.y); heroCtx.moveTo(b1.x, b1.y); heroCtx.lineTo(b2.x, b2.y); heroCtx.stroke();
+  }
+  // 3 gatinhos voxel reais do PixelArtSkill + tigelinha!
+  const bob0 = REDUCED ? 0 : Math.sin(now / 420) * 0.8;
+  const bob1 = REDUCED ? 0 : Math.sin(now / 520 + 1.8) * 0.7;
+  const bob2 = REDUCED ? 0 : Math.sin(now / 380 + 3.2) * 1.0;
+  heroStackCtx.clearRect(0, 0, 136, 84);
+  const items = [
+    { d: projectAtTurn(-14, -14, 0, BASE_TURN, 62, 48).depth, draw: () => {
+      drawStackObjectAt(heroStackCtx, getSliceSheet('cat1', 2, false, false), -14, -14, bob1, 0.15, 0.86, BASE_TURN, 62, 48);
+    }},
+    { d: projectAtTurn(12, -12, 0, BASE_TURN, 62, 48).depth, draw: () => {
+      drawStackObjectAt(heroStackCtx, getSliceSheet('cat1', 5, false, false), 12, -12, bob2, -0.22, 0.86, BASE_TURN, 62, 48);
+      drawStackObjectAt(heroStackCtx, getSliceSheet('crown', 0, false, true), 12.8, -8.4, bob2 + 12.0, -0.22, 0.86, BASE_TURN, 62, 48);
+    }},
+    { d: projectAtTurn(-4, 14, 0, BASE_TURN, 62, 48).depth, draw: () => {
+      drawStackObjectAt(heroStackCtx, getSliceSheet('cat2', 0, false, false), -4, 14, bob0, -Math.PI / 2, 0.78, BASE_TURN, 62, 48);
+    }},
+  ];
+  items.sort((a, b) => a.d - b.d).forEach(it => it.draw());
+  compositeHeroOutline();
+  // rodapé frontal da caixona
+  drawHeroPoly([[-H, H, 0], [H, H, 0], [H, H, 5], [-H, H, 5]], '#dda968', 'rgba(110,64,24,.6)');
+  drawHeroPoly([[-H, -H, 0], [-H, H, 0], [-H, H, 5], [-H, -H, 5]], '#d39e5d', 'rgba(110,64,24,.6)');
+  // tigelinha na direita da cena hero
+  heroStackCtx.clearRect(0, 0, 136, 84);
+  drawStackObjectAt(heroStackCtx, getSliceSheet('bowl', 0, false, 'prop'), 14, 48, 0, 0, 1.05, BASE_TURN, 62, 48);
+  compositeHeroOutline();
+  // coraçõezinhos pixel flutuando
+  if (!REDUCED) {
+    for (let i = 0; i < 2; i++) {
+      const cyc = ((now / 1900) + i * 0.5) % 1;
+      const hx = Math.round(50 + i * 32 + Math.sin(now / 260 + i * 2) * 3);
+      const hy = Math.round(30 - cyc * 18);
+      heroCtx.save();
+      heroCtx.globalAlpha = Math.sin(cyc * Math.PI);
+      heroCtx.fillStyle = OUTLINE; heroCtx.fillRect(hx - 1, hy - 1, 7, 5); heroCtx.fillRect(hx + 1, hy + 4, 3, 2);
+      heroCtx.fillStyle = i ? '#f2a2ab' : '#eb5e78';
+      heroCtx.fillRect(hx, hy, 2, 2); heroCtx.fillRect(hx + 3, hy, 2, 2);
+      heroCtx.fillRect(hx, hy + 1, 5, 2); heroCtx.fillRect(hx + 1, hy + 3, 3, 1); heroCtx.fillRect(hx + 2, hy + 4, 1, 1);
+      heroCtx.restore();
+    }
+  }
+  heroRafId = requestAnimationFrame(renderHeroDiorama);
+}
+function startHeroLoop() {
+  if (!heroRafId && document.body.classList.contains('view-home')) {
+    heroRafId = requestAnimationFrame(renderHeroDiorama);
+  }
+}
+function setHomeView(open) {
+  document.body.classList.toggle('view-home', !!open);
+  if (open) {
+    atualizarCarteiraUI();
+    if (window.catboardAtualizarRoletaUI) window.catboardAtualizarRoletaUI();
+    const newBtn = document.getElementById('homeNewGameBtn');
+    if (newBtn) newBtn.hidden = !(turns > 0 && !over);
+    startHeroLoop();
+  }
+}
 function setOverlayOpen(el, open) {
   if (!el) return;
   el.classList.toggle('aberto', !!open);
@@ -3480,7 +3660,6 @@ function fecharMenu(devolverFoco) {
 }
 function abrirMenu() {
   renderHistorico();
-  setOverlayOpen(homeOverlay, false);
   setOverlayOpen(roletaOverlay, false);
   setOverlayOpen(livrinhoOverlay, false);
   menuPanel.classList.add('aberto');
@@ -3492,41 +3671,48 @@ menuBtn.addEventListener('click', () => {
   if (menuPanel.classList.contains('aberto')) fecharMenu(false);
   else abrirMenu();
 });
+homeProfileChip.addEventListener('click', () => {
+  if (menuPanel.classList.contains('aberto')) fecharMenu(false);
+  else abrirMenu();
+});
 document.getElementById('homeBtn').addEventListener('click', () => {
   fecharMenu(false);
-  atualizarCarteiraUI();
-  if (window.catboardAtualizarRoletaUI) window.catboardAtualizarRoletaUI();
-  setOverlayOpen(homeOverlay, true);
+  setHomeView(true);
 });
 document.getElementById('homePlayBtn').addEventListener('click', () => {
-  setOverlayOpen(homeOverlay, false);
+  fecharMenu(false);
+  setHomeView(false);
+  prepararAudio();
+});
+document.getElementById('homeNewGameBtn').addEventListener('click', () => {
+  fecharMenu(false);
+  reset();
+  setHomeView(false);
   prepararAudio();
 });
 document.getElementById('homeWheelBtn').addEventListener('click', () => {
-  setOverlayOpen(homeOverlay, false);
+  fecharMenu(false);
   if (window.catboardAtualizarRoletaUI) window.catboardAtualizarRoletaUI();
   drawWheel();
   setOverlayOpen(roletaOverlay, true);
 });
 document.getElementById('homeBookBtn').addEventListener('click', () => {
-  setOverlayOpen(homeOverlay, false);
+  fecharMenu(false);
   renderLivrinhoModal();
   setOverlayOpen(livrinhoOverlay, true);
-});
-document.getElementById('homeProfileBtn').addEventListener('click', () => {
-  abrirMenu();
 });
 document.getElementById('roletaFecharBtn').addEventListener('click', () => {
   setOverlayOpen(roletaOverlay, false);
   atualizarCarteiraUI();
-  setOverlayOpen(homeOverlay, true);
 });
 document.getElementById('livrinhoFecharBtn').addEventListener('click', () => {
   setOverlayOpen(livrinhoOverlay, false);
-  setOverlayOpen(homeOverlay, true);
 });
 document.addEventListener('pointerdown', e => {
-  if (menuPanel.classList.contains('aberto') && !menuPanel.contains(e.target) && !menuBtn.contains(e.target) && e.target.id !== 'homeProfileBtn')
+  if (menuPanel.classList.contains('aberto')
+      && !menuPanel.contains(e.target)
+      && !menuBtn.contains(e.target)
+      && !homeProfileChip.contains(e.target))
     fecharMenu(false);
 });
 document.addEventListener('keydown', e => {
@@ -3699,14 +3885,20 @@ const botaoSom = document.getElementById('som');
 function pintarBotaoSom() {
   botaoSom.textContent = somLigado ? 'Ligado' : 'Desligado';
   botaoSom.setAttribute('aria-pressed', String(somLigado));
+  if (homeSoundBtn) {
+    homeSoundBtn.textContent = somLigado ? '🔊' : '🔇';
+    homeSoundBtn.setAttribute('aria-pressed', String(somLigado));
+  }
 }
 pintarBotaoSom();
-botaoSom.addEventListener('click', () => {
+function alternarSom() {
   somLigado = !somLigado;
   storageSet('gatinhos-som', somLigado ? 'sim' : 'nao');
   pintarBotaoSom();
   if (somLigado) { prepararAudio(); ronrono(false, 0); }
-});
+}
+botaoSom.addEventListener('click', alternarSom);
+if (homeSoundBtn) homeSoundBtn.addEventListener('click', alternarSom);
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   const tinhaSW = !!navigator.serviceWorker.controller;
   let recarregandoSW = false;
@@ -3721,6 +3913,8 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
 /* ---------- início (demo determinística pra print: ?demo=1) ---------- */
 reset();
 if (new URLSearchParams(location.search).has('demo')) {
+  const params0 = new URLSearchParams(location.search);
+  setHomeView(params0.has('home'));
   const rec0 = record, turnRec0 = turnRecord;
   const params = new URLSearchParams(location.search);
   const q3Style = params.has('q3') ? (Math.max(0, Math.min(3, +params.get('q3') || 0))) : 0;
@@ -3838,8 +4032,8 @@ if (new URLSearchParams(location.search).has('demo')) {
     empacotarEEnviar(true);
   }
   if (params.has('home')) {
-    atualizarCarteiraUI();
-    setOverlayOpen(homeOverlay, true);
+    setHomeView(true);
+    if (heroCtx) renderHeroDiorama(performance.now());
   }
   if (params.has('wheel')) {
     document.getElementById('roletaDouradaTag').hidden = false;
@@ -3856,9 +4050,8 @@ if (new URLSearchParams(location.search).has('demo')) {
     setOverlayOpen(livrinhoOverlay, true);
   }
 } else {
-  // Abre o menu inicial suave sobre a caixona viva
-  atualizarCarteiraUI();
-  setOverlayOpen(homeOverlay, true);
+  // Abre direto na Tela Inicial dedicada com diorama voxel vivo
+  setHomeView(true);
 }
 requestAnimationFrame(draw);
 </script>
@@ -3884,7 +4077,12 @@ let fb = null;   // funções do SDK, carregadas sob demanda
 let configFaltando = false;
 const fimUsarExtraBtn = el('fimUsarExtra');
 
-function statusPerfil(txt) { ui.status.textContent = txt || ''; }
+function statusPerfil(txt) {
+  ui.status.textContent = txt || '';
+  const rSt = el('roletaStatus');
+  const rOv = el('roletaOverlay');
+  if (rSt && rOv && rOv.classList.contains('aberto') && txt) rSt.textContent = txt;
+}
 function pintarPerfil() {
   const logado = !!usuario;
   ui.entrar.hidden = logado;
@@ -3895,9 +4093,14 @@ function pintarPerfil() {
   ui.avatar.hidden = !foto;
   ui.avatarVazio.hidden = !!foto;
   if (foto) ui.avatar.src = foto;
-  ui.nome.textContent = logado
+  const nomeExib = logado
     ? ((perfil && perfil.displayName) || usuario.displayName || 'Jogador')
     : 'Visitante';
+  ui.nome.textContent = nomeExib;
+  const hAv = el('homeProfileAvatar'), hAvV = el('homeProfileAvatarVazio'), hNm = el('homeProfileName');
+  if (hAv) { hAv.hidden = !foto; if (foto) hAv.src = foto; }
+  if (hAvV) hAvV.hidden = !!foto;
+  if (hNm) hNm.textContent = nomeExib;
   ui.sub.textContent = logado
     ? (usuario.email || 'Perfil salvo na nuvem.')
     : 'Opcional: entre com o Google para resgatar bônus diário de ajudas.';
@@ -4132,6 +4335,8 @@ function erroAmigavel(e) {
   const codigo = (e && e.code) || '';
   if (codigo.includes('unauthorized-domain'))
     return 'domínio não autorizado no Firebase (Authentication > Settings > Authorized domains).';
+  if (codigo.includes('operation-not-allowed'))
+    return 'provedor Google não ativado no Firebase Authentication.';
   if (codigo.includes('popup-closed') || codigo.includes('cancelled'))
     return 'login cancelado.';
   if (codigo.includes('permission-denied'))

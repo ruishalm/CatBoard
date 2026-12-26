@@ -26,7 +26,7 @@
   .home-chip-avatar .ico { width: 18px; height: 18px; }
   .perfil-avatar .ico { width: 28px; height: 28px; }
   :root {
-    --w: min(100%, 430px, max(260px, calc((100dvh - 238px) * .7083)));
+    --w: min(100%, 430px, max(260px, calc((100dvh - 204px) * .7619)));
     --ink: #3b2219;
     --paper: #fff8ec;
     --panel: #fff3dd;
@@ -37,18 +37,18 @@
     margin: 0; min-height: 100dvh; background: #f3e3cb; color: var(--ink);
     font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 8px; padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+    gap: 6px; padding: max(6px, env(safe-area-inset-top)) 6px max(8px, env(safe-area-inset-bottom));
     touch-action: none; overscroll-behavior: none; user-select: none; -webkit-user-select: none;
   }
   header, #wrap, footer { width: var(--w); }
   .game-shell {
-    display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%;
+    display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%;
     transition: opacity .26s cubic-bezier(.22,.8,.36,1), transform .26s cubic-bezier(.22,.8,.36,1), visibility .26s;
   }
   body.view-home .game-shell {
     opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(10px) scale(.99);
   }
-  header { position: relative; z-index: 25; display: flex; flex-direction: column; gap: 8px; }
+  header { position: relative; z-index: 25; display: flex; flex-direction: column; gap: 5px; }
   .title-row { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .header-actions { display: flex; align-items: center; gap: 6px; flex: none; }
   .icon-btn {
@@ -56,7 +56,7 @@
     display: inline-flex; align-items: center; justify-content: center;
     background: var(--paper); color: var(--ink); border-radius: 12px; font-size: 19px; line-height: 1;
   }
-  h1 { font-size: 21px; line-height: 1.1; margin: 0; white-space: nowrap; letter-spacing: -.2px; }
+  h1 { font-size: 19px; line-height: 1.1; margin: 0; white-space: nowrap; letter-spacing: -.2px; }
   .menu-btn {
     width: 44px; height: 44px; min-height: 44px; flex: none; padding: 0;
     display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
@@ -104,17 +104,17 @@
   .clear-history:disabled { opacity: .42; cursor: default; }
   .stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
   .stat {
-    min-height: 46px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
-    background: var(--paper); border: 2px solid rgba(59,34,25,.72); border-radius: 14px; padding: 4px 6px;
+    min-height: 37px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    background: var(--paper); border: 2px solid rgba(59,34,25,.72); border-radius: 12px; padding: 2px 6px;
     text-align: center; transition: transform .25s ease, box-shadow .25s ease, background .25s ease;
   }
   .stat > span {
-    font-size: 9.5px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase;
+    font-size: 8.5px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase;
     opacity: .72; white-space: nowrap; line-height: 1.05;
   }
   .stat strong {
     display: flex; align-items: baseline; justify-content: center; gap: 4px;
-    line-height: 1.05; font-size: 17px;
+    line-height: 1.05; font-size: 15px;
   }
   .stat strong small { font-size: 9.5px; font-weight: 700; opacity: .66; white-space: nowrap; }
   .stat.novo-recorde {
@@ -132,8 +132,8 @@
     will-change: transform, opacity;
   }
   #wrap {
-    position: relative; padding: 6px; overflow: hidden;
-    background: var(--panel); border: 2px solid rgba(59,34,25,.18); border-radius: 18px;
+    position: relative; padding: 3px; overflow: hidden;
+    background: var(--panel); border: 2px solid rgba(59,34,25,.18); border-radius: 14px;
     box-shadow: 0 8px 24px rgba(59,34,25,.10);
   }
   canvas { display: block; width: 100%; height: auto; border-radius: 12px; image-rendering: pixelated; touch-action: none; }
@@ -591,7 +591,7 @@
   </div>
 </header>
 <div id="wrap">
-  <canvas id="tela" width="544" height="768" aria-label="Caixona de papelão 8 por 8 do CatBoard em diorama isométrico. Arraste um gatinho da bandeja para dentro da caixa."></canvas>
+  <canvas id="tela" width="512" height="672" aria-label="Caixona de papelão 8 por 8 do CatBoard em diorama isométrico. Arraste um gatinho da bandeja para dentro da caixa."></canvas>
   <div id="fim" role="dialog" aria-label="Caixa cheia">
     <div id="fimDecisao" class="fim-card">
       <h2><svg class="ico" aria-hidden="true"><use href="#ico-box"/></svg> Caixa cheia!</h2>
@@ -794,10 +794,10 @@ const OUTLINE = '#3B2219';
 const SQUASH = 0.75;                           // Fator oficial PixelArtSkill
 const BASE_TURN = -Math.PI * 0.25;             // Ângulo padrão da caixona (-45°)
 let turn = BASE_TURN;                          // Rotaciona +90° antes de fechar a caixa
-const LOW_W = 272, LOW_H = 384;
-const BOARD_CX = 136, BOARD_CY = 126;
+const LOW_W = 256, LOW_H = 336;
+const BOARD_CX = 128, BOARD_CY = 120;
 const WALL_H = 26;
-const TRAY_X = 10, TRAY_Y = 236, SLOT_W = 80, SLOT_H = 136, SLOT_GAP = 6;
+const TRAY_X = 6, TRAY_Y = 228, SLOT_W = 79, SLOT_H = 100, SLOT_GAP = 4;
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HAT_KEYS = Object.keys(VOXELS.hats);
 const WANDERER_CHANCE = 0.16;
@@ -3627,7 +3627,7 @@ function draw(now) {
   ctx.font = 'bold 12px system-ui, sans-serif';
   ctx.fillStyle = 'rgba(107,62,24,.72)';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('CatBoard · ↑↑ frágil', tela.width * 0.34, (BOARD_CY + 96) * scY);
+  ctx.fillText('CatBoard · ↑↑ frágil', tela.width * 0.34, (BOARD_CY + 88) * scY);
 
   // pílula clicável da tigelinha de ração (Pspsps!) + barra de progresso X/10
   const bowlUrgent = !over && ajudasRacao > 0 && hand.some(p => p && !fitsAnywhere(p.variant));

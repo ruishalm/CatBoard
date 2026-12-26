@@ -2280,13 +2280,15 @@ function drawBoxBack(hl) {
   const backWalls = BOX_WALLS.map(wallInfo).filter(w => !w.isFront).sort((a, b) => a.depth - b.depth);
   for (const w of backWalls) {
     const nx = w.normal[0], ny = w.normal[1];
-    // aba aberta pra fora/cima
-    drawWorldPoly(lctx, [
-      [w.a[0], w.a[1], WALL_H],
-      [w.b[0], w.b[1], WALL_H],
-      [w.b[0] + nx * 18, w.b[1] + ny * 18, WALL_H + 6],
-      [w.a[0] + nx * 18, w.a[1] + ny * 18, WALL_H + 6],
-    ], w.flapFill, 'rgba(110,64,24,.55)');
+    // aba aberta pra fora/cima (some quando a caixa fecha/empacota!)
+    if (packAnim.mode === 'open') {
+      drawWorldPoly(lctx, [
+        [w.a[0], w.a[1], WALL_H],
+        [w.b[0], w.b[1], WALL_H],
+        [w.b[0] + nx * 18, w.b[1] + ny * 18, WALL_H + 6],
+        [w.a[0] + nx * 18, w.a[1] + ny * 18, WALL_H + 6],
+      ], w.flapFill, 'rgba(110,64,24,.55)');
+    }
     // parede interna
     drawWorldPoly(lctx, [
       [w.a[0], w.a[1], 0],
@@ -4076,9 +4078,11 @@ function renderHeroDiorama(now) {
   heroCtx.fillRect(0, 0, 136, 84);
   // sombra suave da caixona miniatura
   drawHeroPoly([[-H - 4, -H + 4, -1], [H + 4, -H + 4, -1], [H + 4, H + 6, -1], [-H - 4, H + 6, -1]], 'rgba(90,50,15,.15)', null, ox * 0.5, oy * 0.5);
-  // paredes traseiras
-  drawHeroPoly([[-H, -H, WH], [H, -H, WH], [H, -H - 9, WH + 4], [-H, -H - 9, WH + 4]], '#c99254', 'rgba(110,64,24,.55)', ox, oy);
-  drawHeroPoly([[H, -H, WH], [H, H, WH], [H + 9, H, WH + 4], [H + 9, -H, WH + 4]], '#ce995d', 'rgba(110,64,24,.55)', ox, oy);
+  // paredes traseiras (abas abertas somem quando a caixa está fechando/fechada!)
+  if (closeT <= 0.01) {
+    drawHeroPoly([[-H, -H, WH], [H, -H, WH], [H, -H - 9, WH + 4], [-H, -H - 9, WH + 4]], '#c99254', 'rgba(110,64,24,.55)', ox, oy);
+    drawHeroPoly([[H, -H, WH], [H, H, WH], [H + 9, H, WH + 4], [H + 9, -H, WH + 4]], '#ce995d', 'rgba(110,64,24,.55)', ox, oy);
+  }
   drawHeroPoly([[-H, -H, 0], [H, -H, 0], [H, -H, WH], [-H, -H, WH]], '#b57f42', 'rgba(110,64,24,.55)', ox, oy);
   drawHeroPoly([[H, -H, 0], [H, H, 0], [H, H, WH], [H, -H, WH]], '#bd8547', 'rgba(110,64,24,.55)', ox, oy);
   // chão 3x3 da caixona hero

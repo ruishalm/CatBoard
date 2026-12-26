@@ -1,5 +1,7 @@
 # CatBoard
 
+![CatBoard](cover.jpg)
+
 Jogo de encaixar gatinhos numa caixona de papelão em **diorama isométrico 3/4**. Grade 8×8, mão de 3 peças, gatos únicos (até 4 tiles), gatos compostos (`T` abraçado na barriga, `Z` face a face, `3×3` com 3 gatos que brigam formando nuvem de fumaça) e os **gatinhos andarilhos** (`1×1` e `2×2` pesado de chapéu que passeiam pelos tiles livres). Linha ou coluna cheia limpa a fileira.
 
 Os modelos (`BODY_SLICES`, `BELLY_SLICES`, `PAW_SLICES` e `HATS`) e o motor de **sprite stacking em Canvas 2D** (`turn = -45°`, `squash = 0.75`, `Wall Culling`, contorno único 1px `#3B2219` e overlay hi-res) vêm diretamente do repo [PixelArtSkill](https://github.com/ruishalm/PixelArtSkill), sem WebGL, sem frameworks e **sem emojis** (ícones SVG limpos + pixel art do jogo).

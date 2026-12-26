@@ -39,9 +39,9 @@ rules_version = '2';
 //   - uid: string (required, immutable, == {uid})
 //   - displayName: string (required, 1..40 chars)
 //   - photoURL: string | null (required, null or https:// URL <= 500 chars)
-//   - pontos: int (required, 1..1000000, monotonic non-decreasing on update)
+//   - pontos: int (required, 1..50000, monotonic non-decreasing on update; <= turnos * 150 + 200)
 //   - turnos: int (required, 1..100000)
-//   - linhas: int (required, 0..100000)
+//   - linhas: int (required, 0..100000; <= turnos * 3)
 //   - tag: string (required, 0..24 chars)
 //   - updatedAt: timestamp (required, == request.time on create/update)
 //
@@ -155,9 +155,11 @@ service cloud.firestore {
         && d.uid is string && d.uid == uid
         && d.displayName is string && d.displayName.size() >= 1 && d.displayName.size() <= 40
         && isValidHttpsUrlOrNull(d.photoURL)
-        && inteiroFaixa(d.pontos, 1, 1000000)
+        && inteiroFaixa(d.pontos, 1, 50000)
         && inteiroFaixa(d.turnos, 1, 100000)
         && inteiroFaixa(d.linhas, 0, 100000)
+        && d.pontos <= d.turnos * 150 + 200
+        && d.linhas <= d.turnos * 3
         && d.tag is string && d.tag.size() >= 0 && d.tag.size() <= 24
         && d.updatedAt == request.time;
     }

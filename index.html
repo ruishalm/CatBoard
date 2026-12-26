@@ -11,6 +11,11 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="CatBoard">
+<meta property="og:description" content="Encaixe os gatinhos na caixona de papelão em diorama isométrico 3/4.">
+<meta property="og:image" content="https://playcatboard.web.app/cover.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <title>CatBoard</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -5716,11 +5721,8 @@ function pintarPerfil() {
   atualizarRoletaUI();
 }
 const IS_DEV_HOST = /(^localhost$|^127\.0\.0\.1$|-dev\.web\.app$|-dev\.firebaseapp\.com$)/.test(location.hostname);
-const DEV_INFINITE_EMAILS = new Set(['ruishalm@gmail.com', 'rafa.cmunhoz@hotmail.com']);
 function isDevInfiniteWheel() {
-  if (!IS_DEV_HOST || !usuario) return false;
-  const email = String(usuario.email || '').toLowerCase();
-  return DEV_INFINITE_EMAILS.has(email) || new URLSearchParams(location.search).has('testwheel');
+  return IS_DEV_HOST && !!usuario && new URLSearchParams(location.search).has('testwheel');
 }
 function podeGirarRoletaReal() {
   if (!usuario || !perfil) return false;

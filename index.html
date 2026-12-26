@@ -177,13 +177,21 @@
     width: 100%; max-width: 348px; margin: auto 0; display: flex; flex-direction: column; gap: 10px; text-align: center;
   }
   .home-topbar {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
   }
+  .home-top-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+  .home-install-btn {
+    min-height: 44px; padding: 0 10px; border-radius: 12px;
+    background: #fff3c4; color: var(--ink); border: 2px solid var(--ink);
+    font-size: 12px; font-weight: 900; display: inline-flex; align-items: center; gap: 5px;
+    flex: none; width: auto !important; cursor: pointer;
+  }
+  .home-install-btn .ico { width: 17px; height: 17px; }
   .home-profile-chip {
-    min-height: 44px; padding: 4px 12px 4px 6px; border-radius: 999px;
+    min-height: 44px; padding: 4px 10px 4px 6px; border-radius: 999px;
     background: var(--paper); color: var(--ink); border: 2px solid var(--ink);
-    display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800;
-    max-width: 240px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 800;
+    max-width: 215px; min-width: 0; flex: 0 1 auto; cursor: pointer;
   }
   .home-chip-avatar {
     width: 30px; height: 30px; border-radius: 50%; object-fit: cover; flex: none;
@@ -475,6 +483,8 @@
     font-size: 13px; line-height: 1.35; text-align: center; opacity: .82;
   }
   @media (max-width: 350px) {
+    .home-install-btn { width: 44px !important; padding: 0; justify-content: center; }
+    .home-install-btn span { display: none; }
     .stats { gap: 4px; }
     .stat { min-height: 42px; padding: 3px 4px; }
     .stat > span { font-size: 8.5px; }
@@ -522,6 +532,7 @@
     <symbol id="ico-paw" viewBox="0 0 24 24"><circle cx="6.2" cy="9.2" r="2.3"/><circle cx="10.2" cy="5.6" r="2.3"/><circle cx="14.6" cy="5.6" r="2.3"/><circle cx="18.2" cy="9.5" r="2.2"/><path d="M12.2 10.6c-3.1 0-5.7 2.5-5.7 5.2 0 1.8 1.4 3.1 3.1 3.1 1 0 1.8-.5 2.6-.5s1.6.5 2.6.5c1.7 0 3.1-1.3 3.1-3.1 0-2.7-2.6-5.2-5.7-5.2z"/></symbol>
     <symbol id="ico-flame" viewBox="0 0 24 24"><path d="M13 2.4s4.6 3.5 4.6 8.3a5.8 5.8 0 0 1-1.2 3.5 3.1 3.1 0 0 0-1-4.8s-1.2 2.3-3.1 2.7C11 9.5 11.8 6.4 13 2.4zM8.4 9.2A7.2 7.2 0 0 0 6 14.6a6 6 0 1 0 12 0c0-1.1-.3-2.2-.8-3.1-.5 2.2-1.8 3.6-3.7 3.8.5-1.5.2-3.4-1.2-4.6-.5 1.3-1.4 2.2-2.6 2.5-.3-1.4-.5-2.7-1.3-4z"/></symbol>
     <symbol id="ico-spark" viewBox="0 0 24 24"><path d="m12 2.5 2 6.2 6.2 2-6.2 2-2 6.2-2-6.2-6.2-2 6.2-2zm6.5 12.2 1.1 3 3 1.1-3 1.1-1.1 3-1.1-3-3-1.1 3-1.1z"/></symbol>
+    <symbol id="ico-download" viewBox="0 0 24 24"><path d="M12 3v10.2l3.6-3.6 1.5 1.5L12 16.2 6.9 11.1l1.5-1.5 3.6 3.6V3zM5 18.5h14V21H5z"/></symbol>
   </defs>
 </svg>
 <main id="gameShell" class="game-shell">
@@ -597,7 +608,10 @@
         <span id="homeProfileName" class="home-chip-name">Visitante</span>
         <span class="home-chip-arrow" aria-hidden="true">▸</span>
       </button>
-      <button id="homeSoundBtn" class="icon-btn" type="button" aria-label="Alternar som" aria-pressed="true"><svg class="ico" aria-hidden="true"><use href="#ico-sound-on"/></svg></button>
+      <div class="home-top-actions">
+        <button id="homeInstallBtn" class="home-install-btn" type="button" hidden aria-label="Instalar aplicativo CatBoard"><svg class="ico" aria-hidden="true"><use href="#ico-download"/></svg><span>Instalar</span></button>
+        <button id="homeSoundBtn" class="icon-btn" type="button" aria-label="Alternar som" aria-pressed="true"><svg class="ico" aria-hidden="true"><use href="#ico-sound-on"/></svg></button>
+      </div>
     </div>
     <div class="home-brand">
       <h2 class="home-logo">CatBoard</h2>
@@ -719,7 +733,7 @@
 <div id="livrinhoOverlay" class="overlay-sheet" role="dialog" aria-label="Ranking Global" aria-hidden="true">
   <div class="overlay-card">
     <h2><svg class="ico" aria-hidden="true"><use href="#ico-trophy"/></svg> Ranking Global</h2>
-    <p>Top jogadores · Global em breve (local + Gatos da Casa)</p>
+    <p id="livrinhoSub">Carregando ranking mundial…</p>
     <ol id="livrinhoLista" class="livrinho-list"></ol>
     <button id="livrinhoFecharBtn" class="overlay-close" type="button">Voltar</button>
   </div>
@@ -2125,6 +2139,27 @@ function buildLivrinhoEntries(atualItem = null) {
   return [...playerItems, ...npcItems]
     .sort((a, b) => (b.pontos || 0) - (a.pontos || 0) || (b.turnos || 0) - (a.turnos || 0));
 }
+let globalRankingState = { online: false, loaded: false, items: [], myUid: null };
+function buildGlobalRankingEntries() {
+  const npcItems = HOUSE_CATS.map(h => ({ ...h, _ref: null, isGlobal: false, isSelf: false }));
+  const remoteItems = (globalRankingState.items || []).map(r => ({
+    nome: r.displayName || 'Jogador',
+    pontos: +r.pontos || 0,
+    turnos: +r.turnos || 0,
+    linhas: +r.linhas || 0,
+    tag: r.tag || '',
+    uid: r.uid || '',
+    npc: false,
+    isGlobal: true,
+    isSelf: !!(globalRankingState.myUid && r.uid === globalRankingState.myUid),
+    _ref: null,
+  }));
+  const base = remoteItems.length
+    ? remoteItems
+    : (historico || []).map(p => ({ ...p, npc: false, isGlobal: false, isSelf: false, _ref: p }));
+  return [...base, ...npcItems]
+    .sort((a, b) => (b.pontos || 0) - (a.pontos || 0) || (b.turnos || 0) - (a.turnos || 0));
+}
 function renderRankingList(ol, items, atualItem) {
   if (!ol) return;
   ol.replaceChildren();
@@ -2132,12 +2167,14 @@ function renderRankingList(ol, items, atualItem) {
     const li = document.createElement('li');
     const isNew = !!(atualItem && p._ref === atualItem);
     if (p.npc) li.classList.add('is-npc');
-    if (isNew) li.classList.add('is-new');
+    if (isNew || p.isSelf) li.classList.add('is-new');
     const left = document.createElement('span'); left.className = 'rk-left';
     const pos = document.createElement('strong'); pos.textContent = (idx + 1) + '.';
     const label = p.npc
       ? p.nome + ' · ' + numero(p.pontos)
-      : numero(p.pontos) + ' pts · ' + numero(p.turnos) + 't';
+      : p.isGlobal
+        ? p.nome + ' · ' + numero(p.pontos)
+        : numero(p.pontos) + ' pts · ' + numero(p.turnos) + 't';
     const pts = document.createElement('span'); pts.className = 'lk-name'; pts.textContent = label;
     left.append(pos, pts);
     if (p.tag && !p.npc) {
@@ -2147,6 +2184,9 @@ function renderRankingList(ol, items, atualItem) {
     li.appendChild(left);
     if (isNew) {
       const bd = document.createElement('span'); bd.className = 'fim-badge'; bd.textContent = 'NOVA';
+      li.appendChild(bd);
+    } else if (p.isSelf) {
+      const bd = document.createElement('span'); bd.className = 'fim-badge'; bd.textContent = 'VOCÊ';
       li.appendChild(bd);
     } else if (p.npc) {
       const bd = document.createElement('span'); bd.className = 'fim-badge npc'; bd.textContent = 'CASA';
@@ -2159,8 +2199,33 @@ function renderRankingLocal(atualItem) {
   renderRankingList(document.getElementById('fimRanking'), buildLivrinhoEntries(atualItem).slice(0, 5), atualItem);
 }
 function renderLivrinhoModal() {
-  renderRankingList(document.getElementById('livrinhoLista'), buildLivrinhoEntries(null).slice(0, 15), null);
+  const sub = document.getElementById('livrinhoSub');
+  if (sub) {
+    sub.textContent = globalRankingState.online
+      ? 'Top mundial em tempo real + Gatos da Casa'
+      : 'Offline · ranking local + Gatos da Casa';
+  }
+  renderRankingList(document.getElementById('livrinhoLista'), buildGlobalRankingEntries().slice(0, 20), null);
 }
+window.catboardGetBestLocalEntry = () => {
+  const sorted = [...(historico || [])]
+    .filter(p => p && (+p.pontos || 0) > 0)
+    .sort((a, b) => (b.pontos || 0) - (a.pontos || 0) || (b.turnos || 0) - (a.turnos || 0));
+  if (sorted.length) return sorted[0];
+  if (record > 0) return { pontos: record, turnos: Math.max(1, turnRecord || 1), linhas: 0, tag: '' };
+  return null;
+};
+window.catboardApplyGlobalRanking = res => {
+  if (!res) return;
+  globalRankingState = {
+    online: !!res.online,
+    loaded: true,
+    items: Array.isArray(res.items) ? res.items : [],
+    myUid: res.myUid || null,
+  };
+  const ov = document.getElementById('livrinhoOverlay');
+  if (ov && ov.classList.contains('aberto')) renderLivrinhoModal();
+};
 function atualizarCarteiraUI() {
   const rEl = document.getElementById('hwRerolar');
   const aEl = document.getElementById('hwApagar');
@@ -4482,6 +4547,9 @@ document.getElementById('homeBookBtn').addEventListener('click', () => {
   fecharMenu(false);
   renderLivrinhoModal();
   setOverlayOpen(livrinhoOverlay, true);
+  if (window.catboardFetchGlobalRanking) {
+    window.catboardFetchGlobalRanking().then(res => window.catboardApplyGlobalRanking(res)).catch(() => {});
+  }
 });
 document.getElementById('roletaFecharBtn').addEventListener('click', () => {
   fecharRoletaModal();
@@ -5386,6 +5454,39 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('sw.js').catch(() => { /* offline é bônus, não trava o jogo */ });
 }
 
+/* ---------- Botão PWA Instalar (beforeinstallprompt) ---------- */
+let deferredInstallPrompt = null;
+const homeInstallBtn = document.getElementById('homeInstallBtn');
+function isStandalonePWA() {
+  try {
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+      || !!window.navigator.standalone;
+  } catch (e) { return false; }
+}
+function atualizarBotaoInstalar(forceShow = false) {
+  if (!homeInstallBtn) return;
+  if (forceShow) { homeInstallBtn.hidden = false; return; }
+  homeInstallBtn.hidden = isStandalonePWA() || !deferredInstallPrompt;
+}
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  atualizarBotaoInstalar();
+});
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  atualizarBotaoInstalar();
+});
+if (homeInstallBtn) {
+  homeInstallBtn.addEventListener('click', async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    try { await deferredInstallPrompt.userChoice; } catch (e) {}
+    deferredInstallPrompt = null;
+    atualizarBotaoInstalar();
+  });
+}
+
 /* ---------- início (demo determinística pra print: ?demo=1) ---------- */
 reset();
 if (new URLSearchParams(location.search).has('demo')) {
@@ -5509,6 +5610,7 @@ if (new URLSearchParams(location.search).has('demo')) {
   }
   if (params.has('home')) {
     setHomeView(true);
+    if (params.has('install')) atualizarBotaoInstalar(true);
     const pNow = performance.now();
     if (params.has('shake')) {
       heroShake = { start: pNow - 2100 };
@@ -5785,6 +5887,53 @@ window.catboardOnWalletSpend = async tipo => {
     await fb.updateDoc(fb.doc(db, 'users', usuario.uid), { [field]: cur - 1 });
   } catch (e) { /* mantém local se offline */ }
 };
+let meuLeaderboardBest = 0;
+let meuLeaderboardMeta = null;
+let globalRankingCache = [];
+async function sincronizarLeaderboard(item) {
+  if (!usuario || !db || !fb || !item) return;
+  const pontos = Math.max(0, Math.min(1000000, Math.floor(+item.pontos || 0)));
+  if (pontos < 1) return;
+  try {
+    const ref = fb.doc(db, 'leaderboard', usuario.uid);
+    if (meuLeaderboardBest === 0) {
+      const curSnap = await fb.getDoc(ref);
+      if (curSnap.exists()) {
+        meuLeaderboardBest = Math.max(0, Math.floor(+curSnap.data().pontos || 0));
+      }
+    }
+    if (pontos < meuLeaderboardBest) return;
+    const payload = {
+      uid: usuario.uid,
+      displayName: ((perfil && perfil.displayName) || usuario.displayName || 'Jogador').slice(0, 40),
+      photoURL: (perfil && perfil.photoURL) || usuario.photoURL || null,
+      pontos,
+      turnos: Math.max(1, Math.min(100000, Math.floor(+item.turnos || 1))),
+      linhas: Math.max(0, Math.min(100000, Math.floor(+item.linhas || 0))),
+      tag: String(item.tag || '').slice(0, 24),
+      updatedAt: fb.serverTimestamp(),
+    };
+    await fb.setDoc(ref, payload);
+    meuLeaderboardBest = pontos;
+    meuLeaderboardMeta = { ...payload };
+  } catch (e) { /* offline ou regra negada silenciosa */ }
+}
+window.catboardFetchGlobalRanking = async () => {
+  try {
+    if (!db || !fb) {
+      const ok = await iniciarFirebase().catch(() => false);
+      if (!ok || !db || !fb) return { online: false, items: globalRankingCache, myUid: usuario ? usuario.uid : null };
+    }
+    const q = fb.query(fb.collection(db, 'leaderboard'), fb.orderBy('pontos', 'desc'), fb.limit(20));
+    const snap = await fb.getDocs(q);
+    const items = [];
+    snap.forEach(d => items.push(d.data()));
+    globalRankingCache = items;
+    return { online: true, items, myUid: usuario ? usuario.uid : null };
+  } catch (e) {
+    return { online: false, items: globalRankingCache, myUid: usuario ? usuario.uid : null };
+  }
+};
 window.catboardSyncBoxToCloud = async item => {
   if (!usuario || !db || !fb || !item || !item.data) return;
   const boxId = String(item.data).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40);
@@ -5797,6 +5946,7 @@ window.catboardSyncBoxToCloud = async item => {
       data: String(item.data).slice(0, 40)
     });
   } catch (e) { /* sync offline silencioso */ }
+  await sincronizarLeaderboard(item);
 };
 
 async function carregarConfig() {
@@ -5911,6 +6061,11 @@ async function garantirPerfil(user) {
       boxSnap.forEach(d => list.push(d.data()));
       if (list.length && window.catboardMergeCloudBoxes) window.catboardMergeCloudBoxes(list);
     } catch (e) { /* offline ou vazio */ }
+    // Sincroniza melhor pontuação local no Ranking Global real
+    try {
+      const bestLocal = window.catboardGetBestLocalEntry ? window.catboardGetBestLocalEntry() : null;
+      if (bestLocal && bestLocal.pontos > 0) await sincronizarLeaderboard(bestLocal);
+    } catch (e) { /* offline silencioso */ }
   } catch (e) {
     statusPerfil('Logado, mas não consegui salvar o perfil: ' + erroAmigavel(e));
   }
@@ -5962,6 +6117,9 @@ ui.salvar.addEventListener('click', async () => {
   try {
     await fb.updateDoc(fb.doc(db, 'users', usuario.uid), { displayName: nome });
     if (perfil) perfil.displayName = nome;
+    if (meuLeaderboardBest > 0 && meuLeaderboardMeta) {
+      await sincronizarLeaderboard({ ...meuLeaderboardMeta, pontos: meuLeaderboardBest });
+    }
     pintarPerfil(); statusPerfil('Nome salvo no perfil.');
   } catch (e) { statusPerfil('Não salvou: ' + erroAmigavel(e)); }
   finally { ui.salvar.disabled = false; }

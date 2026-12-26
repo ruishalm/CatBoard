@@ -32,6 +32,19 @@ rules_version = '2';
 // Document ID: {stackId}
 // Access: closed to clients (reserved for future server-side use).
 //
+// Collection: leaderboard
+// Document ID: {uid} (must match request.auth.uid on writes)
+// Access: publicly readable (global ranking modal); writes owner-only, monotonic best score; delete denied.
+// Fields:
+//   - uid: string (required, immutable, == {uid})
+//   - displayName: string (required, 1..40 chars)
+//   - photoURL: string | null (required, null or https:// URL <= 500 chars)
+//   - pontos: int (required, 1..1000000, monotonic non-decreasing on update)
+//   - turnos: int (required, 1..100000)
+//   - linhas: int (required, 0..100000)
+//   - tag: string (required, 0..24 chars)
+//   - updatedAt: timestamp (required, == request.time on create/update)
+//
 // ===============================================================
 
 // CatBoard — perfil do jogador + carteira persistente + roda diária + caixas salvas.
@@ -127,6 +140,26 @@ service cloud.firestore {
         && inteiroFaixa(d.linhas, 0, 100000)
         && d.tag is string && d.tag.size() >= 0 && d.tag.size() <= 24
         && d.data is string && d.data.size() >= 1 && d.data.size() <= 40;
+    }
+
+    function leaderboardValido(uid) {
+      let d = request.resource.data;
+      return d.keys().hasAll([
+               'uid', 'displayName', 'photoURL', 'pontos',
+               'turnos', 'linhas', 'tag', 'updatedAt'
+             ])
+        && d.keys().hasOnly([
+             'uid', 'displayName', 'photoURL', 'pontos',
+             'turnos', 'linhas', 'tag', 'updatedAt'
+           ])
+        && d.uid is string && d.uid == uid
+        && d.displayName is string && d.displayName.size() >= 1 && d.displayName.size() <= 40
+        && isValidHttpsUrlOrNull(d.photoURL)
+        && inteiroFaixa(d.pontos, 1, 1000000)
+        && inteiroFaixa(d.turnos, 1, 100000)
+        && inteiroFaixa(d.linhas, 0, 100000)
+        && d.tag is string && d.tag.size() >= 0 && d.tag.size() <= 24
+        && d.updatedAt == request.time;
     }
 
     // ===============================================================
@@ -295,6 +328,16 @@ service cloud.firestore {
       match /{document=**} {
         allow read, write: if false;
       }
+    }
+
+    // Ranking global público e monotônico (apenas melhor pontuação por jogador).
+    match /leaderboard/{uid} {
+      allow read: if true;
+      allow create: if dono(uid) && leaderboardValido(uid);
+      allow update: if dono(uid) && leaderboardValido(uid)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.pontos >= resource.data.pontos;
+      allow delete: if false;
     }
 
     // Todo o resto: negado.

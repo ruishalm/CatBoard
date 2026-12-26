@@ -14,6 +14,7 @@
 <title>CatBoard</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
   :root {
     --w: min(100%, 430px, calc((100dvh - 238px) * .7083));
     --ink: #3b2219;
@@ -4072,13 +4073,14 @@ const ui = {
   diario: el('perfilDiario'), streak: el('perfilStreak'),
   extras: el('perfilExtras'), usarExtra: el('perfilUsarExtra')
 };
-let auth = null, db = null, usuario = null, perfil = null;
+let auth = null, db = null, usuario = null, perfil = null, perfilCarregando = false;
 let fb = null;   // funções do SDK, carregadas sob demanda
 let configFaltando = false;
 const fimUsarExtraBtn = el('fimUsarExtra');
 
 function statusPerfil(txt) {
   ui.status.textContent = txt || '';
+  if (window.catboardWheelAnimPlaying) return;
   const rSt = el('roletaStatus');
   const rOv = el('roletaOverlay');
   if (rSt && rOv && rOv.classList.contains('aberto') && txt) rSt.textContent = txt;
@@ -4131,27 +4133,63 @@ function isGoldenWheelDay() {
   return streakAntes > 0 && ((streakAntes + 1) % 7 === 0);
 }
 function atualizarRoletaUI() {
+  if (window.catboardWheelAnimPlaying) return;
   const badge = el('homeWheelBadge');
   const btn = el('roletaGirarBtn');
+  const pawBtn = el('roletaPawBtn');
   const sub = el('roletaSub');
   const dTag = el('roletaDouradaTag');
+  const stEl = el('roletaStatus');
   if (!btn) return;
   if (new URLSearchParams(location.search).has('wheel')) return;
   const pode = podeGirarRoletaHoje();
-  if (badge) badge.hidden = !(!usuario || pode);
-  if (dTag) dTag.hidden = !(usuario && pode && isGoldenWheelDay());
+  if (badge) badge.hidden = !(!usuario || (!!perfil && pode));
   if (!usuario) {
+    if (pawBtn) { pawBtn.hidden = true; pawBtn.disabled = false; pawBtn.classList.remove('golden'); }
+    btn.hidden = false;
     btn.disabled = configFaltando;
     btn.textContent = configFaltando ? 'Login indisponível agora' : 'Entrar com Google para girar';
+    if (dTag) dTag.hidden = true;
     if (sub) sub.textContent = 'Opcional: entre com o Google para girar 1× por dia grátis.';
+  } else if (!perfil) {
+    if (pawBtn) { pawBtn.hidden = true; pawBtn.disabled = false; pawBtn.classList.remove('golden'); }
+    btn.hidden = false;
+    if (dTag) dTag.hidden = true;
+    if (perfilCarregando) {
+      btn.disabled = true;
+      btn.textContent = 'Carregando perfil…';
+      if (sub) sub.textContent = 'Conectado! Preparando sua roleta…';
+      if (stEl && /Abrindo o login|Conectando/.test(stEl.textContent)) stEl.textContent = '';
+    } else {
+      btn.disabled = false;
+      btn.textContent = 'Tentar carregar perfil';
+      if (sub) sub.textContent = 'Conectado com o Google, mas falhou ao ler o perfil.';
+    }
   } else if (pode) {
-    btn.disabled = false;
-    btn.textContent = isGoldenWheelDay() ? '★ Girar Roleta Dourada!' : 'Girar agora!';
+    const golden = isGoldenWheelDay();
+    if (dTag) dTag.hidden = !golden;
+    if (pawBtn) {
+      pawBtn.hidden = false;
+      pawBtn.disabled = false;
+      pawBtn.classList.toggle('golden', golden);
+      btn.hidden = true;
+    } else {
+      btn.hidden = false;
+      btn.disabled = false;
+      btn.textContent = golden ? '★ Girar Roleta Dourada!' : 'Girar agora!';
+    }
     if (sub) sub.textContent = 'Sequência atual: ' + (perfil.dailyStreak || 0) + ' dia(s) · 1 giro grátis hoje.';
+    if (stEl && (!stEl.textContent || /Abrindo o login|Conectando|Perfil criado|Perfil carregado/.test(stEl.textContent))) {
+      stEl.textContent = golden ? '★ Dia dourado! Toque na patinha!' : 'Toque na patinha para girar!';
+    }
   } else {
+    if (pawBtn) { pawBtn.hidden = true; pawBtn.disabled = false; pawBtn.classList.remove('golden'); }
+    btn.hidden = false;
     btn.disabled = true;
     btn.textContent = 'Volte amanhã! 🐾';
+    if (dTag) dTag.hidden = true;
     if (sub) sub.textContent = 'Giro de hoje já resgatado! Sequência: ' + (perfil.dailyStreak || 1) + ' dia(s).';
+    if (stEl && /Abrindo o login|Conectando/.test(stEl.textContent)) stEl.textContent = '';
   }
 }
 window.catboardAtualizarRoletaUI = atualizarRoletaUI;
@@ -4159,6 +4197,16 @@ window.catboardOnWheelButtonClick = async () => {
   const stEl = el('roletaStatus');
   if (!usuario) {
     el('perfilEntrar').click();
+    return;
+  }
+  if (!perfil) {
+    if (!perfilCarregando && db && fb) {
+      perfilCarregando = true;
+      pintarPerfil();
+      await garantirPerfil(usuario);
+      perfilCarregando = false;
+      pintarPerfil();
+    }
     return;
   }
   if (!podeGirarRoletaHoje() || !db || !fb) return;
@@ -4254,8 +4302,17 @@ async function iniciarFirebase() {
   db = fsMod.getFirestore(app);
   await authMod.getRedirectResult(auth).catch(e => statusPerfil(erroAmigavel(e)));
   authMod.onAuthStateChanged(auth, async user => {
-    usuario = user; perfil = null; pintarPerfil();
-    if (user) await garantirPerfil(user);
+    usuario = user; perfil = null; perfilCarregando = !!user;
+    if (user) {
+      const rSt = el('roletaStatus');
+      if (rSt && /Abrindo o login|Conectando/.test(rSt.textContent)) rSt.textContent = '';
+    }
+    pintarPerfil();
+    if (user) {
+      await garantirPerfil(user);
+      perfilCarregando = false;
+      pintarPerfil();
+    }
   });
   return true;
 }

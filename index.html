@@ -168,7 +168,7 @@
     opacity: 1; visibility: visible; pointer-events: auto; transform: translateY(0) scale(1);
   }
   .home-inner {
-    width: 100%; max-width: 348px; display: flex; flex-direction: column; gap: 12px; text-align: center;
+    width: 100%; max-width: 348px; display: flex; flex-direction: column; gap: 10px; text-align: center;
   }
   .home-topbar {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -187,12 +187,21 @@
   .home-chip-avatar[hidden] { display: none !important; }
   .home-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .home-chip-arrow { opacity: .6; font-size: 12px; flex: none; }
-  .home-brand { display: flex; flex-direction: column; gap: 2px; }
-  .home-logo { margin: 0; font-size: 36px; line-height: 1.05; letter-spacing: -.6px; }
-  .home-tagline { margin: 0; font-size: 14px; font-weight: 650; opacity: .78; }
+  .home-brand { display: flex; flex-direction: column; gap: 2px; align-items: center; }
+  .home-logo { margin: 0; font-size: 34px; line-height: 1.04; letter-spacing: -.6px; }
+  .home-tagline { margin: 0; font-size: 13.5px; font-weight: 650; opacity: .78; }
+  .home-best-pill {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    align-self: center; padding: 4px 14px; border-radius: 999px;
+    background: #fff3c4; border: 2px solid var(--ink); color: var(--ink);
+    box-shadow: 0 2px 0 rgba(59,34,25,.2); font-size: 12px; font-weight: 800;
+  }
+  .home-best-pill .hbp-star { font-size: 13px; color: #7a5200; }
+  .home-best-pill .hbp-label { letter-spacing: .06em; font-size: 10.5px; opacity: .82; }
+  .home-best-pill strong { font-size: 15px; line-height: 1; font-variant-numeric: tabular-nums; }
   .home-hero-card {
     background: var(--panel); border: 2px solid rgba(59,34,25,.24); border-radius: 22px;
-    padding: 10px 8px 6px; box-shadow: 0 10px 26px rgba(59,34,25,.12);
+    padding: 8px 8px 6px; box-shadow: 0 10px 26px rgba(59,34,25,.12);
     display: flex; align-items: center; justify-content: center;
   }
   #homeHeroCanvas {
@@ -202,13 +211,55 @@
   .home-screen button:not(.icon-btn):not(.home-profile-chip) { width: 100%; min-height: 48px; padding: 8px 14px; font-size: 15px; }
   .home-new-btn { background: transparent; color: var(--ink); border-style: dashed; min-height: 42px !important; font-size: 13.5px !important; }
   .home-new-btn[hidden] { display: none !important; }
-  .home-wallet {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
-    padding: 9px 7px; border-radius: 15px; background: var(--paper); border: 2px solid rgba(59,34,25,.28);
+  .home-treats { display: flex; flex-direction: column; gap: 7px; }
+  .treats-divider {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 10.5px; font-weight: 900; letter-spacing: .12em; color: rgba(59,34,25,.72);
   }
-  .home-wallet div { display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 11px; font-weight: 800; }
-  .home-wallet strong { font-size: 16px; line-height: 1.1; }
-  .home-wallet .hw-best { color: #6e4a00; }
+  .treats-divider::before, .treats-divider::after {
+    content: ""; flex: 1; height: 2px; border-radius: 2px;
+    background: rgba(59,34,25,.22);
+  }
+  .treats-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  }
+  .treat-card {
+    position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px;
+    padding: 0 6px 7px; border-radius: 12px;
+    background: var(--paper); border: 2px solid var(--ink);
+    box-shadow: 0 3px 0 rgba(59,34,25,.2);
+    overflow: visible; transform-origin: center bottom;
+  }
+  .treat-card[data-treat="rerolar"] .treat-crimp { background: #e3f0dc; }
+  .treat-card[data-treat="desfazer"] .treat-crimp { background: #f9dede; }
+  .treat-card[data-treat="apagar"] .treat-crimp { background: #f8e2ee; }
+  .treat-crimp {
+    width: calc(100% + 12px); height: 11px; border-radius: 10px 10px 0 0; margin: 0 -6px 3px;
+    background: #eed2a8; border-bottom: 1.5px dashed rgba(59,34,25,.42);
+    background-image: repeating-linear-gradient(90deg, transparent 0 4px, rgba(59,34,25,.1) 4px 6px);
+  }
+  .treat-ico { font-size: 18px; line-height: 1.1; }
+  .treat-qty { font-size: 17px; line-height: 1.05; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .treat-name { font-size: 10.5px; font-weight: 800; letter-spacing: .02em; opacity: .82; }
+  @keyframes treatPop {
+    0% { transform: scale(1); }
+    35% { transform: scale(1.16) rotate(-3deg); background: #fff3c4; }
+    70% { transform: scale(.96) rotate(2deg); }
+    100% { transform: scale(1); }
+  }
+  .treat-card.treat-pop { animation: treatPop .42s cubic-bezier(.2,.9,.3,1); }
+  @keyframes treatFloat {
+    0% { opacity: 0; transform: translate(-50%, 6px) scale(.7); }
+    20% { opacity: 1; transform: translate(-50%, -6px) scale(1.1); }
+    100% { opacity: 0; transform: translate(-50%, -30px) scale(.95); }
+  }
+  .treat-float {
+    position: absolute; top: -6px; left: 50%; transform: translateX(-50%);
+    padding: 1px 6px; border-radius: 999px;
+    background: var(--ink); color: #fff3c4; font-size: 11px; font-weight: 900;
+    pointer-events: none; z-index: 4; white-space: nowrap;
+    animation: treatFloat .9s ease-out forwards;
+  }
   .home-btn-primary { background: #a94d18; color: #fff8ec; font-size: 16px !important; min-height: 50px !important; }
   .home-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .home-btn-sec {
@@ -433,14 +484,36 @@
       <h2 class="home-logo">CatBoard</h2>
       <p class="home-tagline">Encaixe os gatinhos na caixona!</p>
     </div>
-    <div class="home-hero-card">
-      <canvas id="homeHeroCanvas" width="136" height="84" aria-label="Diorama com gatinhos fofos dentro de uma caixona de papelão"></canvas>
+    <div class="home-best-pill" aria-label="Melhor pontuação">
+      <span class="hbp-star" aria-hidden="true">★</span>
+      <span class="hbp-label">BEST SCORE</span>
+      <strong id="hwBest">0</strong>
     </div>
-    <div class="home-wallet" aria-label="Carteira de ajudas">
-      <div><span>🌿 Catnip</span><strong id="hwRerolar">1</strong></div>
-      <div><span>🔴 Laser</span><strong id="hwDesfazer">1</strong></div>
-      <div><span>🥫 Churu</span><strong id="hwApagar">1</strong></div>
-      <div class="hw-best"><span>★ Best</span><strong id="hwBest">0</strong></div>
+    <div class="home-hero-card">
+      <canvas id="homeHeroCanvas" width="136" height="84" aria-label="Diorama interativo 3×3 com gatinhos dentro de uma caixona de papelão"></canvas>
+    </div>
+    <div class="home-treats" aria-label="Treats disponíveis">
+      <div class="treats-divider"><span>TREATS</span></div>
+      <div class="treats-grid">
+        <div id="treatCardRerolar" class="treat-card" data-treat="rerolar">
+          <span class="treat-crimp" aria-hidden="true"></span>
+          <span class="treat-ico" aria-hidden="true">🌿</span>
+          <strong id="hwRerolar" class="treat-qty">1</strong>
+          <span class="treat-name">Catnip</span>
+        </div>
+        <div id="treatCardDesfazer" class="treat-card" data-treat="desfazer">
+          <span class="treat-crimp" aria-hidden="true"></span>
+          <span class="treat-ico" aria-hidden="true">🔴</span>
+          <strong id="hwDesfazer" class="treat-qty">1</strong>
+          <span class="treat-name">Laser</span>
+        </div>
+        <div id="treatCardApagar" class="treat-card" data-treat="apagar">
+          <span class="treat-crimp" aria-hidden="true"></span>
+          <span class="treat-ico" aria-hidden="true">🥫</span>
+          <strong id="hwApagar" class="treat-qty">1</strong>
+          <span class="treat-name">Churu</span>
+        </div>
+      </div>
     </div>
     <button id="homePlayBtn" class="home-btn-primary" type="button">▶ Jogar</button>
     <button id="homeNewGameBtn" class="home-new-btn" type="button" hidden>↻ Nova partida</button>

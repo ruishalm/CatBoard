@@ -5025,12 +5025,22 @@ function pintarPerfil() {
   if (window.catboardAtualizarBotaoFimExtra) window.catboardAtualizarBotaoFimExtra();
   atualizarRoletaUI();
 }
-function podeGirarRoletaHoje() {
+const IS_DEV_HOST = /(^localhost$|^127\.0\.0\.1$|-dev\.web\.app$|-dev\.firebaseapp\.com$)/.test(location.hostname);
+const DEV_INFINITE_EMAILS = new Set(['ruishalm@gmail.com', 'rafa.cmunhoz@hotmail.com']);
+function isDevInfiniteWheel() {
+  if (!IS_DEV_HOST || !usuario) return false;
+  const email = String(usuario.email || '').toLowerCase();
+  return DEV_INFINITE_EMAILS.has(email) || new URLSearchParams(location.search).has('testwheel');
+}
+function podeGirarRoletaReal() {
   if (!usuario || !perfil) return false;
   const ultimo = perfil.dailyLastAt && perfil.dailyLastAt.toDate
     ? perfil.dailyLastAt.toDate() : null;
   if (!ultimo) return true;
   return diaUTC(ultimo) < diaUTC(new Date());
+}
+function podeGirarRoletaHoje() {
+  return podeGirarRoletaReal() || (!!usuario && !!perfil && isDevInfiniteWheel());
 }
 function isGoldenWheelDay() {
   if (!perfil) return false;
@@ -5070,8 +5080,15 @@ function atualizarRoletaUI() {
       btn.textContent = 'Tentar carregar perfil';
       if (sub) sub.textContent = 'Conectado com o Google, mas falhou ao ler o perfil.';
     }
+  } else if (window.catboardPendingDelivery) {
+    if (pawBtn) { pawBtn.hidden = true; pawBtn.disabled = false; pawBtn.classList.remove('golden'); }
+    btn.hidden = false;
+    btn.disabled = true;
+    btn.textContent = 'Feche para receber 🐾';
+    if (dTag) dTag.hidden = true;
   } else if (pode) {
     const golden = isGoldenWheelDay();
+    const modoTesteInfinito = !podeGirarRoletaReal() && isDevInfiniteWheel();
     if (dTag) dTag.hidden = !golden;
     if (pawBtn) {
       pawBtn.hidden = false;
@@ -5083,8 +5100,12 @@ function atualizarRoletaUI() {
       btn.disabled = false;
       btn.textContent = golden ? '★ Girar Roleta Dourada!' : 'Girar agora!';
     }
-    if (sub) sub.textContent = 'Sequência atual: ' + (perfil.dailyStreak || 0) + ' dia(s) · 1 giro grátis hoje.';
-    if (stEl && (!stEl.textContent || /Abrindo o login|Conectando|Perfil criado|Perfil carregado/.test(stEl.textContent))) {
+    if (sub) {
+      sub.textContent = modoTesteInfinito
+        ? ('Modo teste (dev): giros infinitos liberados 🧪 · Sequência: ' + (perfil.dailyStreak || 1) + ' dia(s).')
+        : ('Sequência atual: ' + (perfil.dailyStreak || 0) + ' dia(s) · 1 giro grátis hoje.');
+    }
+    if (stEl && (!stEl.textContent || /Abrindo o login|Conectando|Perfil criado|Perfil carregado|Você ganhou/.test(stEl.textContent))) {
       stEl.textContent = golden ? '★ Dia dourado! Toque na patinha!' : 'Toque na patinha para girar!';
     }
   } else {
@@ -5114,13 +5135,20 @@ window.catboardOnWheelButtonClick = async () => {
     }
     return;
   }
-  if (!podeGirarRoletaHoje() || !db || !fb || window.catboardWheelAnimPlaying) return;
+  if (!podeGirarRoletaHoje() || !db || !fb || window.catboardWheelAnimPlaying || window.catboardPendingDelivery) return;
   const btn = el('roletaGirarBtn');
   btn.disabled = true;
   const golden = isGoldenWheelDay();
   const targetIdx = golden ? 5 : Math.floor(Math.random() * 6);
   const prize = WHEEL_SLICES[targetIdx];
+  const giroReal = podeGirarRoletaReal();
   const savePrizeToCloud = async () => {
+    if (!giroReal && isDevInfiniteWheel()) {
+      if (window.catboardAddWalletReward) window.catboardAddWalletReward(prize.delta);
+      statusPerfil('Modo teste (dev): ' + prize.label + ' (' + prize.sub + ')!');
+      pintarPerfil();
+      return;
+    }
     try {
       const ref = fb.doc(db, 'users', usuario.uid);
       const ultimo = perfil.dailyLastAt && perfil.dailyLastAt.toDate

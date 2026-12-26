@@ -16,7 +16,7 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   [hidden] { display: none !important; }
   :root {
-    --w: min(100%, 430px, calc((100dvh - 238px) * .7083));
+    --w: min(100%, 430px, max(260px, calc((100dvh - 238px) * .7083)));
     --ink: #3b2219;
     --paper: #fff8ec;
     --panel: #fff3dd;
@@ -146,7 +146,8 @@
   }
   .overlay-sheet.aberto { opacity: 1; visibility: visible; pointer-events: auto; }
   .overlay-card {
-    width: 100%; max-width: 332px; max-height: calc(100dvh - 28px); overflow-y: auto; touch-action: pan-y;
+    width: 100%; max-width: 332px; max-height: calc(100dvh - 28px);
+    overflow-y: auto; overflow-x: hidden; touch-action: pan-y;
     background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 20px;
     padding: 16px 14px; box-shadow: 0 16px 36px rgba(59,34,25,.36);
     display: flex; flex-direction: column; gap: 10px; text-align: center;
@@ -158,7 +159,7 @@
   .overlay-card button { width: 100%; min-height: 46px; padding: 8px 14px; font-size: 14.5px; }
   .home-screen {
     position: fixed; inset: 0; z-index: 35; background: #f3e3cb;
-    display: flex; align-items: center; justify-content: center;
+    display: flex; align-items: flex-start; justify-content: center;
     padding: max(12px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom));
     overflow-y: auto; touch-action: pan-y;
     opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(-8px) scale(1.01);
@@ -168,7 +169,7 @@
     opacity: 1; visibility: visible; pointer-events: auto; transform: translateY(0) scale(1);
   }
   .home-inner {
-    width: 100%; max-width: 348px; display: flex; flex-direction: column; gap: 10px; text-align: center;
+    width: 100%; max-width: 348px; margin: auto 0; display: flex; flex-direction: column; gap: 10px; text-align: center;
   }
   .home-topbar {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -336,13 +337,13 @@
   .roleta-paw-btn.golden { background: #fff3c4; color: #3b2219; border-color: #8a5f00 !important; box-shadow: 0 4px 0 #8a5f00, 0 6px 16px rgba(138,95,0,.35); }
   #roletaCatCanvas {
     position: absolute; left: 50%; top: -64px; transform: translateX(-50%);
-    width: 360px; height: 340px; pointer-events: none; image-rendering: pixelated; z-index: 6;
+    width: min(328px, calc(100vw - 32px)); height: auto; aspect-ratio: 180 / 170;
+    pointer-events: none; image-rendering: pixelated; z-index: 6;
   }
   .home-delivery-canvas {
     position: fixed; inset: 0; width: 100vw; height: 100vh;
     pointer-events: none; z-index: 80; image-rendering: pixelated;
   }
-  .overlay-card { overflow: visible; }
   .roleta-status { font-size: 12.5px; font-weight: 700; min-height: 18px; }
   .roleta-dourada-tag {
     display: inline-block; margin: 0 auto; padding: 2px 9px; border-radius: 999px;
@@ -390,13 +391,13 @@
   .fim-tag-box { display: flex; flex-direction: column; gap: 6px; text-align: left; }
   .fim-tag-box label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; opacity: .72; }
   .fim-tag-box input {
-    width: 100%; min-height: 40px; padding: 6px 10px; font: inherit; font-size: 14px;
+    width: 100%; min-height: 40px; padding: 6px 10px; font: inherit; font-size: 16px;
     color: var(--ink); background: #fff; border: 2px solid rgba(59,34,25,.55); border-radius: 10px;
   }
   .fim-chips { display: flex; gap: 5px; flex-wrap: wrap; }
   .fim-chips button {
-    width: auto !important; min-height: 30px !important; padding: 3px 9px !important;
-    font-size: 11.5px !important; background: var(--panel); color: var(--ink);
+    width: auto !important; min-height: 36px !important; padding: 4px 10px !important;
+    font-size: 12px !important; background: var(--panel); color: var(--ink);
     border: 1.5px solid rgba(59,34,25,.55);
   }
   .fim-ranking-wrap {
@@ -467,6 +468,34 @@
   footer p {
     min-height: 20px; margin: 0; display: flex; align-items: center; justify-content: center;
     font-size: 13px; line-height: 1.35; text-align: center; opacity: .82;
+  }
+  @media (max-width: 350px) {
+    .stats { gap: 4px; }
+    .stat { min-height: 42px; padding: 3px 4px; }
+    .stat > span { font-size: 8.5px; }
+    .stat strong { font-size: 15px; gap: 2px; }
+    .stat strong small { font-size: 8.5px; }
+    .ajudas { gap: 4px; }
+    .ajudas button { font-size: 11.5px; padding: 4px 3px; }
+    .home-logo { font-size: 30px; }
+    .treats-grid { gap: 5px; }
+    .treat-card { padding: 0 4px 6px; }
+    .treat-crimp { width: calc(100% + 8px); margin: 0 -4px 3px; }
+  }
+  @media (max-height: 660px) {
+    .home-inner { gap: 7px; }
+    .home-logo { font-size: 29px; }
+    .home-hero-card { padding: 6px 6px 4px; }
+    #homeHeroCanvas { width: 236px; }
+    .roleta-wrap { width: 204px; height: 204px; margin: 46px auto 0; }
+    #roletaCanvas { width: 204px; height: 204px; }
+    .roleta-paw-btn { width: 68px !important; height: 68px !important; min-height: 68px !important; }
+    #roletaCatCanvas { top: -54px; width: min(286px, calc(100vw - 32px)); }
+    .overlay-card { padding: 12px 12px; gap: 7px; }
+  }
+  @media (max-height: 520px) and (orientation: landscape) {
+    :root { --w: min(100%, 340px); }
+    body { justify-content: flex-start; overflow-y: auto; touch-action: pan-y; }
   }
 </style>
 </head>

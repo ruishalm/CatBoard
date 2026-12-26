@@ -5073,19 +5073,28 @@ function popTreatCard(cardId, deltaAmt, key) {
 }
 let deliveryCancelFn = null;
 let deliveryMischiefBag = [];
-function nextMischief() {
-  if (!deliveryMischiefBag.length) {
-    deliveryMischiefBag = [
-      'spin_btn', 'toggle_sound', 'steal_food', 'box_tussle',
-      'knock_treat', 'tilt_best', 'glass_tap', 'nap_play',
-      'headbutt_profile', 'peek_exit',
-    ];
-    for (let i = deliveryMischiefBag.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [deliveryMischiefBag[i], deliveryMischiefBag[j]] = [deliveryMischiefBag[j], deliveryMischiefBag[i]];
-    }
+function refillMischiefBag() {
+  deliveryMischiefBag = [
+    'spin_btn', 'toggle_sound', 'steal_food', 'box_tussle',
+    'knock_treat', 'tilt_best', 'glass_tap', 'nap_play',
+    'headbutt_profile', 'peek_exit',
+  ];
+  for (let i = deliveryMischiefBag.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deliveryMischiefBag[i], deliveryMischiefBag[j]] = [deliveryMischiefBag[j], deliveryMischiefBag[i]];
   }
-  return deliveryMischiefBag.pop();
+}
+// Sorteia N travessuras do saco embaralhado, sem repetir na mesma entrega
+// (mesmo quando o saco esvazia e reabastece no meio do sorteio).
+function nextMischiefs(count) {
+  const picked = [];
+  while (picked.length < count) {
+    if (!deliveryMischiefBag.length) refillMischiefBag();
+    const idx = deliveryMischiefBag.findIndex(m => !picked.includes(m));
+    if (idx === -1) { refillMischiefBag(); continue; }
+    picked.push(deliveryMischiefBag.splice(idx, 1)[0]);
+  }
+  return picked;
 }
 function cancelHomeDelivery() {
   if (deliveryCancelFn) {
@@ -5152,8 +5161,8 @@ function startHomeDelivery(pend) {
     addPause(340, i < stops.length - 1);
   }
 
-  // Sorteia 1 travessura de um saco embaralhado antes de sair pela esquerda!
-  const mischief = nextMischief();
+  // Sorteia 2 travessuras de um saco embaralhado, sem repetir, antes de sair pela esquerda!
+  const mischiefs = nextMischiefs(2);
   let soundBackup = null;
   let soundBtnRef = null;
   const restoreSoundVisual = () => {
@@ -5184,6 +5193,7 @@ function startHomeDelivery(pend) {
   let exitSpeedMul = 1;
   let doPeekExit = false;
 
+  const addMischief = mischief => {
   if (mischief === 'spin_btn') {
     const ids = ['homePlayBtn', 'homeWheelBtn', 'homeBookBtn'];
     const pickId = ids[Math.floor(Math.random() * ids.length)];
@@ -5259,7 +5269,7 @@ function startHomeDelivery(pend) {
         knockedCard.classList.remove('treat-nudge-1', 'treat-nudge-2', 'treat-nudge-3', 'treat-nudge-4');
         triggerBtnClass(knockedCard, 'treat-fall-off', 1900);
       }});
-      exitSpeedMul = 2.3;
+      exitSpeedMul = Math.max(exitSpeedMul, 2.3);
     }
   } else if (mischief === 'tilt_best') {
     const bestEl = document.querySelector('.home-best-pill');
@@ -5291,7 +5301,7 @@ function startHomeDelivery(pend) {
       addWalk(pos.x, pos.y - 8, 760, false, null);
       addPause(1300, false, { nap: true });
       addPause(340, false, { startle: true, faceCamera: true, onStart: () => tocarTicRoleta(true) });
-      exitSpeedMul = 2.0;
+      exitSpeedMul = Math.max(exitSpeedMul, 2.0);
     }
   } else if (mischief === 'headbutt_profile') {
     const chipEl = document.getElementById('homeProfileChip');
@@ -5306,6 +5316,8 @@ function startHomeDelivery(pend) {
   } else if (mischief === 'peek_exit') {
     doPeekExit = true;
   }
+  };
+  mischiefs.forEach(addMischief);
 
   // Por fim sai caminhando (ou correndo!) pela borda ESQUERDA!
   const exitY = stops[stops.length - 1].y;

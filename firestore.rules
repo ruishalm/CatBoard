@@ -37,11 +37,11 @@ rules_version = '2';
 // Access: publicly readable (global ranking modal); writes owner-only, monotonic best score; delete denied.
 // Fields:
 //   - uid: string (required, immutable, == {uid})
-//   - displayName: string (required, 1..40 chars)
+//   - displayName: string (required, 1..40 chars, sem < >)
 //   - photoURL: string | null (required, null or https:// URL <= 500 chars)
-//   - pontos: int (required, 1..50000, monotonic non-decreasing on update; <= turnos * 150 + 200)
-//   - turnos: int (required, 1..100000)
-//   - linhas: int (required, 0..100000; <= turnos * 3)
+//   - pontos: int (required, 1..25000, monotonic non-decreasing on update; <= turnos * 75 + 300)
+//   - turnos: int (required, 1..10000)
+//   - linhas: int (required, 0..20000; <= turnos * 2 + 4)
 //   - tag: string (required, 0..24 chars)
 //   - updatedAt: timestamp (required, == request.time on create/update)
 //
@@ -154,13 +154,15 @@ service cloud.firestore {
            ])
         && d.uid is string && d.uid == uid
         && d.displayName is string && d.displayName.size() >= 1 && d.displayName.size() <= 40
+        && d.displayName.matches('^[^<>]*$')
         && isValidHttpsUrlOrNull(d.photoURL)
-        && inteiroFaixa(d.pontos, 1, 50000)
-        && inteiroFaixa(d.turnos, 1, 100000)
-        && inteiroFaixa(d.linhas, 0, 100000)
-        && d.pontos <= d.turnos * 150 + 200
-        && d.linhas <= d.turnos * 3
+        && inteiroFaixa(d.pontos, 1, 25000)
+        && inteiroFaixa(d.turnos, 1, 10000)
+        && inteiroFaixa(d.linhas, 0, 20000)
+        && d.pontos <= d.turnos * 75 + 300
+        && d.linhas <= d.turnos * 2 + 4
         && d.tag is string && d.tag.size() >= 0 && d.tag.size() <= 24
+        && d.tag.matches('^[^<>]*$')
         && d.updatedAt == request.time;
     }
 

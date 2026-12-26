@@ -262,6 +262,18 @@
     pointer-events: none; z-index: 4; white-space: nowrap;
     animation: treatFloat .9s ease-out forwards;
   }
+  @keyframes catSlapSpin {
+    0% { transform: rotate(0deg); }
+    70% { transform: rotate(376deg); }
+    100% { transform: rotate(360deg); }
+  }
+  .cat-slap-spin { animation: catSlapSpin .72s cubic-bezier(.22,1,.36,1); transform-origin: center center; }
+  @keyframes catSlapWiggle {
+    0%, 100% { transform: rotate(0deg) scale(1); }
+    25% { transform: rotate(-14deg) scale(1.12); }
+    60% { transform: rotate(12deg) scale(1.06); }
+  }
+  .cat-slap-wiggle { animation: catSlapWiggle .42s ease-out; transform-origin: center center; }
   .home-btn-primary { background: #a94d18; color: #fff8ec; font-size: 16px !important; min-height: 50px !important; }
   .home-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .home-btn-sec {
@@ -2280,13 +2292,15 @@ function drawBoxBack(hl) {
   const backWalls = BOX_WALLS.map(wallInfo).filter(w => !w.isFront).sort((a, b) => a.depth - b.depth);
   for (const w of backWalls) {
     const nx = w.normal[0], ny = w.normal[1];
-    // aba aberta pra fora/cima
-    drawWorldPoly(lctx, [
-      [w.a[0], w.a[1], WALL_H],
-      [w.b[0], w.b[1], WALL_H],
-      [w.b[0] + nx * 18, w.b[1] + ny * 18, WALL_H + 6],
-      [w.a[0] + nx * 18, w.a[1] + ny * 18, WALL_H + 6],
-    ], w.flapFill, 'rgba(110,64,24,.55)');
+    // aba aberta pra fora/cima (some quando a caixa fecha/empacota!)
+    if (packAnim.mode === 'open') {
+      drawWorldPoly(lctx, [
+        [w.a[0], w.a[1], WALL_H],
+        [w.b[0], w.b[1], WALL_H],
+        [w.b[0] + nx * 18, w.b[1] + ny * 18, WALL_H + 6],
+        [w.a[0] + nx * 18, w.a[1] + ny * 18, WALL_H + 6],
+      ], w.flapFill, 'rgba(110,64,24,.55)');
+    }
     // parede interna
     drawWorldPoly(lctx, [
       [w.a[0], w.a[1], 0],
@@ -2717,18 +2731,20 @@ function drawTussleCloud(targetCtx, wx, wy, now, breeds, scale = 1.0) {
     targetCtx.beginPath(); targetCtx.arc(px, py, rr, 0, Math.PI * 2); targetCtx.fill();
   }
 
-  // 2. rabinhos, patinhas e cabecinhas reais (nas CORES REAIS dos gatos brigando!) saindo pra fora
+  // 2. rabinhos, patinhas e cabecinhas reais (maiores e a 50% da velocidade da nuvem!)
+  const tPeek = t * 0.5;
   const peekCount = scale >= 0.9 ? 6 : 4;
+  const peekScale = Math.max(1.18, scale * 1.42);
   for (let i = 0; i < peekCount; i++) {
     const bIdx = bList[i % bList.length];
-    const ang = t * (i % 2 === 0 ? 0.55 : -0.45) + i * (Math.PI * 2 / peekCount);
-    const out = (21 + Math.sin(t * 2.1 + i * 1.9) * 6) * scale;
+    const ang = tPeek * (i % 2 === 0 ? 0.55 : -0.45) + i * (Math.PI * 2 / peekCount);
+    const out = (23 + Math.sin(tPeek * 2.1 + i * 1.9) * 6) * scale;
     const ox = wx + Math.cos(ang) * out;
     const oy = wy + Math.sin(ang) * out;
-    const oz = (7 + Math.abs(Math.sin(t * 2.6 + i)) * 7) * Math.max(0.75, scale);
+    const oz = (7 + Math.abs(Math.sin(tPeek * 2.6 + i)) * 7) * Math.max(0.82, scale);
     const key = i % 3 === 0 ? 'headPeek' : i % 3 === 1 ? 'tailPeek' : 'paw';
     const item = getSliceSheet(key, bIdx, false, false);
-    drawStackObject(targetCtx, item, ox, oy, oz, ang + Math.PI / 2, Math.max(0.78, scale));
+    drawStackObject(targetCtx, item, ox, oy, oz, ang + Math.PI / 2, peekScale);
   }
 
   // 3. estrelinhas / faíscas cartoon nas bordas
@@ -3676,7 +3692,60 @@ let heroNextTussleAt = 0;
 let heroShake = null;
 let heroNextShakeAt = 0;
 let heroBellyUntil = 0;
+let heroAngryUntil = 0;
 let heroLastNow = 0;
+
+window.catboardHeroAngry = (ms = 2400) => {
+  heroAngryUntil = Math.max(heroAngryUntil, performance.now() + ms);
+};
+window.catboardHeroGuestTussle = (catIdx = 0, ms = 1500) => {
+  if (heroShake) return false;
+  const target = heroCats[catIdx] || heroCats[0];
+  if (!target) return false;
+  const now = performance.now();
+  heroTussle = { a: target, b: null, breeds: [target.breed, 0], start: now, end: now + ms };
+  heroNextTussleAt = now + ms + 7500 + Math.random() * 4000;
+  return true;
+};
+window.catboardHeroBowlScreenPos = () => {
+  if (!homeHeroCanvas) return null;
+  const r = homeHeroCanvas.getBoundingClientRect();
+  const p = projectAtTurn(HERO_BOWL.wx, HERO_BOWL.wy, 2, BASE_TURN, HERO_CX, HERO_CY);
+  return { x: r.left + (p.x / 136) * r.width, y: r.top + (p.y / 84) * r.height };
+};
+window.catboardHeroCatScreenPos = (catIdx = 0) => {
+  if (!homeHeroCanvas) return null;
+  const target = heroCats[catIdx] || heroCats[0];
+  if (!target) return null;
+  const r = homeHeroCanvas.getBoundingClientRect();
+  const p = projectAtTurn(target.wx, target.wy, 6, BASE_TURN, HERO_CX, HERO_CY);
+  return { x: r.left + (p.x / 136) * r.width, y: r.top + (p.y / 84) * r.height };
+};
+function drawHeroAngryPuffs(now, ox, oy) {
+  for (let i = 0; i < heroCats.length; i++) {
+    const cat = heroCats[i];
+    if (cat.wanderer && cat.wState !== 'idle') continue;
+    const p = projectAtTurn(cat.wx, cat.wy, 16, BASE_TURN, HERO_CX + ox, HERO_CY + oy);
+    const cyc = ((now / 650) + i * 0.37) % 1;
+    const px = Math.round(p.x + Math.sin(now / 110 + i * 2) * 2.5);
+    const py = Math.round(p.y - 2 - cyc * 9);
+    // nuvenzinha de fumacinha de raiva
+    heroCtx.save();
+    heroCtx.globalAlpha = Math.max(0.25, 1 - cyc * 0.75);
+    heroCtx.fillStyle = OUTLINE;
+    heroCtx.beginPath(); heroCtx.arc(px, py, 4.2, 0, Math.PI * 2); heroCtx.fill();
+    heroCtx.fillStyle = '#d7d1cc';
+    heroCtx.beginPath(); heroCtx.arc(px, py, 3, 0, Math.PI * 2); heroCtx.fill();
+    heroCtx.restore();
+    // ícone 💢 pixelado bem nítido acima da cabeça
+    const ax = Math.round(p.x + 6), ay = Math.round(p.y - 6 + Math.sin(now / 90 + i) * 1);
+    heroCtx.fillStyle = OUTLINE; heroCtx.fillRect(ax - 3, ay - 3, 7, 7);
+    heroCtx.fillStyle = '#e03131';
+    heroCtx.fillRect(ax - 2, ay - 2, 2, 2); heroCtx.fillRect(ax + 1, ay - 2, 2, 2);
+    heroCtx.fillRect(ax - 2, ay + 1, 2, 2); heroCtx.fillRect(ax + 1, ay + 1, 2, 2);
+    heroCtx.fillStyle = '#fff8ec'; heroCtx.fillRect(ax, ay, 1, 1);
+  }
+}
 
 function heroCatCenter(cat, gx = cat.gx, gy = cat.gy) {
   let sx = 0, sy = 0;
@@ -3978,9 +4047,11 @@ function compositeHeroOutline() {
   heroCtx.drawImage(heroOutline, 0, 0);
   heroCtx.drawImage(heroStack, 0, 0);
 }
-function drawHeroTussleCloud(wx, wy, now, ox, oy) {
+function drawHeroTussleCloud(wx, wy, now, ox, oy, breeds) {
   const c = projectAtTurn(wx, wy, 9, BASE_TURN, HERO_CX + ox, HERO_CY + oy);
   const t = now / 95;
+  const tPeek = t * 0.5; // 50% da velocidade das nuvenzinhas!
+  const bList = (breeds && breeds.length) ? breeds : [0, 5];
   const puffs = [[0,0,10,'#FFFDF7'],[-7,-3,7,'#F1E3CC'],[7,-2,7,'#FFFDF7'],[-5,4,6,'#FFFDF7'],[6,4,6,'#E5E0D8']];
   for (let i = 0; i < puffs.length; i++) {
     const [dx, dy, r, col] = puffs[i];
@@ -3989,12 +4060,25 @@ function drawHeroTussleCloud(wx, wy, now, ox, oy) {
     heroCtx.fillStyle = OUTLINE; heroCtx.beginPath(); heroCtx.arc(px, py, r + 1.2, 0, Math.PI * 2); heroCtx.fill();
     heroCtx.fillStyle = col; heroCtx.beginPath(); heroCtx.arc(px, py, r, 0, Math.PI * 2); heroCtx.fill();
   }
-  const pColors = ['#e0894c', '#3c393d', '#f7ede0'];
-  for (let k = 0; k < 3; k++) {
-    const ang = t * 2.3 + k * ((Math.PI * 2) / 3);
-    const lx = Math.round(c.x + Math.cos(ang) * 11), ly = Math.round(c.y + Math.sin(ang) * 8);
-    heroCtx.fillStyle = OUTLINE; heroCtx.fillRect(lx - 2, ly - 2, 5, 5);
-    heroCtx.fillStyle = pColors[k]; heroCtx.fillRect(lx - 1, ly - 1, 3, 3);
+  // carinhas, patinhas e rabinhos voxel reais maiores a 50% da velocidade
+  heroStackCtx.clearRect(0, 0, 136, 84);
+  for (let k = 0; k < 4; k++) {
+    const bIdx = bList[k % bList.length];
+    const ang = tPeek * (k % 2 === 0 ? 0.6 : -0.5) + k * (Math.PI / 2);
+    const out = 16 + Math.sin(tPeek * 2.0 + k * 1.7) * 3.5;
+    const lx = wx + Math.cos(ang) * out;
+    const ly = wy + Math.sin(ang) * out;
+    const lz = 6 + Math.abs(Math.sin(tPeek * 2.4 + k)) * 4;
+    const key = k % 3 === 0 ? 'headPeek' : k % 3 === 1 ? 'paw' : 'tailPeek';
+    drawStackObjectAt(heroStackCtx, getSliceSheet(key, bIdx, false, false), lx, ly, lz, ang + Math.PI / 2, 0.95, BASE_TURN, HERO_CX + ox, HERO_CY + oy, false);
+  }
+  compositeHeroOutline();
+  // faíscas cartoon discretas
+  for (let i = 0; i < 3; i++) {
+    const ang = tPeek * 0.95 + i * ((Math.PI * 2) / 3);
+    const sx = Math.round(c.x + Math.cos(ang) * 15), sy = Math.round(c.y + Math.sin(ang) * 11);
+    heroCtx.fillStyle = i % 2 === 0 ? '#F5C542' : '#EB5E78';
+    heroCtx.fillRect(sx - 2, sy, 5, 1); heroCtx.fillRect(sx, sy - 2, 1, 5);
   }
 }
 function drawHeroBellyPaws(wx, wy, now, ox, oy) {
@@ -4076,9 +4160,11 @@ function renderHeroDiorama(now) {
   heroCtx.fillRect(0, 0, 136, 84);
   // sombra suave da caixona miniatura
   drawHeroPoly([[-H - 4, -H + 4, -1], [H + 4, -H + 4, -1], [H + 4, H + 6, -1], [-H - 4, H + 6, -1]], 'rgba(90,50,15,.15)', null, ox * 0.5, oy * 0.5);
-  // paredes traseiras
-  drawHeroPoly([[-H, -H, WH], [H, -H, WH], [H, -H - 9, WH + 4], [-H, -H - 9, WH + 4]], '#c99254', 'rgba(110,64,24,.55)', ox, oy);
-  drawHeroPoly([[H, -H, WH], [H, H, WH], [H + 9, H, WH + 4], [H + 9, -H, WH + 4]], '#ce995d', 'rgba(110,64,24,.55)', ox, oy);
+  // paredes traseiras (abas abertas somem quando a caixa está fechando/fechada!)
+  if (closeT <= 0.01) {
+    drawHeroPoly([[-H, -H, WH], [H, -H, WH], [H, -H - 9, WH + 4], [-H, -H - 9, WH + 4]], '#c99254', 'rgba(110,64,24,.55)', ox, oy);
+    drawHeroPoly([[H, -H, WH], [H, H, WH], [H + 9, H, WH + 4], [H + 9, -H, WH + 4]], '#ce995d', 'rgba(110,64,24,.55)', ox, oy);
+  }
   drawHeroPoly([[-H, -H, 0], [H, -H, 0], [H, -H, WH], [-H, -H, WH]], '#b57f42', 'rgba(110,64,24,.55)', ox, oy);
   drawHeroPoly([[H, -H, 0], [H, H, 0], [H, H, WH], [H, -H, WH]], '#bd8547', 'rgba(110,64,24,.55)', ox, oy);
   // chão 3x3 da caixona hero
@@ -4151,7 +4237,13 @@ function renderHeroDiorama(now) {
       });
     }
     if (heroTussle) {
-      drawHeroTussleCloud((heroTussle.a.wx + heroTussle.b.wx) / 2, (heroTussle.a.wy + heroTussle.b.wy) / 2, now, ox, oy);
+      const twx = heroTussle.b ? (heroTussle.a.wx + heroTussle.b.wx) / 2 : heroTussle.a.wx;
+      const twy = heroTussle.b ? (heroTussle.a.wy + heroTussle.b.wy) / 2 : heroTussle.a.wy;
+      const tBreeds = heroTussle.breeds || (heroTussle.b ? [heroTussle.a.breed, heroTussle.b.breed] : [heroTussle.a.breed, 0]);
+      drawHeroTussleCloud(twx, twy, now, ox, oy, tBreeds);
+    }
+    if (now < heroAngryUntil) {
+      drawHeroAngryPuffs(now, ox, oy);
     }
     if (closeT > 0.01) drawHeroSealedFlaps(closeT, ox, oy);
     else {
@@ -4214,6 +4306,8 @@ function setHomeView(open) {
     const newBtn = document.getElementById('homeNewGameBtn');
     if (newBtn) newBtn.hidden = !(turns > 0 && !over);
     startHeroLoop();
+  } else if (typeof cancelHomeDelivery === 'function') {
+    cancelHomeDelivery();
   }
 }
 function setOverlayOpen(el, open) {
@@ -4471,75 +4565,122 @@ function wheelCatReset() {
   wheelCat.slapped = false;
   if (rCatCtx) rCatCtx.clearRect(0, 0, 180, 170);
 }
+/* Orientação do modelo voxel cat1 (+Y local = focinho):
+   catScreenAngle(0) = direita, PI/2 = baixo, PI = esquerda, -PI/2 = cima. */
+function catScreenAngle(screenDir) {
+  return screenDir - Math.PI / 2 - BASE_TURN;
+}
+function drawCatWalkingPaws(targetCtx, cx, cy, walkPhase, moving, scale = 1) {
+  // 4 patinhas pixeladas aconchegadas sob o corpo do gato (par dianteiro/traseiro alternando no passo)
+  const defs = [
+    { dx: -5.2, dy: 2.6, ph: 0 },
+    { dx: 3.4,  dy: 2.6, ph: Math.PI },
+    { dx: -3.2, dy: 4.2, ph: Math.PI },
+    { dx: 5.0,  dy: 4.2, ph: 0 },
+  ];
+  const pw = Math.max(2, Math.round(3.0 * scale));
+  const ph = Math.max(2, Math.round(2.8 * scale));
+  for (let i = 0; i < defs.length; i++) {
+    const d = defs[i];
+    const swing = moving ? Math.sin(walkPhase + d.ph) * 2.4 * scale : 0;
+    const stepUp = moving ? Math.max(0, Math.cos(walkPhase + d.ph)) * 2.2 * scale : 0;
+    const px = Math.round(cx + d.dx * scale + swing - pw / 2);
+    const py = Math.round(cy + d.dy * scale - stepUp - ph / 2);
+    targetCtx.fillStyle = OUTLINE;
+    targetCtx.fillRect(px - 1, py - 1, pw + 2, ph + 2);
+    targetCtx.fillStyle = '#fff5e4';
+    targetCtx.fillRect(px, py, pw, ph);
+    targetCtx.fillStyle = '#f28fa8';
+    targetCtx.fillRect(px + Math.floor(pw / 2), py + ph - 1, 1, 1);
+  }
+}
 function renderWheelCat(now) {
   if (!rCatCtx || !roletaOverlay.classList.contains('aberto')) { wheelCatRafId = 0; return; }
   rCatCtx.clearRect(0, 0, 180, 170);
   if (wheelCat.state === 'gone') { wheelCatRafId = requestAnimationFrame(renderWheelCat); return; }
 
-  let x = 90, y = 21, liftZ = 0, selfAng = 0, drawToken = false, showSlap = false, pawRaise = 0;
+  let x = 90, y = 21, liftZ = 0, selfAng = catScreenAngle(Math.PI * 0.78), drawToken = false;
+  let showSlap = false, slapPx = x, slapPy = y, walkMoving = false, walkPhase = now / 70, tokenDx = -11;
   if (wheelCat.state === 'idle') {
-    liftZ = REDUCED ? 0 : Math.sin(now / 420) * 0.8;
-    selfAng = Math.sin(now / 900) * 0.08;
+    liftZ = REDUCED ? 0 : Math.sin(now / 420) * 0.6;
+    selfAng = catScreenAngle(Math.PI * 0.78) + Math.sin(now / 950) * 0.06;
   } else if (wheelCat.state === 'slap') {
-    const t = Math.min(1, (now - wheelCat.start) / 420);
-    if (t < 0.5) {
-      pawRaise = t / 0.5;
-      liftZ = pawRaise * 5;
-      selfAng = -0.25 * pawRaise;
+    const t = Math.min(1, (now - wheelCat.start) / 480);
+    if (t < 0.42) {
+      // ergue a patinha no lado ESQUERDO preparando o tapão no sentido horário
+      const e = t / 0.42;
+      slapPx = x - 11;
+      slapPy = y - 2 - e * 10;
+      liftZ = e * 2.5;
+      selfAng = catScreenAngle(Math.PI * 0.88);
     } else {
-      const k = (t - 0.5) / 0.5;
-      pawRaise = Math.max(0, 1 - k * 2.2);
-      liftZ = Math.max(0, (1 - k) * 2);
-      selfAng = 0.25 * (1 - k);
-      if (k < 0.7) showSlap = true;
+      // varre da ESQUERDA para a DIREITA raspando o topo da roleta (sentido horário!)
+      const k = (t - 0.42) / 0.58;
+      const e = 1 - Math.pow(1 - k, 2);
+      slapPx = x - 11 + e * 26;
+      slapPy = y - 10 + Math.sin(e * Math.PI) * 18;
+      liftZ = (1 - e) * 2.0;
+      selfAng = catScreenAngle(Math.PI * (0.88 - e * 0.68));
+      if (k < 0.88) showSlap = true;
     }
   } else if (wheelCat.state === 'watching') {
-    liftZ = Math.abs(Math.sin(now / 110)) * 3.2;
-    selfAng = Math.sin(now / 150) * 0.14;
+    liftZ = Math.abs(Math.sin(now / 120)) * 2.4;
+    selfAng = catScreenAngle(Math.PI * 0.78) + Math.sin(now / 160) * 0.12;
   } else if (wheelCat.state === 'fetch') {
     const t = Math.min(1, (now - wheelCat.start) / 650);
+    walkMoving = true;
     if (t < 0.45) {
       const e = t / 0.45;
       y = 21 + e * 18;
-      liftZ = Math.sin(e * Math.PI) * 9;
-      selfAng = 0.12;
+      liftZ = Math.abs(Math.sin(e * Math.PI * 2)) * 3.5;
+      selfAng = catScreenAngle(Math.PI * 0.62);
     } else {
       const e = (t - 0.45) / 0.55;
       y = 39 - e * 15;
-      liftZ = Math.sin(e * Math.PI) * 8;
+      liftZ = Math.abs(Math.sin(e * Math.PI * 2)) * 3.2;
+      selfAng = catScreenAngle(Math.PI * 0.2);
       drawToken = true;
+      tokenDx = 10;
     }
   } else if (wheelCat.state === 'leap_out') {
-    const t = Math.min(1, (now - wheelCat.start) / 820);
+    // Sai ANDANDO/TROTANDO com patinhas pela direita (sem modo voo!)
+    const t = Math.min(1, (now - wheelCat.start) / 1150);
     x = 90 + t * 98;
-    y = 24 + Math.pow(t, 1.3) * 22;
-    liftZ = Math.sin(t * Math.PI) * 24;
-    selfAng = -Math.PI / 2;
+    y = 24 + t * 4;
+    walkMoving = true;
+    walkPhase = (now - wheelCat.start) / 55;
+    liftZ = Math.abs(Math.sin(walkPhase)) * 1.9;
+    selfAng = catScreenAngle(0); // focinho reto pra direita
     drawToken = true;
+    tokenDx = 12;
   }
 
+  // patinhas sempre apoiadas logo embaixo do corpo voxel
+  drawCatWalkingPaws(rCatCtx, x, y - liftZ * 0.4, walkPhase, walkMoving, 1.05);
   rCatStackCtx.clearRect(0, 0, 180, 170);
   drawStackObjectAt(rCatStackCtx, getSliceSheet('cat1', 0, false, false), 0, 0, liftZ, selfAng, 1.15, BASE_TURN, x, y, false);
   compositeCatCanvas(rCatCtx, 180, 170, rCatStack, rCatOutline, rCatOutCtx);
 
-  // patinha erguida dando o tapão na roleta
+  // patinha dando o tapão da ESQUERDA pra DIREITA (sentido horário da roleta)
   if (wheelCat.state === 'slap') {
-    const px = Math.round(x + 8), py = Math.round(y - 6 - liftZ - pawRaise * 10);
-    rCatCtx.fillStyle = OUTLINE; rCatCtx.fillRect(px - 2, py - 2, 7, 7);
-    rCatCtx.fillStyle = '#fff5e4'; rCatCtx.fillRect(px - 1, py - 1, 5, 5);
-    rCatCtx.fillStyle = '#f59ab0'; rCatCtx.fillRect(px, py + 1, 3, 2);
+    const px = Math.round(slapPx), py = Math.round(slapPy);
+    rCatCtx.fillStyle = OUTLINE; rCatCtx.fillRect(px - 3, py - 3, 7, 7);
+    rCatCtx.fillStyle = '#fff5e4'; rCatCtx.fillRect(px - 2, py - 2, 5, 5);
+    rCatCtx.fillStyle = '#f28fa8'; rCatCtx.fillRect(px - 1, py, 3, 2);
   }
   if (showSlap) {
     rCatCtx.strokeStyle = OUTLINE; rCatCtx.lineWidth = 2;
     rCatCtx.beginPath();
-    rCatCtx.moveTo(x - 18, y + 6); rCatCtx.lineTo(x - 24, y + 2);
-    rCatCtx.moveTo(x + 18, y + 6); rCatCtx.lineTo(x + 25, y + 2);
-    rCatCtx.moveTo(x + 14, y + 12); rCatCtx.lineTo(x + 22, y + 14);
+    rCatCtx.arc(90, 92, 65, -Math.PI * 0.64, -Math.PI * 0.40);
+    rCatCtx.stroke();
+    // pontinha de seta apontando pra direita (sentido horário)
+    rCatCtx.beginPath();
+    rCatCtx.moveTo(106, 26); rCatCtx.lineTo(112, 31); rCatCtx.lineTo(104, 33);
     rCatCtx.stroke();
     rCatCtx.lineWidth = 1;
   }
   if (drawToken) {
-    drawPrizeToken(rCatCtx, wheelCat.prizeKind, x + (wheelCat.state === 'leap_out' ? 12 : 0), y - liftZ + 2);
+    drawPrizeToken(rCatCtx, wheelCat.prizeKind, x + tokenDx, y - liftZ + 2);
   }
   wheelCatRafId = requestAnimationFrame(renderWheelCat);
 }
@@ -4599,10 +4740,10 @@ window.catboardStartWheelSequence = (targetIdx, prize, onSaveAsync) => {
         wheelCat.state = 'leap_out';
         wheelCat.start = performance.now();
         tocarTicRoleta(true);
-        setTimeout(finishSequence, 840);
+        setTimeout(finishSequence, 1180);
       }, 650);
     });
-  }, 240);
+  }, 420);
 };
 
 /* ---------- Entrega animada do gatinho na Home (entra pela direita, sai pela esquerda) ---------- */
@@ -4629,7 +4770,27 @@ function popTreatCard(cardId, deltaAmt, key) {
   card.appendChild(fl);
   setTimeout(() => { fl.remove(); card.classList.remove('treat-pop'); }, 950);
 }
+let deliveryCancelFn = null;
+let deliveryMischiefBag = [];
+function nextMischief() {
+  if (!deliveryMischiefBag.length) {
+    deliveryMischiefBag = ['spin_btn', 'toggle_sound', 'steal_food', 'box_tussle'];
+    for (let i = deliveryMischiefBag.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [deliveryMischiefBag[i], deliveryMischiefBag[j]] = [deliveryMischiefBag[j], deliveryMischiefBag[i]];
+    }
+  }
+  return deliveryMischiefBag.pop();
+}
+function cancelHomeDelivery() {
+  if (deliveryCancelFn) {
+    const fn = deliveryCancelFn;
+    deliveryCancelFn = null;
+    fn();
+  }
+}
 function startHomeDelivery(pend) {
+  cancelHomeDelivery();
   const keys = [
     { key: 'apagar', cardId: 'treatCardApagar', amt: +pend.delta.apagar || 0 },
     { key: 'desfazer', cardId: 'treatCardDesfazer', amt: +pend.delta.desfazer || 0 },
@@ -4653,53 +4814,192 @@ function startHomeDelivery(pend) {
   delStackCtx.imageSmoothingEnabled = false;
   delOutCtx.imageSmoothingEnabled = false;
 
+  const toLogical = (sx, sy) => ({ x: sx / 2, y: sy / 2 });
+  const centerOf = id => {
+    const el = document.getElementById(id);
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return toLogical(r.left + r.width / 2, r.top + r.height / 2);
+  };
   const stops = keys.map(t => {
     const el = document.getElementById(t.cardId);
     const r = el ? el.getBoundingClientRect() : { left: vw / 2 - 20, top: vh * 0.52, width: 80, height: 60 };
     return { ...t, x: (r.left + r.width / 2) / 2, y: (r.top + 8) / 2 };
   }).sort((a, b) => b.x - a.x); // direita -> esquerda!
 
-  const firstY = stops[0].y;
-  const path = [{ x: lw + 18, y: firstY - 22, dur: 460, drop: null }];
+  const walkDur = (ax, ay, bx, by, minMs = 420) => Math.max(minMs, Math.round((Math.hypot(bx - ax, by - ay) / 52) * 1000));
+  const steps = [];
+  let curX = lw + 18, curY = stops[0].y;
+  const addWalk = (tx, ty, minMs, carry, onArrive) => {
+    steps.push({ kind: 'walk', ax: curX, ay: curY, bx: tx, by: ty, dur: walkDur(curX, curY, tx, ty, minMs), carry, onArrive });
+    curX = tx; curY = ty;
+  };
+  const addPause = (dur, carry, opts = {}) => {
+    steps.push({ kind: 'pause', x: curX, y: curY, dur, carry, ...opts });
+  };
+
   for (let i = 0; i < stops.length; i++) {
-    path.push({ x: stops[i].x, y: stops[i].y, dur: i === 0 ? 480 : 320, drop: stops[i] });
+    const st = stops[i];
+    addWalk(st.x, st.y, i === 0 ? 900 : 420, true, () => {
+      popTreatCard(st.cardId, st.amt, st.key);
+      tocarTicRoleta(true);
+    });
+    addPause(340, i < stops.length - 1);
   }
-  path.push({ x: -24, y: stops[stops.length - 1].y - 18, dur: 520, drop: null });
+
+  // Sorteia 1 travessura de um saco embaralhado antes de sair pela esquerda!
+  const mischief = nextMischief();
+  let soundBackup = null;
+  let soundBtnRef = null;
+  const restoreSoundVisual = () => {
+    if (soundBackup !== null && soundBtnRef) {
+      soundBtnRef.textContent = soundBackup.text;
+      soundBtnRef.setAttribute('aria-pressed', soundBackup.pressed);
+      soundBackup = null;
+    }
+  };
+  const triggerBtnClass = (el, cls, dur) => {
+    if (!el) return;
+    el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+    setTimeout(() => el.classList.remove(cls), dur);
+  };
+
+  if (mischief === 'spin_btn') {
+    const ids = ['homePlayBtn', 'homeWheelBtn', 'homeBookBtn'];
+    const pickId = ids[Math.floor(Math.random() * ids.length)];
+    const btnEl = document.getElementById(pickId);
+    const pos = centerOf(pickId);
+    if (pos) {
+      addWalk(pos.x, pos.y - 6, 700, false, null);
+      addPause(420, false, { slap: true, onStart: () => {
+        tocarTicRoleta(true);
+        triggerBtnClass(btnEl, 'cat-slap-spin', 760);
+      }});
+    }
+  } else if (mischief === 'toggle_sound') {
+    soundBtnRef = document.getElementById('homeSoundBtn');
+    const pos = centerOf('homeSoundBtn');
+    if (soundBtnRef && pos) {
+      addWalk(pos.x, pos.y + 4, 850, false, null);
+      addPause(300, false, { slap: true, onStart: () => {
+        if (soundBackup === null) {
+          soundBackup = { text: soundBtnRef.textContent, pressed: soundBtnRef.getAttribute('aria-pressed') || 'true' };
+        }
+        const flipped = soundBackup.pressed !== 'true';
+        soundBtnRef.textContent = flipped ? '🔊' : '🔇';
+        soundBtnRef.setAttribute('aria-pressed', String(flipped));
+        tocarTicRoleta(false);
+        triggerBtnClass(soundBtnRef, 'cat-slap-wiggle', 440);
+      }});
+      addPause(560, false);
+      addPause(260, false, { slap: true, onStart: () => {
+        restoreSoundVisual();
+        tocarTicRoleta(true);
+        triggerBtnClass(soundBtnRef, 'cat-slap-wiggle', 440);
+      }});
+    }
+  } else if (mischief === 'steal_food') {
+    const bPos = window.catboardHeroBowlScreenPos ? window.catboardHeroBowlScreenPos() : null;
+    if (bPos) {
+      const lp = toLogical(bPos.x, bPos.y);
+      addWalk(lp.x + 8, lp.y - 4, 820, false, null);
+      addPause(1200, false, { eat: true, onStart: () => {
+        if (window.catboardHeroAngry) window.catboardHeroAngry(2600);
+        tocarTicRoleta(false);
+      }});
+    }
+  } else if (mischief === 'box_tussle') {
+    const cPos = window.catboardHeroCatScreenPos ? window.catboardHeroCatScreenPos(0) : null;
+    if (cPos) {
+      const lp = toLogical(cPos.x, cPos.y);
+      addWalk(lp.x, lp.y, 820, false, null);
+      addPause(1500, false, { hidden: true, onStart: () => {
+        if (window.catboardHeroGuestTussle) window.catboardHeroGuestTussle(0, 1500);
+        tocarTicRoleta(true);
+      }});
+    }
+  }
+
+  // Por fim sai caminhando de boas pela borda ESQUERDA!
+  addWalk(-24, stops[stops.length - 1].y, 900, false, () => ronrono(!!pend.golden, 0));
 
   const prizeKind = prizeKindFromDelta(pend.delta, pend.golden);
-  let seg = 0, segT0 = performance.now();
-  function step(now) {
+  let idx = 0, stepT0 = performance.now(), stepStarted = false, canceled = false, rafId = 0;
+  const finish = () => {
+    canceled = true;
+    if (rafId) cancelAnimationFrame(rafId);
+    restoreSoundVisual();
     delCtx.clearRect(0, 0, lw, lh);
-    const a = path[seg], b = path[seg + 1];
-    if (!b) {
-      window.catboardDisplayWallet = null;
-      atualizarCarteiraUI();
-      return;
-    }
-    const t = Math.min(1, (now - segT0) / b.dur);
-    const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-    const x = a.x + (b.x - a.x) * e;
-    const y = a.y + (b.y - a.y) * e;
-    const hop = Math.sin(t * Math.PI) * 18;
-    const carry = seg < path.length - 2;
+    window.catboardDisplayWallet = null;
+    atualizarCarteiraUI();
+    deliveryCancelFn = null;
+  };
+  deliveryCancelFn = finish;
 
-    delStackCtx.clearRect(0, 0, lw, lh);
-    drawStackObjectAt(delStackCtx, getSliceSheet('cat1', 0, false, false), 0, 0, hop, Math.PI / 2, 1.05, BASE_TURN, x, y, false);
-    compositeCatCanvas(delCtx, lw, lh, delStack, delOutline, delOutCtx);
-    if (carry) drawPrizeToken(delCtx, prizeKind, x - 11, y - hop - 2);
+  function tick(now) {
+    if (canceled) return;
+    delCtx.clearRect(0, 0, lw, lh);
+    const st = steps[idx];
+    if (!st) { finish(); return; }
+    if (!stepStarted) {
+      stepStarted = true;
+      if (st.onStart) st.onStart();
+    }
+    const t = Math.min(1, (now - stepT0) / st.dur);
+    let x = curX, y = curY, moving = false, liftZ = 0, selfAng = catScreenAngle(Math.PI);
+    const walkPhase = now / 72;
+
+    if (st.kind === 'walk') {
+      const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      x = st.ax + (st.bx - st.ax) * e;
+      y = st.ay + (st.by - st.ay) * e;
+      const dx = st.bx - st.ax, dy = st.by - st.ay;
+      if (Math.hypot(dx, dy) > 0.5) selfAng = catScreenAngle(Math.atan2(dy, dx));
+      moving = true;
+      liftZ = Math.abs(Math.sin(walkPhase)) * 1.8;
+    } else {
+      x = st.x; y = st.y;
+      if (st.eat) {
+        selfAng = catScreenAngle(Math.PI * 0.72);
+        liftZ = Math.abs(Math.sin(now / 120)) * 1.4;
+      } else {
+        selfAng = catScreenAngle(Math.PI * 0.85);
+      }
+    }
+
+    if (!st.hidden) {
+      drawCatWalkingPaws(delCtx, x, y - liftZ * 0.35, walkPhase, moving, 1.0);
+      delStackCtx.clearRect(0, 0, lw, lh);
+      drawStackObjectAt(delStackCtx, getSliceSheet('cat1', 0, false, false), 0, 0, liftZ, selfAng, 1.05, BASE_TURN, x, y, false);
+      compositeCatCanvas(delCtx, lw, lh, delStack, delOutline, delOutCtx);
+      if (st.carry) drawPrizeToken(delCtx, prizeKind, x - 11, y - liftZ - 2);
+      if (st.slap) {
+        const px = Math.round(x - 10 + Math.sin(t * Math.PI) * 14);
+        const py = Math.round(y - 3 - Math.sin(t * Math.PI) * 6);
+        delCtx.fillStyle = OUTLINE; delCtx.fillRect(px - 2, py - 2, 6, 6);
+        delCtx.fillStyle = '#fff5e4'; delCtx.fillRect(px - 1, py - 1, 4, 4);
+        delCtx.fillStyle = '#f28fa8'; delCtx.fillRect(px, py + 1, 2, 1);
+      }
+      if (st.eat) {
+        // migalhinhas pulando perto da tigelinha
+        for (let k = 0; k < 2; k++) {
+          const ct = ((now / 360) + k * 0.5) % 1;
+          const mx = Math.round(x - 7 - k * 3 + ct * 2);
+          const my = Math.round(y + 1 - Math.sin(ct * Math.PI) * 4);
+          delCtx.fillStyle = '#8b572a'; delCtx.fillRect(mx, my, 2, 2);
+        }
+      }
+    }
 
     if (t >= 1) {
-      if (b.drop) {
-        popTreatCard(b.drop.cardId, b.drop.amt, b.drop.key);
-        tocarTicRoleta(true);
-        if (seg === path.length - 3) ronrono(!!pend.golden, 0);
-      }
-      seg++;
-      segT0 = now;
+      if (st.onArrive) st.onArrive();
+      idx++;
+      stepT0 = now;
+      stepStarted = false;
     }
-    requestAnimationFrame(step);
+    rafId = requestAnimationFrame(tick);
   }
-  requestAnimationFrame(step);
+  rafId = requestAnimationFrame(tick);
 }
 
 const roletaPawBtnEl = document.getElementById('roletaPawBtn');
@@ -4933,11 +5233,21 @@ if (new URLSearchParams(location.search).has('demo')) {
   }
   if (params.has('home')) {
     setHomeView(true);
+    const pNow = performance.now();
     if (params.has('shake')) {
-      heroShake = { start: performance.now() - 2100 };
-      heroBellyUntil = performance.now() + 10000;
+      heroShake = { start: pNow - 2100 };
+      heroBellyUntil = pNow + 10000;
     }
-    if (heroCtx) renderHeroDiorama(performance.now());
+    if (params.has('closed')) {
+      heroShake = { start: pNow - 900 };
+    }
+    if (params.has('tussle')) {
+      heroTussle = { a: heroCats[0], b: heroCats[1], breeds: [heroCats[0].breed, heroCats[1].breed], start: pNow, end: pNow + 10000 };
+    }
+    if (params.has('angry')) {
+      heroAngryUntil = pNow + 10000;
+    }
+    if (heroCtx) renderHeroDiorama(pNow);
   }
   if (params.has('wheel')) {
     const isGolden = params.has('golden');

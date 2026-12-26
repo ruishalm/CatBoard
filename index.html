@@ -489,7 +489,7 @@
         </div>
       </div>
       <div class="fim-ranking-wrap">
-        <h3>Livrinho · Top 5</h3>
+        <h3>🏆 Ranking · Top 5</h3>
         <p class="fim-ranking-sub">Ranking local + Gatos da Casa · Global em breve</p>
         <ol id="fimRanking" class="fim-ranking"></ol>
       </div>
@@ -560,7 +560,7 @@
         <span>🎡 Roleta</span>
         <span id="homeWheelBadge" class="pill-badge" hidden>GRÁTIS</span>
       </button>
-      <button id="homeBookBtn" class="home-btn-sec" type="button"><span>📖 Livrinho</span></button>
+      <button id="homeBookBtn" class="home-btn-sec" type="button"><span>🏆 Ranking</span></button>
     </div>
   </div>
 </section>
@@ -631,14 +631,14 @@
     </div>
     <p id="roletaStatus" class="roleta-status" role="status" aria-live="polite"></p>
     <button id="roletaGirarBtn" class="home-btn-primary" type="button">Girar agora!</button>
-    <button id="roletaFecharBtn" class="overlay-close" type="button">Voltar</button>
+    <button id="roletaFecharBtn" class="overlay-close" type="button">Fechar</button>
   </div>
 </div>
 
-<div id="livrinhoOverlay" class="overlay-sheet" role="dialog" aria-label="Livrinho" aria-hidden="true">
+<div id="livrinhoOverlay" class="overlay-sheet" role="dialog" aria-label="Ranking Global" aria-hidden="true">
   <div class="overlay-card">
-    <h2>📖 Livrinho</h2>
-    <p>Ranking local + Gatos da Casa · Global em breve</p>
+    <h2>🏆 Ranking Global</h2>
+    <p>Top jogadores · Global em breve (local + Gatos da Casa)</p>
     <ol id="livrinhoLista" class="livrinho-list"></ol>
     <button id="livrinhoFecharBtn" class="overlay-close" type="button">Voltar</button>
   </div>
@@ -4356,6 +4356,7 @@ document.getElementById('homeNewGameBtn').addEventListener('click', () => {
 });
 function fecharRoletaModal() {
   if (!roletaOverlay.classList.contains('aberto')) return;
+  if (window.catboardWheelAnimPlaying) return;
   setOverlayOpen(roletaOverlay, false);
   const pend = window.catboardPendingDelivery;
   if (pend) {
@@ -4696,9 +4697,11 @@ window.catboardStartWheelSequence = (targetIdx, prize, onSaveAsync) => {
   window.catboardDisplayWallet = { ...wallet };
   const pawBtn = document.getElementById('roletaPawBtn');
   const btn = document.getElementById('roletaGirarBtn');
+  const closeBtn = document.getElementById('roletaFecharBtn');
   const stEl = document.getElementById('roletaStatus');
   if (pawBtn) pawBtn.hidden = true;
   if (btn) { btn.hidden = false; btn.disabled = true; btn.textContent = 'Girando…'; }
+  if (closeBtn) closeBtn.disabled = true;
   if (stEl) stEl.textContent = 'Tapão felino! Girando…';
 
   wheelCat.prizeKind = prizeKindFromDelta(prize.delta, prize.golden);
@@ -4716,6 +4719,7 @@ window.catboardStartWheelSequence = (targetIdx, prize, onSaveAsync) => {
     };
     wheelCat.state = 'gone';
     window.catboardWheelAnimPlaying = false;
+    if (closeBtn) closeBtn.disabled = false;
     if (stEl) stEl.textContent = 'Você ganhou ' + prize.label + ' (' + prize.sub + ')! Feche para receber 🐾';
     if (window.catboardAtualizarRoletaUI) window.catboardAtualizarRoletaUI();
   };

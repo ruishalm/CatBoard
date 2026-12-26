@@ -15,6 +15,11 @@
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   [hidden] { display: none !important; }
+  .ico { width: 1.15em; height: 1.15em; vertical-align: -0.18em; display: inline-block; flex: none; fill: currentColor; }
+  .treat-ico .ico { width: 22px; height: 22px; }
+  .icon-btn .ico { width: 22px; height: 22px; }
+  .home-chip-avatar .ico { width: 18px; height: 18px; }
+  .perfil-avatar .ico { width: 28px; height: 28px; }
   :root {
     --w: min(100%, 430px, max(260px, calc((100dvh - 238px) * .7083)));
     --ink: #3b2219;
@@ -500,12 +505,31 @@
 </style>
 </head>
 <body class="view-home">
+<svg hidden aria-hidden="true" width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="ico-home" viewBox="0 0 24 24"><path d="M12 3.2 3.4 10.6h2.4v9.2h4.7v-5.7h3v5.7h4.7v-9.2h2.4z"/></symbol>
+    <symbol id="ico-sound-on" viewBox="0 0 24 24"><path d="M4 9.2h4l5-4.2v14l-5-4.2H4zm11.6-2.4a6.4 6.4 0 0 1 0 10.4l-1.3-1.6a4.4 4.4 0 0 0 0-7.2zm2.9-2.8a10 10 0 0 1 0 16l-1.3-1.6a8 8 0 0 0 0-12.8z"/></symbol>
+    <symbol id="ico-sound-off" viewBox="0 0 24 24"><path d="M4 9.2h4l5-4.2v14l-5-4.2H4zm11.4.4 1.4-1.4 2.2 2.2 2.2-2.2 1.4 1.4-2.2 2.2 2.2 2.2-1.4 1.4-2.2-2.2-2.2 2.2-1.4-1.4 2.2-2.2z"/></symbol>
+    <symbol id="ico-cat" viewBox="0 0 24 24"><path d="M4.5 5 9 8.3a7.2 7.2 0 0 1 6 0L19.5 5v6.8a7.5 7.5 0 0 1-15 0zm5.2 6.8a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4m4.6 0a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4m-3.6 3.5h2.6L12 16.8z"/></symbol>
+    <symbol id="ico-star" viewBox="0 0 24 24"><path d="m12 2.6 2.9 6.1 6.7.9-4.9 4.7 1.2 6.7-5.9-3.2L6.1 21l1.2-6.7-4.9-4.7 6.7-.9z"/></symbol>
+    <symbol id="ico-catnip" viewBox="0 0 24 24"><path d="M19.6 4.4c-7.8.2-13.5 4.2-14.5 11.4l-.8 3.6 2-.2c7.5-1.1 13.1-6.2 13.3-14.8zm-10 10.2c2.5-3.3 5-5.3 7.6-6.6-2 2.9-4.2 5.4-7.6 6.6z"/></symbol>
+    <symbol id="ico-laser" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.8" fill="#d9382e"/><circle cx="10.6" cy="10.6" r="1.4" fill="#ffd8d5"/></symbol>
+    <symbol id="ico-churu" viewBox="0 0 24 24"><path d="M7.5 3h9l1.2 3.2v13.3L16.2 21H7.8l-1.5-1.5V6.2zM8.5 7.5v3h7v-3zm1.2 6.2h4.6v2H9.7z"/></symbol>
+    <symbol id="ico-bowl" viewBox="0 0 24 24"><path d="M4 11h16l-1.6 7.4a2 2 0 0 1-2 1.6H7.6a2 2 0 0 1-2-1.6zm2.5-2.2a5.5 3 0 0 1 11 0z"/></symbol>
+    <symbol id="ico-wheel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="2.8" fill="currentColor"/></symbol>
+    <symbol id="ico-trophy" viewBox="0 0 24 24"><path d="M6.5 4h11v2.2h2.8v2.2A4.5 4.5 0 0 1 16 12.8a5.6 5.6 0 0 1-3 2.5V18h3.5v2.4h-9V18H11v-2.7a5.6 5.6 0 0 1-3-2.5 4.5 4.5 0 0 1-4.3-4.4V6.2h2.8zm-1.1 4a2.6 2.6 0 0 0 1.3 2.4V8zm11.9 2.4A2.6 2.6 0 0 0 18.6 8h-1.3z"/></symbol>
+    <symbol id="ico-box" viewBox="0 0 24 24"><path d="m12 2.8 9 4.5v9.4l-9 4.5-9-4.5V7.3zm0 2.2L6.2 7.9 12 10.8l5.8-2.9zm-7 4.5v5.9l6 3v-5.9zm14 0-6 3v5.9l6-3z"/></symbol>
+    <symbol id="ico-paw" viewBox="0 0 24 24"><circle cx="6.2" cy="9.2" r="2.3"/><circle cx="10.2" cy="5.6" r="2.3"/><circle cx="14.6" cy="5.6" r="2.3"/><circle cx="18.2" cy="9.5" r="2.2"/><path d="M12.2 10.6c-3.1 0-5.7 2.5-5.7 5.2 0 1.8 1.4 3.1 3.1 3.1 1 0 1.8-.5 2.6-.5s1.6.5 2.6.5c1.7 0 3.1-1.3 3.1-3.1 0-2.7-2.6-5.2-5.7-5.2z"/></symbol>
+    <symbol id="ico-flame" viewBox="0 0 24 24"><path d="M13 2.4s4.6 3.5 4.6 8.3a5.8 5.8 0 0 1-1.2 3.5 3.1 3.1 0 0 0-1-4.8s-1.2 2.3-3.1 2.7C11 9.5 11.8 6.4 13 2.4zM8.4 9.2A7.2 7.2 0 0 0 6 14.6a6 6 0 1 0 12 0c0-1.1-.3-2.2-.8-3.1-.5 2.2-1.8 3.6-3.7 3.8.5-1.5.2-3.4-1.2-4.6-.5 1.3-1.4 2.2-2.6 2.5-.3-1.4-.5-2.7-1.3-4z"/></symbol>
+    <symbol id="ico-spark" viewBox="0 0 24 24"><path d="m12 2.5 2 6.2 6.2 2-6.2 2-2 6.2-2-6.2-6.2-2 6.2-2zm6.5 12.2 1.1 3 3 1.1-3 1.1-1.1 3-1.1-3-3-1.1 3-1.1z"/></symbol>
+  </defs>
+</svg>
 <main id="gameShell" class="game-shell">
 <header>
   <div class="title-row">
     <h1>CatBoard</h1>
     <div class="header-actions">
-      <button id="homeBtn" class="icon-btn" type="button" aria-label="Menu inicial">🏠</button>
+      <button id="homeBtn" class="icon-btn" type="button" aria-label="Menu inicial"><svg class="ico" aria-hidden="true"><use href="#ico-home"/></svg></button>
       <button id="menuBtn" class="menu-btn" type="button" aria-label="Configurações"
               aria-expanded="false" aria-controls="menuPanel">
         <span></span><span></span><span></span>
@@ -514,7 +538,7 @@
   </div>
   <div class="stats" aria-label="Placar">
     <div class="stat"><span>Pontos</span><strong><span id="pontos">0</span></strong></div>
-    <div class="stat" id="statBest"><span>★ Best Score</span><strong><span id="recorde">0</span></strong></div>
+    <div class="stat" id="statBest"><span><svg class="ico" aria-hidden="true"><use href="#ico-star"/></svg> Best Score</span><strong><span id="recorde">0</span></strong></div>
     <div class="stat" id="statTurnos"><span>Turnos</span><strong><span id="turnos">0</span><small>rec. <span id="recordeTurnos">0</span></small></strong></div>
   </div>
 </header>
@@ -522,19 +546,19 @@
   <canvas id="tela" width="544" height="768" aria-label="Caixona de papelão 8 por 8 do CatBoard em diorama isométrico. Arraste um gatinho da bandeja para dentro da caixa."></canvas>
   <div id="fim" role="dialog" aria-label="Caixa cheia">
     <div id="fimDecisao" class="fim-card">
-      <h2>Caixa cheia! 📦</h2>
+      <h2><svg class="ico" aria-hidden="true"><use href="#ico-box"/></svg> Caixa cheia!</h2>
       <p id="fimDecisaoTexto">Nenhuma peça cabe agora. Quer usar uma ajuda para reabrir ou empacotar?</p>
       <div class="fim-ajudas">
-        <button id="fimBtnRerolar" type="button" hidden><span>🌿 Catnip (trocar 1 peça)</span><small id="fimRerolarQtd">1x</small></button>
-        <button id="fimBtnDesfazer" type="button" hidden><span>🔴 Laser (tirar 1 gato)</span><small id="fimDesfazerQtd">1x</small></button>
-        <button id="fimBtnApagar" type="button" hidden><span>🥫 Churu (chamar raça)</span><small id="fimApagarQtd">1x</small></button>
-        <button id="fimBtnRacao" type="button" hidden><span>🥣 Pspsps! Ração</span><small id="fimRacaoQtd">1x</small></button>
-        <button id="fimUsarExtra" class="fim-extra" type="button" hidden><span>✨ Usar ajuda extra</span><small>continuar</small></button>
+        <button id="fimBtnRerolar" type="button" hidden><span><svg class="ico" aria-hidden="true"><use href="#ico-catnip"/></svg> Catnip (trocar 1 peça)</span><small id="fimRerolarQtd">1x</small></button>
+        <button id="fimBtnDesfazer" type="button" hidden><span><svg class="ico" aria-hidden="true"><use href="#ico-laser"/></svg> Laser (tirar 1 gato)</span><small id="fimDesfazerQtd">1x</small></button>
+        <button id="fimBtnApagar" type="button" hidden><span><svg class="ico" aria-hidden="true"><use href="#ico-churu"/></svg> Churu (chamar raça)</span><small id="fimApagarQtd">1x</small></button>
+        <button id="fimBtnRacao" type="button" hidden><span><svg class="ico" aria-hidden="true"><use href="#ico-bowl"/></svg> Pspsps! Ração</span><small id="fimRacaoQtd">1x</small></button>
+        <button id="fimUsarExtra" class="fim-extra" type="button" hidden><span><svg class="ico" aria-hidden="true"><use href="#ico-spark"/></svg> Usar ajuda extra</span><small>continuar</small></button>
       </div>
-      <button id="fimEmpacotar" type="button">Empacotar e enviar 📦</button>
+      <button id="fimEmpacotar" type="button"><svg class="ico" aria-hidden="true"><use href="#ico-box"/></svg> Empacotar e enviar</button>
     </div>
     <div id="fimEmpacotada" class="fim-card" hidden>
-      <h2>Caixa enviada! 🐾</h2>
+      <h2><svg class="ico" aria-hidden="true"><use href="#ico-paw"/></svg> Caixa enviada!</h2>
       <p id="fimTexto"></p>
       <div class="fim-tag-box">
         <label for="caixaTagInput">Etiqueta desta caixa</label>
@@ -546,18 +570,18 @@
         </div>
       </div>
       <div class="fim-ranking-wrap">
-        <h3>🏆 Ranking · Top 5</h3>
+        <h3><svg class="ico" aria-hidden="true"><use href="#ico-trophy"/></svg> Ranking · Top 5</h3>
         <p class="fim-ranking-sub">Ranking local + Gatos da Casa · Global em breve</p>
         <ol id="fimRanking" class="fim-ranking"></ol>
       </div>
-      <button id="deNovo" type="button">Nova caixona 🐱</button>
+      <button id="deNovo" type="button"><svg class="ico" aria-hidden="true"><use href="#ico-cat"/></svg> Nova caixona</button>
     </div>
   </div>
 </div>
 <div class="ajudas" aria-label="Ajudas da partida">
-  <button id="ajudaRerolar" type="button" aria-pressed="false">🌿 Catnip<small id="ajudaRerolarRestam">1 resta</small></button>
-  <button id="ajudaDesfazer" type="button" aria-pressed="false">🔴 Laser<small id="ajudaDesfazerRestam">1 resta</small></button>
-  <button id="ajudaApagar" type="button" aria-pressed="false">🥫 Churu<small id="ajudaApagarRestam">1 resta</small></button>
+  <button id="ajudaRerolar" type="button" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#ico-catnip"/></svg> Catnip<small id="ajudaRerolarRestam">1 resta</small></button>
+  <button id="ajudaDesfazer" type="button" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#ico-laser"/></svg> Laser<small id="ajudaDesfazerRestam">1 resta</small></button>
+  <button id="ajudaApagar" type="button" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#ico-churu"/></svg> Churu<small id="ajudaApagarRestam">1 resta</small></button>
 </div>
 <footer>
   <p id="status" role="status" aria-live="polite">Arraste um gatinho pra caixona.</p>
@@ -569,18 +593,18 @@
     <div class="home-topbar">
       <button id="homeProfileChip" class="home-profile-chip" type="button" aria-label="Abrir perfil e configurações">
         <img id="homeProfileAvatar" class="home-chip-avatar" alt="" hidden>
-        <span id="homeProfileAvatarVazio" class="home-chip-avatar" aria-hidden="true">🐱</span>
+        <span id="homeProfileAvatarVazio" class="home-chip-avatar" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#ico-cat"/></svg></span>
         <span id="homeProfileName" class="home-chip-name">Visitante</span>
         <span class="home-chip-arrow" aria-hidden="true">▸</span>
       </button>
-      <button id="homeSoundBtn" class="icon-btn" type="button" aria-label="Alternar som" aria-pressed="true">🔊</button>
+      <button id="homeSoundBtn" class="icon-btn" type="button" aria-label="Alternar som" aria-pressed="true"><svg class="ico" aria-hidden="true"><use href="#ico-sound-on"/></svg></button>
     </div>
     <div class="home-brand">
       <h2 class="home-logo">CatBoard</h2>
       <p class="home-tagline">Encaixe os gatinhos na caixona!</p>
     </div>
     <div class="home-best-pill" aria-label="Melhor pontuação">
-      <span class="hbp-star" aria-hidden="true">★</span>
+      <span class="hbp-star" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#ico-star"/></svg></span>
       <span class="hbp-label">BEST SCORE</span>
       <strong id="hwBest">0</strong>
     </div>
@@ -592,19 +616,19 @@
       <div class="treats-grid">
         <div id="treatCardRerolar" class="treat-card" data-treat="rerolar">
           <span class="treat-crimp" aria-hidden="true"></span>
-          <span class="treat-ico" aria-hidden="true">🌿</span>
+          <span class="treat-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#ico-catnip"/></svg></span>
           <strong id="hwRerolar" class="treat-qty">1</strong>
           <span class="treat-name">Catnip</span>
         </div>
         <div id="treatCardDesfazer" class="treat-card" data-treat="desfazer">
           <span class="treat-crimp" aria-hidden="true"></span>
-          <span class="treat-ico" aria-hidden="true">🔴</span>
+          <span class="treat-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#ico-laser"/></svg></span>
           <strong id="hwDesfazer" class="treat-qty">1</strong>
           <span class="treat-name">Laser</span>
         </div>
         <div id="treatCardApagar" class="treat-card" data-treat="apagar">
           <span class="treat-crimp" aria-hidden="true"></span>
-          <span class="treat-ico" aria-hidden="true">🥫</span>
+          <span class="treat-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#ico-churu"/></svg></span>
           <strong id="hwApagar" class="treat-qty">1</strong>
           <span class="treat-name">Churu</span>
         </div>
@@ -614,10 +638,10 @@
     <button id="homeNewGameBtn" class="home-new-btn" type="button" hidden>↻ Nova partida</button>
     <div class="home-btn-row">
       <button id="homeWheelBtn" class="home-btn-sec destaque" type="button">
-        <span>🎡 Roleta</span>
+        <span><svg class="ico" aria-hidden="true"><use href="#ico-wheel"/></svg> Roleta</span>
         <span id="homeWheelBadge" class="pill-badge" hidden>GRÁTIS</span>
       </button>
-      <button id="homeBookBtn" class="home-btn-sec" type="button"><span>🏆 Ranking</span></button>
+      <button id="homeBookBtn" class="home-btn-sec" type="button"><span><svg class="ico" aria-hidden="true"><use href="#ico-trophy"/></svg> Ranking</span></button>
     </div>
   </div>
 </section>
@@ -627,7 +651,7 @@
     <h2 id="perfilTitulo">Meu perfil</h2>
     <div class="perfil-topo">
       <img id="perfilAvatar" class="perfil-avatar" alt="" hidden>
-      <div id="perfilAvatarVazio" class="perfil-avatar" aria-hidden="true">🐱</div>
+      <div id="perfilAvatarVazio" class="perfil-avatar" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#ico-cat"/></svg></div>
       <div>
         <div id="perfilNome" class="perfil-nome">Visitante</div>
         <div id="perfilSub" class="perfil-sub">Opcional: entre com o Google para resgatar bônus diário de ajudas.</div>
@@ -643,7 +667,7 @@
       <button id="perfilSair" class="sair" type="button" hidden>Sair</button>
     </div>
     <div id="perfilDiario" class="perfil-diario" hidden>
-      <span id="perfilStreak">🔥 1 dia seguido</span>
+      <span id="perfilStreak">1 dia seguido</span>
       <span id="perfilExtras">ajudas extras: 0</span>
       <button id="perfilUsarExtra" type="button">Usar ajuda extra</button>
     </div>
@@ -668,8 +692,8 @@
 
 <div id="roletaOverlay" class="overlay-sheet" role="dialog" aria-label="Roleta Diária" aria-hidden="true">
   <div class="overlay-card">
-    <h2>🎡 Roleta Diária</h2>
-    <span id="roletaDouradaTag" class="roleta-dourada-tag" hidden>★ MODO DOURADO — 7º dia!</span>
+    <h2><svg class="ico" aria-hidden="true"><use href="#ico-wheel"/></svg> Roleta Diária</h2>
+    <span id="roletaDouradaTag" class="roleta-dourada-tag" hidden>MODO DOURADO — 7º dia!</span>
     <p id="roletaSub">Gire 1× por dia grátis pra encher sua carteira.</p>
     <div class="roleta-wrap">
       <canvas id="roletaCanvas" width="480" height="480"></canvas>
@@ -694,7 +718,7 @@
 
 <div id="livrinhoOverlay" class="overlay-sheet" role="dialog" aria-label="Ranking Global" aria-hidden="true">
   <div class="overlay-card">
-    <h2>🏆 Ranking Global</h2>
+    <h2><svg class="ico" aria-hidden="true"><use href="#ico-trophy"/></svg> Ranking Global</h2>
     <p>Top jogadores · Global em breve (local + Gatos da Casa)</p>
     <ol id="livrinhoLista" class="livrinho-list"></ol>
     <button id="livrinhoFecharBtn" class="overlay-close" type="button">Voltar</button>
@@ -1019,15 +1043,15 @@ let trayDeleteAnim = [null, null, null];
 let trayCatnipAnim = [null, null, null];
 let boardTussle = null, nextBoardTussleAt = 0;
 let ajudaModo = null;   // null | 'catnip' | 'laser' | 'churu'
-const CHURU_PHRASES = ['Churu!! ♥', 'Miau! ♪', 'Quero! 🐾', 'Nyaa! ♥'];
-const LASER_PHRASES = ['! 🔴', 'Pega! 🐾', 'Mrrp!'];
+const CHURU_PHRASES = ['Churu!!', 'Miau!', 'Quero!', 'Nyaa!'];
+const LASER_PHRASES = ['Pega!', 'Ali!', 'Mrrp!'];
 const BOWL_POS = { x: -2, y: 134 };
 const BOWL_SPOTS = [
   { x: -18, y: 134, eatAngle: -Math.PI / 2 },
   { x: -2,  y: 150, eatAngle: Math.PI },
   { x: 14,  y: 134, eatAngle: Math.PI / 2 },
 ];
-const BOWL_PHRASES = ['Nhac! ♥', 'Ração! ♪', 'Delícia!'];
+const BOWL_PHRASES = ['Nhac!', 'Ração!', 'Delícia!'];
 
 function storageGet(key, fallback = null) {
   try { const v = localStorage.getItem(key); return v === null ? fallback : v; } catch (e) { return fallback; }
@@ -1490,7 +1514,7 @@ function usarCatnipNaPeca(i) {
   selected = -1; drag = null; ajudaModo = null;
   ronrono(nextPiece.golden, 0);
   pintarAjudas(); mostrarStatusPadrao();
-  mostrarMensagem('🌿 Catnip! Peça trocada (restam ' + wallet.rerolar + ').');
+  mostrarMensagem('Catnip! Peça trocada (restam ' + wallet.rerolar + ').');
   afterMove();
 }
 function spawnLaserChaser(wx, wy, breed, hat = null) {
@@ -1540,7 +1564,7 @@ function usarLaserNoGato(gx, gy) {
   ajudaModo = null; selected = -1; drag = null;
   ronrono(false, 1);
   pintarAjudas(); mostrarStatusPadrao();
-  mostrarMensagem('🔴 Laser! O gatinho saiu atrás da luzinha (restam ' + wallet.desfazer + ').');
+  mostrarMensagem('Laser! O gatinho saiu atrás da luzinha (restam ' + wallet.desfazer + ').');
   afterMove();
   return true;
 }
@@ -1604,7 +1628,7 @@ function usarChuruNaRaca(gx, gy) {
   ronrono(false, 2);
   pintarAjudas(); mostrarStatusPadrao();
   const breedName = (BREEDS[targetBreed] && BREEDS[targetBreed].nome) || 'essa cor';
-  mostrarMensagem('🥫 Churu! ' + matchedActors.length + ' gato(s) ' + breedName + ' vieram correndo!');
+  mostrarMensagem('Churu! ' + matchedActors.length + ' gato(s) ' + breedName + ' vieram correndo!');
   afterMove();
   return true;
 }
@@ -1638,7 +1662,7 @@ function usarRacao() {
   resolveClearedCells(coords);
   ronrono(false, 1);
   pintarAjudas();
-  mostrarMensagem('🥣 Pspsps! ' + chosen.length + (chosen.length === 1 ? ' gatinho foi comer!' : ' gatinhos foram comer!'));
+  mostrarMensagem('Pspsps! ' + chosen.length + (chosen.length === 1 ? ' gatinho foi comer!' : ' gatinhos foram comer!'));
   afterMove();
 }
 function mostrarMensagem(txt) {
@@ -1650,18 +1674,18 @@ function mostrarMensagem(txt) {
 function mostrarStatusPadrao() {
   const el = document.getElementById('status');
   if (!el || !hand) return;
-  if (ajudaModo === 'catnip') { el.textContent = '🌿 Toque numa peça da bandeja pra trocar com Catnip.'; return; }
-  if (ajudaModo === 'laser')  { el.textContent = '🔴 Toque num gato na caixa pra ele perseguir o laser.'; return; }
-  if (ajudaModo === 'churu')  { el.textContent = '🥫 Toque num gato pra chamar todos da mesma cor.'; return; }
+  if (ajudaModo === 'catnip') { el.textContent = 'Toque numa peça da bandeja pra trocar com Catnip.'; return; }
+  if (ajudaModo === 'laser')  { el.textContent = 'Toque num gato na caixa pra ele perseguir o laser.'; return; }
+  if (ajudaModo === 'churu')  { el.textContent = 'Toque num gato pra chamar todos da mesma cor.'; return; }
   const travada = !over && hand.some(p => p && !fitsAnywhere(p.variant));
   const temAndarilho = !over && placed && placed.some(e => e.wanderer && e.cells.some(c => c.alive));
   const podeSalvar = ajudasRerolar > 0 || ajudasDesfazer > 0 || ajudasApagar > 0 || ajudasRacao > 0;
   el.textContent = travada
     ? (temAndarilho
-        ? '⚠ Não cabe! Arraste o andarilho ou use uma ajuda.'
+        ? 'Não cabe! Arraste o andarilho ou use uma ajuda.'
         : (podeSalvar
-            ? '⚠ Um gatinho não cabe. Use Catnip, Laser, Churu ou Ração!'
-            : '⚠ Um gatinho não cabe em lugar nenhum.'))
+            ? 'Um gatinho não cabe. Use Catnip, Laser, Churu ou Ração!'
+            : 'Um gatinho não cabe em lugar nenhum.'))
     : 'Arraste um gatinho pra caixona.';
 }
 /* Ronrono sintetizado, sem arquivo externo. Só toca depois de um toque do
@@ -2022,13 +2046,13 @@ function place(piece, ox, oy) {
   const { lines, comboBonus } = checkAndClearLines(piece.golden, false);
   ronrono(piece.golden, lines);
   if (combo >= 2) mostrarMensagem('Combo x' + combo + '! +' + comboBonus + ' de bônus' +
-                                  (piece.golden ? ' com o gatinho dourado ★' : ''));
-  else if (piece.golden) mostrarMensagem('Gatinho dourado ★ valeu o triplo!');
+                                  (piece.golden ? ' com o gatinho dourado' : ''));
+  else if (piece.golden) mostrarMensagem('Gatinho dourado valeu o triplo!');
   else if (piece.wanderer) {
     if (!wandererNoticeShown) {
       wandererNoticeShown = true;
-      entry.bubble = { text: 'Me arraste! 🐾', until: performance.now() + 2400, tint: '#e8f5ee' };
-      mostrarMensagem('🐾 Andarilho! Arraste ele na caixa quando quiser (sem gastar turno).');
+      entry.bubble = { text: 'Me arraste!', until: performance.now() + 2400, tint: '#e8f5ee' };
+      mostrarMensagem('Andarilho! Arraste ele na caixa quando quiser (sem gastar turno).');
     } else {
       mostrarMensagem((piece.heavyWanderer ? 'Gatão andarilho' : 'Andarilho') + ' na caixa! Arraste sem gastar turno.');
     }
@@ -2038,7 +2062,7 @@ function place(piece, ox, oy) {
   if (turns > turnRecord) { turnRecord = turns; if (!demoMode) storageSet('gatinhos-recorde-turnos', turnRecord); }
   if (!escalationNoticeShown && getDifficultyEscalation() > 0) {
     escalationNoticeShown = true;
-    mostrarMensagem('🔥 Caixona agitada! Gatos maiores estão chegando.');
+    mostrarMensagem('Caixona agitada! Gatos maiores estão chegando.');
   }
   updateHud();
   return entry;
@@ -2090,10 +2114,10 @@ function iniciarFechamentoCaixa() {
   pintarAjudas();
 }
 const HOUSE_CATS = [
-  { nome: 'Frajola da Caixa', pontos: 120, turnos: 10, linhas: 3, npc: true, tag: '🐱 casa' },
-  { nome: 'Gatão Laranja',    pontos: 280, turnos: 20, linhas: 7, npc: true, tag: '🐱 casa' },
-  { nome: 'Mestre Siamês',    pontos: 520, turnos: 34, linhas: 14, npc: true, tag: '🐱 casa' },
-  { nome: 'Rei da Caixona',   pontos: 900, turnos: 52, linhas: 26, npc: true, tag: '👑 casa' },
+  { nome: 'Frajola da Caixa', pontos: 120, turnos: 10, linhas: 3, npc: true, tag: 'casa' },
+  { nome: 'Gatão Laranja',    pontos: 280, turnos: 20, linhas: 7, npc: true, tag: 'casa' },
+  { nome: 'Mestre Siamês',    pontos: 520, turnos: 34, linhas: 14, npc: true, tag: 'casa' },
+  { nome: 'Rei da Caixona',   pontos: 900, turnos: 52, linhas: 26, npc: true, tag: 'casa' },
 ];
 function buildLivrinhoEntries(atualItem = null) {
   const playerItems = (historico || []).map(p => ({ ...p, npc: false, _ref: p }));
@@ -2183,7 +2207,7 @@ function spawnFlyingPaw() {
   const b = rkEl.getBoundingClientRect();
   const el = document.createElement('span');
   el.className = 'flying-paw';
-  el.textContent = '🐾';
+  el.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#ico-paw"/></svg>';
   const sx = a.left + a.width / 2 + (Math.random() * 18 - 9);
   const sy = a.top + a.height / 2;
   const ex = b.left + b.width * (0.25 + Math.random() * 0.5);
@@ -2261,9 +2285,9 @@ function afterMove() {
   if (!over && hand.some(p => p && !fitsAnywhere(p.variant))) {
     const wBoard = placed.find(e => e.wanderer && e.cells.some(c => c.alive));
     if (wBoard && (!wBoard.bubble || wBoard.bubble.until < performance.now())) {
-      wBoard.bubble = { text: 'Me move! 🐾', until: performance.now() + 2400, tint: '#e8f5ee' };
+      wBoard.bubble = { text: 'Me move!', until: performance.now() + 2400, tint: '#e8f5ee' };
     }
-    if (!document.getElementById('status').textContent.startsWith('⚠')) {
+    if (!document.getElementById('status').textContent.startsWith('Não cabe') || document.getElementById('status').textContent.startsWith('Um gatinho')) {
       clearTimeout(statusTimer);
       statusTimer = setTimeout(mostrarStatusPadrao, 1600);
     }
@@ -2300,8 +2324,8 @@ function drawStackObjectAt(targetCtx, model, wx, wy, liftZ = 0, selfAngle = 0, s
     targetCtx.restore();
   }
 }
-function drawStackObject(targetCtx, model, wx, wy, liftZ = 0, selfAngle = 0, scale = 1.0, cx = BOARD_CX, cy = BOARD_CY) {
-  drawStackObjectAt(targetCtx, model, wx, wy, liftZ, selfAngle, scale, turn, cx, cy);
+function drawStackObject(targetCtx, model, wx, wy, liftZ = 0, selfAngle = 0, scale = 1.0, cx = BOARD_CX, cy = BOARD_CY, upsideDown = false) {
+  drawStackObjectAt(targetCtx, model, wx, wy, liftZ, selfAngle, scale, turn, cx, cy, upsideDown);
 }
 function drawStackObjectTable(targetCtx, model, wx, wy, liftZ = 0, selfAngle = 0, scale = 1.0) {
   drawStackObjectAt(targetCtx, model, wx, wy, liftZ, selfAngle, scale, BASE_TURN, BOARD_CX, BOARD_CY);
@@ -2462,8 +2486,8 @@ function drawBoxFront() {
 }
 
 /* ---------- balões hi-res, corações & frases ---------- */
-const PET_PHRASES = ['Purrr... ♥', 'Miau! ♪', 'Nyaa~ ✨', 'Awnn! ♥'];
-const TUSSLE_PHRASES = ['Mrrrow!!', 'Puff! 🐾', 'Fsssh! ⚡'];
+const PET_PHRASES = ['Purrr...', 'Miau!', 'Nyaa~', 'Awnn!'];
+const TUSSLE_PHRASES = ['Mrrrow!!', 'Puff!', 'Fsssh!'];
 function queueSpeech(lowX, lowY, text, tint = '#FFFDF7') {
   speechQueue.push({ lowX, lowY, text, tint });
 }
@@ -2666,7 +2690,7 @@ function updateLiveBehaviors(dt, now) {
               const cc = cellCenter(entry.ox + entry.variant.avgX, entry.oy + entry.variant.avgY);
               const sp = project(cc.x, cc.y, 4);
               spawnHearts(sp.x, sp.y, 1);
-              if (Math.random() < 0.45) entry.bubble = { text: 'TUM! 🐾', until: now + 1100, tint: '#fff1d0' };
+              if (Math.random() < 0.45) entry.bubble = { text: 'TUM!', until: now + 1100, tint: '#fff1d0' };
             }
             const res = checkAndClearLines(false, true);
             if (res.lines) {
@@ -2692,7 +2716,7 @@ function updateLiveBehaviors(dt, now) {
         const c = cellCenter(entry.ox + entry.variant.avgX, entry.oy + entry.variant.avgY);
         const p = project(c.x, c.y, 16);
         spawnHearts(p.x, p.y, 3);
-        if (Math.random() < 0.65) entry.bubble = { text: Math.random() < 0.5 ? 'Miau! ♪' : '♥ Purrr', until: now + 1500 };
+        if (Math.random() < 0.65) entry.bubble = { text: Math.random() < 0.5 ? 'Miau!' : 'Purrr', until: now + 1500 };
       }
     }
 
@@ -2701,7 +2725,7 @@ function updateLiveBehaviors(dt, now) {
       const qm = getQuad3Meta(entry.q3Style);
       if (qm.giant && now >= entry.nextTussleAt) {
         entry.nextTussleAt = now + 6500 + Math.random() * 4000;
-        entry.bubble = { text: 'Zzz... ♪', until: now + 2000, tint: '#FFFDF7' };
+        entry.bubble = { text: 'Zzz...', until: now + 2000, tint: '#FFFDF7' };
       }
     }
   }
@@ -2715,13 +2739,24 @@ function drawPaws(targetCtx, paws, wx, wy, liftZ, angle, breedIdx, scale = 1, cx
     drawStackObject(targetCtx, pawS, wx + lx * ca - ly * sa, wy + lx * sa + ly * ca, liftZ + extraLift, angle, scale, cx, cy);
   }
 }
-function drawActorWithClip(targetCtx, entry, actor, actorBreed, wx, wy, liftZ, angle, scale) {
+function drawActorWithClip(targetCtx, entry, actor, actorBreed, wx, wy, liftZ, angle, scale, now = performance.now()) {
   // Sem recorte parcial! Ao limpar fileiras os gatos sempre se espremem em moldes inteiros.
   const sheet = getSliceSheet(actor.model, actorBreed, false, false);
-  if (actor.paws && actor.paws.length) {
+  const upsideDown = !!(entry.bellyUntil && entry.bellyUntil > now);
+  if (!upsideDown && actor.paws && actor.paws.length) {
     drawPaws(targetCtx, actor.paws, wx, wy, liftZ, angle, actorBreed, scale);
   }
-  drawStackObject(targetCtx, sheet, wx, wy, liftZ, angle, scale);
+  drawStackObject(targetCtx, sheet, wx, wy, liftZ, angle, scale, BOARD_CX, BOARD_CY, upsideDown);
+  if (upsideDown) {
+    const pt = now / 90;
+    const paws = [
+      [-4, -4, 7.6 + Math.sin(pt) * 1.6],
+      [3, -4, 7.6 + Math.sin(pt + 1.2) * 1.6],
+      [-4, 2.5, 8.2 + Math.sin(pt + 2.4) * 1.6],
+      [3, 2.5, 8.2 + Math.sin(pt + 3.6) * 1.6],
+    ];
+    drawPaws(targetCtx, paws, wx, wy, liftZ, angle, actorBreed, scale * 0.92);
+  }
 }
 function findBoardTussleCandidates() {
   const out = [];
@@ -3207,7 +3242,7 @@ function draw(now) {
       lctx.textAlign = 'center'; lctx.textBaseline = 'middle';
       lctx.fillText('!', sx + SLOT_W - 10, TRAY_Y + 10.5);
     }
-    // 🌿 Nuvem fofa de Catnip (sem patinhas!) + folhinhas verdes
+    // Nuvem fofa de Catnip (sem patinhas!) + folhinhas verdes
     const cn = trayCatnipAnim[i];
     if (cn) {
       const elp = now - cn.startAt;
@@ -3330,7 +3365,7 @@ function draw(now) {
   for (const bi of bowlItems) bi.draw();
   compositeWithSingleOutline(lctx, stackCanvas, OUTLINE);
 
-  // 🔴 Gatos correndo atrás do pontinho vermelho do Laser (com halo + alvo daltônico-safe!)
+  // Gatos correndo atrás do pontinho vermelho do Laser (com halo + alvo daltônico-safe!)
   if (laserChasers.length) {
     const chItems = [];
     for (const ch of laserChasers) {
@@ -3383,7 +3418,7 @@ function draw(now) {
     compositeWithSingleOutline(lctx, stackCanvas, OUTLINE);
   }
 
-  // 🥫 Gatos do Churu marchando em bando reto pra baixo da tela ("pra cima de você")!
+  // Gatos do Churu marchando em bando reto pra baixo da tela ("pra cima de você")!
   if (churuMarchers.length) {
     const cmItems = [];
     for (const m of churuMarchers) {
@@ -3450,7 +3485,7 @@ function draw(now) {
   ctx.save();
   ctx.translate(bbx, bby);
   ctx.scale(bowlPulse, bowlPulse);
-  const bLabel = '🥣 ' + ajudasRacao;
+  const bLabel = 'x' + ajudasRacao;
   ctx.font = 'bold 14px system-ui, sans-serif';
   const bw = Math.max(60, ctx.measureText(bLabel).width + 18), bh = 25;
   ctx.fillStyle = ajudasRacao > 0 ? '#fff3c4' : '#e8dfd0';
@@ -3486,8 +3521,8 @@ function draw(now) {
     ctx.font = 'bold 15px system-ui, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     if (!cabe) { ctx.fillStyle = '#b3261e'; ctx.fillText('não cabe', sx, sy); }
-    else if (piece.golden) { ctx.fillStyle = '#8a5f00'; ctx.fillText('★ dourada', sx, sy); }
-    else if (piece.wanderer) { ctx.fillStyle = '#2f6a49'; ctx.fillText('🐾 andarilho', sx, sy); }
+    else if (piece.golden) { ctx.fillStyle = '#8a5f00'; ctx.fillText('dourada', sx, sy); }
+    else if (piece.wanderer) { ctx.fillStyle = '#2f6a49'; ctx.fillText('andarilho', sx, sy); }
   }
 
   // Destaque sutil na borda da caixa quando Laser ou Churu está mirando num gato
@@ -3549,7 +3584,7 @@ function petEntry(entry, now, gx = null, gy = null) {
     nextBoardTussleAt = now + 9000 + Math.random() * 3500;
     spawnHearts(tp.x, tp.y, 5);
     ronrono(false, 0);
-    entry.bubble = { text: 'Purrr... calminhos ♥', until: now + 1800 };
+    entry.bubble = { text: 'Purrr... calminhos', until: now + 1800 };
     mostrarMensagem('Carinho acalmou a briga!');
     return;
   }
@@ -3565,8 +3600,14 @@ function petEntry(entry, now, gx = null, gy = null) {
     return;
   }
   if (entry.heavyWanderer) {
-    entry.bubble = { text: 'Purrr... ♥', until: now + 1800 };
-    mostrarMensagem('O gatão andarilho adorou o carinho! Arraste ele quando quiser.');
+    entry.bellyUntil = now + 1800;
+    entry.bubble = { text: 'Barriguinha!', until: now + 1800 };
+    mostrarMensagem('O gatão andarilho virou de barriguinha! Arraste ele quando quiser.');
+    return;
+  }
+  if (now < (entry.bellyUntil || 0) || Math.random() < 0.55) {
+    entry.bellyUntil = now + 1650;
+    entry.bubble = { text: 'Barriguinha!', until: now + 1700 };
     return;
   }
   entry.bubble = { text: PET_PHRASES[Math.floor(Math.random() * PET_PHRASES.length)], until: now + 1700 };
@@ -3581,7 +3622,7 @@ tela.addEventListener('pointerdown', e => {
     if (Math.hypot(p.x - bowlScreen.x, p.y - bowlScreen.y) <= 18
         || (p.x >= bowlScreen.x - 20 && p.x <= bowlScreen.x + 20 && p.y >= bowlScreen.y + 4 && p.y <= bowlScreen.y + 26)) {
       if (ajudasRacao > 0) usarRacao();
-      else mostrarMensagem('Sem ração agora. Feche ' + (LINHAS_POR_RACAO - linhasParaRacao) + ' linha(s) para ganhar +1 🥣!');
+      else mostrarMensagem('Sem ração agora. Feche ' + (LINHAS_POR_RACAO - linhasParaRacao) + ' linha(s) para ganhar +1 ração!');
       e.preventDefault();
       return;
     }
@@ -3794,7 +3835,7 @@ function drawHeroAngryPuffs(now, ox, oy) {
     heroCtx.fillStyle = '#d7d1cc';
     heroCtx.beginPath(); heroCtx.arc(px, py, 3, 0, Math.PI * 2); heroCtx.fill();
     heroCtx.restore();
-    // ícone 💢 pixelado bem nítido acima da cabeça
+    // ícone pixelado bem nítido acima da cabeça
     const ax = Math.round(p.x + 6), ay = Math.round(p.y - 6 + Math.sin(now / 90 + i) * 1);
     heroCtx.fillStyle = OUTLINE; heroCtx.fillRect(ax - 3, ay - 3, 7, 7);
     heroCtx.fillStyle = '#e03131';
@@ -3867,8 +3908,15 @@ function heroPetCat(cat, now = performance.now()) {
   if (!cat) return;
   cat.petAt = now;
   cat.jumpT = now;
+  if (now < (cat.bellyUntil || 0)) {
+    cat.bellyUntil = now + 1500;
+    heroSpawnHearts(cat.wx, cat.wy, 4, now);
+  } else {
+    cat._bellyToggle = !cat._bellyToggle;
+    if (cat._bellyToggle) cat.bellyUntil = now + 1600;
+    heroSpawnHearts(cat.wx, cat.wy, 3, now);
+  }
   heroCalmTussleIfInvolved(cat);
-  heroSpawnHearts(cat.wx, cat.wy, 3, now);
   prepararAudio();
   ronrono(false, 0);
 }
@@ -4279,7 +4327,7 @@ function renderHeroDiorama(now) {
     // gatos dentro da caixa
     heroStackCtx.clearRect(0, 0, 136, 84);
     items.filter(it => !it.outside).sort((a, b) => a.d - b.d).forEach(it => {
-      const ups = bellyMode && !(heroDrag && heroDrag.cat === it.cat);
+      const ups = (bellyMode || now < (it.cat.bellyUntil || 0)) && !(heroDrag && heroDrag.cat === it.cat);
       drawStackObjectAt(heroStackCtx, getSliceSheet(it.cat.model, it.cat.breed, false, false),
         it.wx, it.wy, it.liftZ, it.ang, it.cat.scale, BASE_TURN, HERO_CX + ox, HERO_CY + oy, ups);
       if (it.cat.crown && !ups) {
@@ -4288,11 +4336,9 @@ function renderHeroDiorama(now) {
       }
     });
     compositeHeroOutline();
-    if (bellyMode) {
-      items.filter(it => !it.outside && !(heroDrag && heroDrag.cat === it.cat)).forEach(it => {
-        drawHeroBellyPaws(it.wx, it.wy, now, ox, oy);
-      });
-    }
+    items.filter(it => !it.outside && (bellyMode || now < (it.cat.bellyUntil || 0)) && !(heroDrag && heroDrag.cat === it.cat)).forEach(it => {
+      drawHeroBellyPaws(it.wx, it.wy, now, ox, oy);
+    });
     if (heroTussle) {
       const twx = heroTussle.b ? (heroTussle.a.wx + heroTussle.b.wx) / 2 : heroTussle.a.wx;
       const twy = heroTussle.b ? (heroTussle.a.wy + heroTussle.b.wy) / 2 : heroTussle.a.wy;
@@ -4460,12 +4506,12 @@ document.addEventListener('keydown', e => {
 
 /* ---------- Roleta Diária (Canvas 2D, 6 fatias alto contraste P&B) ---------- */
 const WHEEL_SLICES = [
-  { label: '+1 🌿', sub: 'Catnip',  color: '#fdfbf7', delta: { rerolar: 1, apagar: 0, desfazer: 0 } },
-  { label: '+1 🔴', sub: 'Laser',   color: '#e8c088', delta: { rerolar: 0, apagar: 0, desfazer: 1 } },
-  { label: '+1 🥫', sub: 'Churu',   color: '#fdfbf7', delta: { rerolar: 0, apagar: 1, desfazer: 0 } },
-  { label: '+1 🌿', sub: 'Catnip',  color: '#f7d8a8', delta: { rerolar: 1, apagar: 0, desfazer: 0 } },
-  { label: '+1 🔴', sub: 'Laser',   color: '#e8c088', delta: { rerolar: 0, apagar: 0, desfazer: 1 } },
-  { label: '★ +1',  sub: 'De cada!',color: '#fff3c4', delta: { rerolar: 1, apagar: 1, desfazer: 1 }, golden: true },
+  { label: '+1', sub: 'Catnip',  color: '#fdfbf7', delta: { rerolar: 1, apagar: 0, desfazer: 0 } },
+  { label: '+1', sub: 'Laser',   color: '#e8c088', delta: { rerolar: 0, apagar: 0, desfazer: 1 } },
+  { label: '+1', sub: 'Churu',   color: '#fdfbf7', delta: { rerolar: 0, apagar: 1, desfazer: 0 } },
+  { label: '+1', sub: 'Catnip',  color: '#f7d8a8', delta: { rerolar: 1, apagar: 0, desfazer: 0 } },
+  { label: '+1', sub: 'Laser',   color: '#e8c088', delta: { rerolar: 0, apagar: 0, desfazer: 1 } },
+  { label: '+1',  sub: 'De cada!',color: '#fff3c4', delta: { rerolar: 1, apagar: 1, desfazer: 1 }, golden: true },
 ];
 let wheelAngle = 0, wheelSpinning = false;
 function tocarTicRoleta(high = false) {
@@ -4483,6 +4529,36 @@ function tocarTicRoleta(high = false) {
     o.start(t); o.stop(t + 0.065);
   } catch (e) {}
 }
+function drawWheelSliceIcon(c, kind, cx, cy) {
+  c.save();
+  c.translate(cx, cy);
+  if (kind === 'golden') {
+    c.fillStyle = '#8a5f00';
+    c.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const ang = (i * Math.PI) / 5 - Math.PI / 2;
+      const rad = i % 2 === 0 ? 18 : 8;
+      const px = Math.cos(ang) * rad, py = Math.sin(ang) * rad;
+      i ? c.lineTo(px, py) : c.moveTo(px, py);
+    }
+    c.closePath(); c.fill();
+  } else if (kind === 'desfazer') {
+    c.beginPath(); c.arc(0, 0, 14, 0, Math.PI * 2); c.fillStyle = '#ffffff'; c.fill();
+    c.lineWidth = 3; c.strokeStyle = OUTLINE; c.stroke();
+    c.beginPath(); c.arc(0, 0, 7, 0, Math.PI * 2); c.fillStyle = '#d9382e'; c.fill();
+  } else if (kind === 'apagar') {
+    c.fillStyle = '#f6b3c6'; c.strokeStyle = OUTLINE; c.lineWidth = 3;
+    c.beginPath(); c.roundRect(-11, -13, 22, 26, 4); c.fill(); c.stroke();
+    c.fillStyle = '#fff5e4'; c.fillRect(-9, -11, 18, 7);
+    c.fillStyle = '#c84b70'; c.fillRect(-6, 1, 12, 5);
+  } else {
+    c.fillStyle = '#4f9a44'; c.strokeStyle = OUTLINE; c.lineWidth = 2.5;
+    c.beginPath(); c.ellipse(0, 0, 14, 9, -0.5, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.strokeStyle = '#b4e197'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(-7, 4); c.lineTo(7, -4); c.stroke();
+  }
+  c.restore();
+}
 function drawWheel() {
   const cv = document.getElementById('roletaCanvas');
   if (!cv) return;
@@ -4498,15 +4574,15 @@ function drawWheel() {
     c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r, a0, a1); c.closePath();
     c.fillStyle = s.color; c.fill();
     c.lineWidth = 4; c.strokeStyle = OUTLINE; c.stroke();
-    // texto nítido na fatia
     c.save();
     c.rotate(a0 + sliceArc / 2);
     c.textAlign = 'center'; c.textBaseline = 'middle';
+    drawWheelSliceIcon(c, prizeKindFromDelta(s.delta, s.golden), r * 0.62, -26);
     c.fillStyle = s.golden ? '#6e4a00' : OUTLINE;
-    c.font = '900 34px system-ui, sans-serif';
-    c.fillText(s.label, r * 0.62, -10);
-    c.font = '800 20px system-ui, sans-serif';
-    c.fillText(s.sub, r * 0.62, 22);
+    c.font = '900 30px system-ui, sans-serif';
+    c.fillText(s.label, r * 0.62, 6);
+    c.font = '800 18px system-ui, sans-serif';
+    c.fillText(s.sub, r * 0.62, 32);
     c.restore();
   });
   c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.lineWidth = 6; c.strokeStyle = OUTLINE; c.stroke();
@@ -4777,7 +4853,7 @@ window.catboardStartWheelSequence = (targetIdx, prize, onSaveAsync) => {
     wheelCat.state = 'gone';
     window.catboardWheelAnimPlaying = false;
     if (closeBtn) closeBtn.disabled = false;
-    if (stEl) stEl.textContent = 'Você ganhou ' + prize.label + ' (' + prize.sub + ')! Feche para receber 🐾';
+    if (stEl) stEl.textContent = 'Você ganhou ' + prize.label + ' (' + prize.sub + ')! Feche para receber';
     if (window.catboardAtualizarRoletaUI) window.catboardAtualizarRoletaUI();
   };
 
@@ -4918,7 +4994,7 @@ function startHomeDelivery(pend) {
   let soundBtnRef = null;
   const restoreSoundVisual = () => {
     if (soundBackup !== null && soundBtnRef) {
-      soundBtnRef.textContent = soundBackup.text;
+      soundBtnRef.innerHTML = soundBackup.html;
       soundBtnRef.setAttribute('aria-pressed', soundBackup.pressed);
       soundBackup = null;
     }
@@ -4963,10 +5039,10 @@ function startHomeDelivery(pend) {
       addWalk(pos.x, pos.y + 4, 850, false, null);
       addPause(300, false, { slap: true, onStart: () => {
         if (soundBackup === null) {
-          soundBackup = { text: soundBtnRef.textContent, pressed: soundBtnRef.getAttribute('aria-pressed') || 'true' };
+          soundBackup = { html: soundBtnRef.innerHTML, pressed: soundBtnRef.getAttribute('aria-pressed') || 'true' };
         }
         const flipped = soundBackup.pressed !== 'true';
-        soundBtnRef.textContent = flipped ? '🔊' : '🔇';
+        soundBtnRef.innerHTML = flipped ? '<svg class="ico" aria-hidden="true"><use href="#ico-sound-on"/></svg>' : '<svg class="ico" aria-hidden="true"><use href="#ico-sound-off"/></svg>';
         soundBtnRef.setAttribute('aria-pressed', String(flipped));
         tocarTicRoleta(false);
         triggerBtnClass(soundBtnRef, 'cat-slap-wiggle', 440);
@@ -5216,6 +5292,7 @@ if (roletaPawBtnEl) {
 
 document.getElementById('roletaGirarBtn').addEventListener('click', () => {
   prepararAudio();
+  if (window.catboardPendingDelivery) { fecharRoletaModal(); return; }
   if (wheelSpinning || window.catboardWheelAnimPlaying) return;
   if (window.catboardOnWheelButtonClick) window.catboardOnWheelButtonClick();
 });
@@ -5285,7 +5362,7 @@ function pintarBotaoSom() {
   botaoSom.textContent = somLigado ? 'Ligado' : 'Desligado';
   botaoSom.setAttribute('aria-pressed', String(somLigado));
   if (homeSoundBtn) {
-    homeSoundBtn.textContent = somLigado ? '🔊' : '🔇';
+    homeSoundBtn.innerHTML = somLigado ? '<svg class="ico" aria-hidden="true"><use href="#ico-sound-on"/></svg>' : '<svg class="ico" aria-hidden="true"><use href="#ico-sound-off"/></svg>';
     homeSoundBtn.setAttribute('aria-pressed', String(somLigado));
   }
 }
@@ -5338,7 +5415,7 @@ if (new URLSearchParams(location.search).has('demo')) {
     const idxW = placed.indexOf(wEntry);
     if (idxW >= 0) placed.splice(idxW, 1);
     grid[6 * 8 + 6] = hEntry;
-    hEntry.bubble = { text: 'Me arraste! 🐾', until: performance.now() + 60000, tint: '#e8f5ee' };
+    hEntry.bubble = { text: 'Me arraste!', until: performance.now() + 60000, tint: '#e8f5ee' };
     beatenRecord = true;
   }
   hand = [pick('ele', 0, 5), pick('quad2', 0, GOLDEN_BREED), pick('um', 0, 1, { wanderer: true, hat: 'flower' })];
@@ -5373,7 +5450,7 @@ if (new URLSearchParams(location.search).has('demo')) {
     ch.dotX = st.x + 28; ch.dotY = st.y + 42;
     ch.x = st.x + 8; ch.y = st.y + 14;
     ch.heading = Math.atan2(-(ch.dotX - ch.x), ch.dotY - ch.y);
-    ch.bubble = { text: 'Pega! 🐾', until: performance.now() + 60000 };
+    ch.bubble = { text: 'Pega!', until: performance.now() + 60000 };
   }
   if (params.has('tussle')) {
     const c3 = findBoardTussleCandidates().filter(c => c.size === 3);
@@ -5384,7 +5461,7 @@ if (new URLSearchParams(location.search).has('demo')) {
   }
   if (params.has('belly')) {
     wEntry.bellyUntil = performance.now() + 60000;
-    wEntry.bubble = { text: 'Purrr... ♥', until: performance.now() + 60000 };
+    wEntry.bubble = { text: 'Purrr...', until: performance.now() + 60000 };
   }
   if (params.has('eat')) {
     // Demonstração visual: 1 gato no meio do pulo sobre a caixa + 1 comendo na tigelinha!
@@ -5401,7 +5478,7 @@ if (new URLSearchParams(location.search).has('demo')) {
       spotIdx: 1, targetX: BOWL_SPOTS[1].x, targetY: BOWL_SPOTS[1].y, eatAngle: BOWL_SPOTS[1].eatAngle,
       breed: 2, hat: null, phase: 'eat', timer: 0.4,
       heading: BOWL_SPOTS[1].eatAngle, walkCycle: 0,
-      bubble: { text: 'Nhac! ♥', until: performance.now() + 60000 }
+      bubble: { text: 'Nhac!', until: performance.now() + 60000 }
     });
   }
   if (params.has('menu')) menuBtn.click();
@@ -5455,7 +5532,7 @@ if (new URLSearchParams(location.search).has('demo')) {
     document.getElementById('roletaPawBtn').classList.toggle('golden', isGolden);
     document.getElementById('roletaGirarBtn').hidden = true;
     document.getElementById('roletaSub').textContent = isGolden
-      ? 'Sequência: 6 dias · ★ Roleta Dourada grátis!'
+      ? 'Sequência: 6 dias · Roleta Dourada grátis!'
       : 'Sequência atual: 2 dia(s) · 1 giro grátis hoje.';
     document.getElementById('roletaStatus').textContent = 'Toque na patinha para girar!';
     drawWheel();
@@ -5532,7 +5609,7 @@ function pintarPerfil() {
   const temDiario = logado && perfil && typeof perfil.dailyStreak === 'number';
   ui.diario.hidden = !temDiario;
   if (temDiario) {
-    ui.streak.textContent = '🔥 ' + perfil.dailyStreak +
+    ui.streak.textContent = perfil.dailyStreak +
       (perfil.dailyStreak === 1 ? ' dia seguido' : ' dias seguidos');
     const extras = perfil.ajudasExtras || 0;
     ui.extras.textContent = extras > 0 ? ('extras legadas: ' + extras) : 'bônus via Roleta Diária';
@@ -5599,8 +5676,8 @@ function atualizarRoletaUI() {
   } else if (window.catboardPendingDelivery) {
     if (pawBtn) { pawBtn.hidden = true; pawBtn.disabled = false; pawBtn.classList.remove('golden'); }
     btn.hidden = false;
-    btn.disabled = true;
-    btn.textContent = 'Feche para receber 🐾';
+    btn.disabled = false;
+    btn.textContent = 'Fechar para receber';
     if (dTag) dTag.hidden = true;
   } else if (pode) {
     const golden = isGoldenWheelDay();
@@ -5614,21 +5691,21 @@ function atualizarRoletaUI() {
     } else {
       btn.hidden = false;
       btn.disabled = false;
-      btn.textContent = golden ? '★ Girar Roleta Dourada!' : 'Girar agora!';
+      btn.textContent = golden ? 'Girar Roleta Dourada!' : 'Girar agora!';
     }
     if (sub) {
       sub.textContent = modoTesteInfinito
-        ? ('Modo teste (dev): giros infinitos liberados 🧪 · Sequência: ' + (perfil.dailyStreak || 1) + ' dia(s).')
+        ? ('Modo teste (dev): giros infinitos liberados · Sequência: ' + (perfil.dailyStreak || 1) + ' dia(s).')
         : ('Sequência atual: ' + (perfil.dailyStreak || 0) + ' dia(s) · 1 giro grátis hoje.');
     }
     if (stEl && (!stEl.textContent || /Abrindo o login|Conectando|Perfil criado|Perfil carregado|Você ganhou/.test(stEl.textContent))) {
-      stEl.textContent = golden ? '★ Dia dourado! Toque na patinha!' : 'Toque na patinha para girar!';
+      stEl.textContent = golden ? 'Dia dourado! Toque na patinha!' : 'Toque na patinha para girar!';
     }
   } else {
     if (pawBtn) { pawBtn.hidden = true; pawBtn.disabled = false; pawBtn.classList.remove('golden'); }
     btn.hidden = false;
     btn.disabled = true;
-    btn.textContent = 'Volte amanhã! 🐾';
+    btn.textContent = 'Volte amanhã!';
     if (dTag) dTag.hidden = true;
     if (sub) sub.textContent = 'Giro de hoje já resgatado! Sequência: ' + (perfil.dailyStreak || 1) + ' dia(s).';
     if (stEl && /Abrindo o login|Conectando/.test(stEl.textContent)) stEl.textContent = '';

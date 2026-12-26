@@ -14,8 +14,9 @@
 <title>CatBoard</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
   :root {
-    --w: min(100%, 430px, calc((100dvh - 238px) * .7083));
+    --w: min(100%, 430px, max(260px, calc((100dvh - 238px) * .7083)));
     --ink: #3b2219;
     --paper: #fff8ec;
     --panel: #fff3dd;
@@ -30,6 +31,13 @@
     touch-action: none; overscroll-behavior: none; user-select: none; -webkit-user-select: none;
   }
   header, #wrap, footer { width: var(--w); }
+  .game-shell {
+    display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%;
+    transition: opacity .26s cubic-bezier(.22,.8,.36,1), transform .26s cubic-bezier(.22,.8,.36,1), visibility .26s;
+  }
+  body.view-home .game-shell {
+    opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(10px) scale(.99);
+  }
   header { position: relative; z-index: 25; display: flex; flex-direction: column; gap: 8px; }
   .title-row { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .header-actions { display: flex; align-items: center; gap: 6px; flex: none; }
@@ -46,16 +54,17 @@
   }
   .menu-btn span { display: block; width: 20px; height: 3px; border-radius: 2px; background: var(--ink); }
   .menu-panel {
-    position: absolute; top: 50px; right: 0; z-index: 45; width: min(344px, 100%);
-    max-height: min(620px, calc(100dvh - 92px)); overflow-y: auto; overscroll-behavior: contain;
+    position: fixed; top: max(58px, calc(env(safe-area-inset-top) + 50px)); left: 50%; z-index: 55;
+    width: min(344px, calc(100vw - 24px));
+    max-height: min(620px, calc(100dvh - 84px)); overflow-y: auto; overscroll-behavior: contain;
     touch-action: pan-y; scrollbar-gutter: stable;
     background: var(--paper); border: 2px solid var(--ink); border-radius: 16px;
     box-shadow: 0 12px 32px rgba(59,34,25,.28); padding: 14px;
     display: flex; flex-direction: column; gap: 12px;
-    opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(-6px) scale(.98);
+    opacity: 0; visibility: hidden; pointer-events: none; transform: translate(-50%, -6px) scale(.98);
     transition: opacity .22s cubic-bezier(.22,.8,.36,1), transform .22s cubic-bezier(.22,.8,.36,1), visibility .22s;
   }
-  .menu-panel.aberto { opacity: 1; visibility: visible; pointer-events: auto; transform: translateY(0) scale(1); }
+  .menu-panel.aberto { opacity: 1; visibility: visible; pointer-events: auto; transform: translate(-50%, 0) scale(1); }
   .menu-panel h2 { margin: 0; font-size: 16px; }
   .menu-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 700; }
   .menu-row small { display: block; font-weight: 600; font-size: 12px; opacity: .65; }
@@ -137,7 +146,8 @@
   }
   .overlay-sheet.aberto { opacity: 1; visibility: visible; pointer-events: auto; }
   .overlay-card {
-    width: 100%; max-width: 332px; max-height: calc(100dvh - 28px); overflow-y: auto; touch-action: pan-y;
+    width: 100%; max-width: 332px; max-height: calc(100dvh - 28px);
+    overflow-y: auto; overflow-x: hidden; touch-action: pan-y;
     background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 20px;
     padding: 16px 14px; box-shadow: 0 16px 36px rgba(59,34,25,.36);
     display: flex; flex-direction: column; gap: 10px; text-align: center;
@@ -147,14 +157,152 @@
   .overlay-card h2 { margin: 0; font-size: 22px; line-height: 1.15; }
   .overlay-card p { margin: 0; font-size: 13px; line-height: 1.35; opacity: .82; }
   .overlay-card button { width: 100%; min-height: 46px; padding: 8px 14px; font-size: 14.5px; }
-  .home-logo { font-size: 30px !important; letter-spacing: -.4px; }
-  .home-wallet {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
-    padding: 8px; border-radius: 13px; background: var(--panel); border: 1.5px solid rgba(59,34,25,.35);
+  .home-screen {
+    position: fixed; inset: 0; z-index: 35; background: #f3e3cb;
+    display: flex; align-items: flex-start; justify-content: center;
+    padding: max(12px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom));
+    overflow-y: auto; touch-action: pan-y;
+    opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(-8px) scale(1.01);
+    transition: opacity .26s cubic-bezier(.22,.8,.36,1), transform .26s cubic-bezier(.22,.8,.36,1), visibility .26s;
   }
-  .home-wallet div { display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 11px; font-weight: 800; }
-  .home-wallet strong { font-size: 16px; line-height: 1.1; }
-  .home-wallet .hw-best { color: #6e4a00; }
+  body.view-home .home-screen {
+    opacity: 1; visibility: visible; pointer-events: auto; transform: translateY(0) scale(1);
+  }
+  .home-inner {
+    width: 100%; max-width: 348px; margin: auto 0; display: flex; flex-direction: column; gap: 10px; text-align: center;
+  }
+  .home-topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .home-profile-chip {
+    min-height: 44px; padding: 4px 12px 4px 6px; border-radius: 999px;
+    background: var(--paper); color: var(--ink); border: 2px solid var(--ink);
+    display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800;
+    max-width: 240px; cursor: pointer;
+  }
+  .home-chip-avatar {
+    width: 30px; height: 30px; border-radius: 50%; object-fit: cover; flex: none;
+    background: var(--panel); border: 1.5px solid var(--ink);
+    display: inline-flex; align-items: center; justify-content: center; font-size: 16px;
+  }
+  .home-chip-avatar[hidden] { display: none !important; }
+  .home-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .home-chip-arrow { opacity: .6; font-size: 12px; flex: none; }
+  .home-brand { display: flex; flex-direction: column; gap: 2px; align-items: center; }
+  .home-logo { margin: 0; font-size: 34px; line-height: 1.04; letter-spacing: -.6px; }
+  .home-tagline { margin: 0; font-size: 13.5px; font-weight: 650; opacity: .78; }
+  .home-best-pill {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    align-self: center; padding: 4px 14px; border-radius: 999px;
+    background: #fff3c4; border: 2px solid var(--ink); color: var(--ink);
+    box-shadow: 0 2px 0 rgba(59,34,25,.2); font-size: 12px; font-weight: 800;
+  }
+  .home-best-pill .hbp-star { font-size: 13px; color: #7a5200; }
+  .home-best-pill .hbp-label { letter-spacing: .06em; font-size: 10.5px; opacity: .82; }
+  .home-best-pill strong { font-size: 15px; line-height: 1; font-variant-numeric: tabular-nums; }
+  .home-hero-card {
+    background: var(--panel); border: 2px solid rgba(59,34,25,.24); border-radius: 22px;
+    padding: 8px 8px 6px; box-shadow: 0 10px 26px rgba(59,34,25,.12);
+    display: flex; align-items: center; justify-content: center;
+  }
+  #homeHeroCanvas {
+    width: 272px; max-width: 100%; height: auto; aspect-ratio: 136 / 84;
+    border-radius: 14px; image-rendering: pixelated; display: block;
+    touch-action: none; cursor: grab;
+  }
+  #homeHeroCanvas.dragging { cursor: grabbing; }
+  .home-screen button:not(.icon-btn):not(.home-profile-chip) { width: 100%; min-height: 48px; padding: 8px 14px; font-size: 15px; }
+  .home-new-btn { background: transparent; color: var(--ink); border-style: dashed; min-height: 42px !important; font-size: 13.5px !important; }
+  .home-new-btn[hidden] { display: none !important; }
+  .home-treats { display: flex; flex-direction: column; gap: 7px; }
+  .treats-divider {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 10.5px; font-weight: 900; letter-spacing: .12em; color: rgba(59,34,25,.72);
+  }
+  .treats-divider::before, .treats-divider::after {
+    content: ""; flex: 1; height: 2px; border-radius: 2px;
+    background: rgba(59,34,25,.22);
+  }
+  .treats-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  }
+  .treat-card {
+    position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px;
+    padding: 0 6px 7px; border-radius: 12px;
+    background: var(--paper); border: 2px solid var(--ink);
+    box-shadow: 0 3px 0 rgba(59,34,25,.2);
+    overflow: visible; transform-origin: center bottom;
+  }
+  .treat-card[data-treat="rerolar"] .treat-crimp { background: #e3f0dc; }
+  .treat-card[data-treat="desfazer"] .treat-crimp { background: #f9dede; }
+  .treat-card[data-treat="apagar"] .treat-crimp { background: #f8e2ee; }
+  .treat-crimp {
+    width: calc(100% + 12px); height: 11px; border-radius: 10px 10px 0 0; margin: 0 -6px 3px;
+    background: #eed2a8; border-bottom: 1.5px dashed rgba(59,34,25,.42);
+    background-image: repeating-linear-gradient(90deg, transparent 0 4px, rgba(59,34,25,.1) 4px 6px);
+  }
+  .treat-ico { font-size: 18px; line-height: 1.1; }
+  .treat-qty { font-size: 17px; line-height: 1.05; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .treat-name { font-size: 10.5px; font-weight: 800; letter-spacing: .02em; opacity: .82; }
+  @keyframes treatPop {
+    0% { transform: scale(1); }
+    35% { transform: scale(1.16) rotate(-3deg); background: #fff3c4; }
+    70% { transform: scale(.96) rotate(2deg); }
+    100% { transform: scale(1); }
+  }
+  .treat-card.treat-pop { animation: treatPop .42s cubic-bezier(.2,.9,.3,1); }
+  @keyframes treatFloat {
+    0% { opacity: 0; transform: translate(-50%, 6px) scale(.7); }
+    20% { opacity: 1; transform: translate(-50%, -6px) scale(1.1); }
+    100% { opacity: 0; transform: translate(-50%, -30px) scale(.95); }
+  }
+  .treat-float {
+    position: absolute; top: -6px; left: 50%; transform: translateX(-50%);
+    padding: 1px 6px; border-radius: 999px;
+    background: var(--ink); color: #fff3c4; font-size: 11px; font-weight: 900;
+    pointer-events: none; z-index: 4; white-space: nowrap;
+    animation: treatFloat .9s ease-out forwards;
+  }
+  @keyframes catSlapSpin {
+    0% { transform: rotate(0deg); }
+    70% { transform: rotate(376deg); }
+    100% { transform: rotate(360deg); }
+  }
+  .cat-slap-spin { animation: catSlapSpin .72s cubic-bezier(.22,1,.36,1); transform-origin: center center; }
+  @keyframes catSlapWiggle {
+    0%, 100% { transform: rotate(0deg) scale(1); }
+    25% { transform: rotate(-14deg) scale(1.12); }
+    60% { transform: rotate(12deg) scale(1.06); }
+  }
+  .cat-slap-wiggle { animation: catSlapWiggle .42s ease-out; transform-origin: center center; }
+  .treat-nudge-1 { transform: translateX(4px) rotate(4deg); transition: transform .16s ease-out; }
+  .treat-nudge-2 { transform: translateX(8px) rotate(9deg); transition: transform .16s ease-out; }
+  .treat-nudge-3 { transform: translateX(12px) rotate(14deg); transition: transform .16s ease-out; }
+  .treat-nudge-4 { transform: translateX(15px) rotate(18deg); transition: transform .16s ease-out; }
+  @keyframes treatFallOff {
+    0% { transform: translateX(15px) rotate(18deg); opacity: 1; }
+    45% { transform: translate(32px, 140px) rotate(95deg); opacity: 0; }
+    55% { transform: translate(0, -14px) rotate(-6deg); opacity: 0; }
+    82% { transform: translate(0, 3px) rotate(2deg); opacity: 1; }
+    100% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  }
+  .treat-fall-off { animation: treatFallOff 1.85s cubic-bezier(.3,.1,.2,1); }
+  @keyframes bestTilt {
+    0% { transform: rotate(0deg); }
+    12% { transform: rotate(-10deg) translateY(2px); }
+    78% { transform: rotate(-8deg) translateY(2px); }
+    100% { transform: rotate(0deg); }
+  }
+  .cat-slap-tilt { animation: bestTilt 2.1s ease-in-out; transform-origin: center center; }
+  @keyframes pawFade {
+    0% { opacity: .62; transform: translate(-50%, -50%) scale(.88); }
+    14% { opacity: .58; transform: translate(-50%, -50%) scale(1.04); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+  }
+  .screen-paw-print {
+    position: fixed; width: 38px; height: 38px; pointer-events: none; z-index: 79;
+    fill: var(--ink); opacity: 0; animation: pawFade 2.2s ease-out forwards;
+  }
   .home-btn-primary { background: #a94d18; color: #fff8ec; font-size: 16px !important; min-height: 50px !important; }
   .home-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .home-btn-sec {
@@ -166,11 +314,35 @@
     position: absolute; top: -8px; right: -4px; padding: 2px 6px; border-radius: 999px;
     background: var(--ink); color: #fff3c4; font-size: 9px; font-weight: 900; letter-spacing: .04em;
   }
-  .roleta-wrap { position: relative; width: 240px; height: 240px; margin: 2px auto 0; }
+  .roleta-wrap { position: relative; width: 240px; height: 240px; margin: 54px auto 2px; }
   #roletaCanvas { width: 240px; height: 240px; image-rendering: auto; border-radius: 50%; display: block; }
   .roleta-ponteiro {
-    position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
-    font-size: 26px; line-height: 1; filter: drop-shadow(0 2px 0 rgba(59,34,25,.5)); pointer-events: none;
+    position: absolute; top: -13px; left: 50%; transform: translateX(-50%);
+    font-size: 22px; line-height: 1; color: var(--ink);
+    text-shadow: -1.5px -1.5px 0 #fff8ec, 1.5px -1.5px 0 #fff8ec, -1.5px 1.5px 0 #fff8ec, 1.5px 1.5px 0 #fff8ec;
+    pointer-events: none; z-index: 3;
+  }
+  .roleta-paw-btn {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 78px !important; height: 78px !important; min-height: 78px !important;
+    padding: 0 !important; border-radius: 50% !important;
+    border: 3px solid var(--ink) !important; background: #a94d18; color: #fff8ec;
+    box-shadow: 0 4px 0 var(--ink), 0 6px 14px rgba(59,34,25,.28);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    font-size: 12px !important; font-weight: 900; letter-spacing: .02em;
+    z-index: 4; cursor: pointer; transition: transform .12s, box-shadow .12s;
+  }
+  .roleta-paw-btn .paw-ico { width: 28px; height: 28px; display: block; fill: currentColor; }
+  .roleta-paw-btn:active { transform: translate(-50%, -47%); box-shadow: 0 2px 0 var(--ink); }
+  .roleta-paw-btn.golden { background: #fff3c4; color: #3b2219; border-color: #8a5f00 !important; box-shadow: 0 4px 0 #8a5f00, 0 6px 16px rgba(138,95,0,.35); }
+  #roletaCatCanvas {
+    position: absolute; left: 50%; top: -64px; transform: translateX(-50%);
+    width: min(328px, calc(100vw - 32px)); height: auto; aspect-ratio: 180 / 170;
+    pointer-events: none; image-rendering: pixelated; z-index: 6;
+  }
+  .home-delivery-canvas {
+    position: fixed; inset: 0; width: 100vw; height: 100vh;
+    pointer-events: none; z-index: 80; image-rendering: pixelated;
   }
   .roleta-status { font-size: 12.5px; font-weight: 700; min-height: 18px; }
   .roleta-dourada-tag {
@@ -194,7 +366,7 @@
   .fim-badge.npc { background: #5a4236; color: #fff8ec; }
   .overlay-close { background: var(--paper); color: var(--ink); }
   @media (prefers-reduced-motion: reduce) {
-    .menu-panel, #fim, #fim .fim-card, .overlay-sheet, .overlay-card { transition: none !important; }
+    .game-shell, .home-screen, .menu-panel, #fim, #fim .fim-card, .overlay-sheet, .overlay-card { transition: none !important; }
   }
   #fim [hidden] { display: none !important; }
   .fim-card {
@@ -219,13 +391,13 @@
   .fim-tag-box { display: flex; flex-direction: column; gap: 6px; text-align: left; }
   .fim-tag-box label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; opacity: .72; }
   .fim-tag-box input {
-    width: 100%; min-height: 40px; padding: 6px 10px; font: inherit; font-size: 14px;
+    width: 100%; min-height: 40px; padding: 6px 10px; font: inherit; font-size: 16px;
     color: var(--ink); background: #fff; border: 2px solid rgba(59,34,25,.55); border-radius: 10px;
   }
   .fim-chips { display: flex; gap: 5px; flex-wrap: wrap; }
   .fim-chips button {
-    width: auto !important; min-height: 30px !important; padding: 3px 9px !important;
-    font-size: 11.5px !important; background: var(--panel); color: var(--ink);
+    width: auto !important; min-height: 36px !important; padding: 4px 10px !important;
+    font-size: 12px !important; background: var(--panel); color: var(--ink);
     border: 1.5px solid rgba(59,34,25,.55);
   }
   .fim-ranking-wrap {
@@ -297,9 +469,38 @@
     min-height: 20px; margin: 0; display: flex; align-items: center; justify-content: center;
     font-size: 13px; line-height: 1.35; text-align: center; opacity: .82;
   }
+  @media (max-width: 350px) {
+    .stats { gap: 4px; }
+    .stat { min-height: 42px; padding: 3px 4px; }
+    .stat > span { font-size: 8.5px; }
+    .stat strong { font-size: 15px; gap: 2px; }
+    .stat strong small { font-size: 8.5px; }
+    .ajudas { gap: 4px; }
+    .ajudas button { font-size: 11.5px; padding: 4px 3px; }
+    .home-logo { font-size: 30px; }
+    .treats-grid { gap: 5px; }
+    .treat-card { padding: 0 4px 6px; }
+    .treat-crimp { width: calc(100% + 8px); margin: 0 -4px 3px; }
+  }
+  @media (max-height: 660px) {
+    .home-inner { gap: 7px; }
+    .home-logo { font-size: 29px; }
+    .home-hero-card { padding: 6px 6px 4px; }
+    #homeHeroCanvas { width: 236px; }
+    .roleta-wrap { width: 204px; height: 204px; margin: 46px auto 0; }
+    #roletaCanvas { width: 204px; height: 204px; }
+    .roleta-paw-btn { width: 68px !important; height: 68px !important; min-height: 68px !important; }
+    #roletaCatCanvas { top: -54px; width: min(286px, calc(100vw - 32px)); }
+    .overlay-card { padding: 12px 12px; gap: 7px; }
+  }
+  @media (max-height: 520px) and (orientation: landscape) {
+    :root { --w: min(100%, 340px); }
+    body { justify-content: flex-start; overflow-y: auto; touch-action: pan-y; }
+  }
 </style>
 </head>
-<body>
+<body class="view-home">
+<main id="gameShell" class="game-shell">
 <header>
   <div class="title-row">
     <h1>CatBoard</h1>
@@ -310,49 +511,6 @@
         <span></span><span></span><span></span>
       </button>
     </div>
-  </div>
-  <div id="menuPanel" class="menu-panel" role="dialog" aria-label="Configurações" aria-hidden="true">
-    <section class="perfil" aria-labelledby="perfilTitulo">
-      <h2 id="perfilTitulo">Meu perfil</h2>
-      <div class="perfil-topo">
-        <img id="perfilAvatar" class="perfil-avatar" alt="" hidden>
-        <div id="perfilAvatarVazio" class="perfil-avatar" aria-hidden="true">🐱</div>
-        <div>
-          <div id="perfilNome" class="perfil-nome">Visitante</div>
-          <div id="perfilSub" class="perfil-sub">Opcional: entre com o Google para resgatar bônus diário de ajudas.</div>
-        </div>
-      </div>
-      <div id="perfilEditar" hidden>
-        <label for="perfilNomeInput">Nome no jogo</label>
-        <input id="perfilNomeInput" type="text" maxlength="40" autocomplete="nickname">
-      </div>
-      <div class="perfil-acoes">
-        <button id="perfilEntrar" type="button">Entrar com Google</button>
-        <button id="perfilSalvar" type="button" hidden>Salvar nome</button>
-        <button id="perfilSair" class="sair" type="button" hidden>Sair</button>
-      </div>
-      <div id="perfilDiario" class="perfil-diario" hidden>
-        <span id="perfilStreak">🔥 1 dia seguido</span>
-        <span id="perfilExtras">ajudas extras: 0</span>
-        <button id="perfilUsarExtra" type="button">Usar ajuda extra</button>
-      </div>
-      <p id="perfilStatus" class="perfil-status" role="status" aria-live="polite"></p>
-    </section>
-    <h2>Configurações</h2>
-    <div class="menu-row">
-      <span>Som<small>ronrono ao encaixar</small></span>
-      <button id="som" class="toggle" type="button" aria-pressed="true">Ligado</button>
-    </div>
-    <button id="reiniciar" class="reiniciar" type="button">Reiniciar partida</button>
-    <section class="menu-section" aria-labelledby="metricasTitulo">
-      <h3 id="metricasTitulo">Métricas</h3>
-      <div id="metricas" class="metric-grid"></div>
-    </section>
-    <section class="menu-section" aria-labelledby="historicoTitulo">
-      <h3 id="historicoTitulo">Histórico de partidas</h3>
-      <div id="historico"></div>
-      <button id="limparHistorico" class="clear-history" type="button">Apagar histórico</button>
-    </section>
   </div>
   <div class="stats" aria-label="Placar">
     <div class="stat"><span>Pontos</span><strong><span id="pontos">0</span></strong></div>
@@ -388,7 +546,7 @@
         </div>
       </div>
       <div class="fim-ranking-wrap">
-        <h3>Livrinho · Top 5</h3>
+        <h3>🏆 Ranking · Top 5</h3>
         <p class="fim-ranking-sub">Ranking local + Gatos da Casa · Global em breve</p>
         <ol id="fimRanking" class="fim-ranking"></ol>
       </div>
@@ -404,27 +562,108 @@
 <footer>
   <p id="status" role="status" aria-live="polite">Arraste um gatinho pra caixona.</p>
 </footer>
+</main>
 
-<div id="homeOverlay" class="overlay-sheet" role="dialog" aria-label="Menu inicial" aria-hidden="true">
-  <div class="overlay-card">
-    <h2 class="home-logo">CatBoard</h2>
-    <p>Encaixe os gatinhos na caixona!</p>
-    <div class="home-wallet" aria-label="Carteira de ajudas">
-      <div><span>🌿 Catnip</span><strong id="hwRerolar">1</strong></div>
-      <div><span>🔴 Laser</span><strong id="hwDesfazer">1</strong></div>
-      <div><span>🥫 Churu</span><strong id="hwApagar">1</strong></div>
-      <div class="hw-best"><span>★ Best</span><strong id="hwBest">0</strong></div>
+<section id="homeScreen" class="home-screen" aria-label="Tela inicial">
+  <div class="home-inner">
+    <div class="home-topbar">
+      <button id="homeProfileChip" class="home-profile-chip" type="button" aria-label="Abrir perfil e configurações">
+        <img id="homeProfileAvatar" class="home-chip-avatar" alt="" hidden>
+        <span id="homeProfileAvatarVazio" class="home-chip-avatar" aria-hidden="true">🐱</span>
+        <span id="homeProfileName" class="home-chip-name">Visitante</span>
+        <span class="home-chip-arrow" aria-hidden="true">▸</span>
+      </button>
+      <button id="homeSoundBtn" class="icon-btn" type="button" aria-label="Alternar som" aria-pressed="true">🔊</button>
+    </div>
+    <div class="home-brand">
+      <h2 class="home-logo">CatBoard</h2>
+      <p class="home-tagline">Encaixe os gatinhos na caixona!</p>
+    </div>
+    <div class="home-best-pill" aria-label="Melhor pontuação">
+      <span class="hbp-star" aria-hidden="true">★</span>
+      <span class="hbp-label">BEST SCORE</span>
+      <strong id="hwBest">0</strong>
+    </div>
+    <div class="home-hero-card">
+      <canvas id="homeHeroCanvas" width="136" height="84" aria-label="Diorama interativo 3×3 com gatinhos dentro de uma caixona de papelão"></canvas>
+    </div>
+    <div class="home-treats" aria-label="Treats disponíveis">
+      <div class="treats-divider"><span>TREATS</span></div>
+      <div class="treats-grid">
+        <div id="treatCardRerolar" class="treat-card" data-treat="rerolar">
+          <span class="treat-crimp" aria-hidden="true"></span>
+          <span class="treat-ico" aria-hidden="true">🌿</span>
+          <strong id="hwRerolar" class="treat-qty">1</strong>
+          <span class="treat-name">Catnip</span>
+        </div>
+        <div id="treatCardDesfazer" class="treat-card" data-treat="desfazer">
+          <span class="treat-crimp" aria-hidden="true"></span>
+          <span class="treat-ico" aria-hidden="true">🔴</span>
+          <strong id="hwDesfazer" class="treat-qty">1</strong>
+          <span class="treat-name">Laser</span>
+        </div>
+        <div id="treatCardApagar" class="treat-card" data-treat="apagar">
+          <span class="treat-crimp" aria-hidden="true"></span>
+          <span class="treat-ico" aria-hidden="true">🥫</span>
+          <strong id="hwApagar" class="treat-qty">1</strong>
+          <span class="treat-name">Churu</span>
+        </div>
+      </div>
     </div>
     <button id="homePlayBtn" class="home-btn-primary" type="button">▶ Jogar</button>
+    <button id="homeNewGameBtn" class="home-new-btn" type="button" hidden>↻ Nova partida</button>
     <div class="home-btn-row">
       <button id="homeWheelBtn" class="home-btn-sec destaque" type="button">
         <span>🎡 Roleta</span>
         <span id="homeWheelBadge" class="pill-badge" hidden>GRÁTIS</span>
       </button>
-      <button id="homeBookBtn" class="home-btn-sec" type="button"><span>📖 Livrinho</span></button>
+      <button id="homeBookBtn" class="home-btn-sec" type="button"><span>🏆 Ranking</span></button>
     </div>
-    <button id="homeProfileBtn" class="overlay-close" type="button">👤 Perfil &amp; Config</button>
   </div>
+</section>
+
+<div id="menuPanel" class="menu-panel" role="dialog" aria-label="Configurações" aria-hidden="true">
+  <section class="perfil" aria-labelledby="perfilTitulo">
+    <h2 id="perfilTitulo">Meu perfil</h2>
+    <div class="perfil-topo">
+      <img id="perfilAvatar" class="perfil-avatar" alt="" hidden>
+      <div id="perfilAvatarVazio" class="perfil-avatar" aria-hidden="true">🐱</div>
+      <div>
+        <div id="perfilNome" class="perfil-nome">Visitante</div>
+        <div id="perfilSub" class="perfil-sub">Opcional: entre com o Google para resgatar bônus diário de ajudas.</div>
+      </div>
+    </div>
+    <div id="perfilEditar" hidden>
+      <label for="perfilNomeInput">Nome no jogo</label>
+      <input id="perfilNomeInput" type="text" maxlength="40" autocomplete="nickname">
+    </div>
+    <div class="perfil-acoes">
+      <button id="perfilEntrar" type="button">Entrar com Google</button>
+      <button id="perfilSalvar" type="button" hidden>Salvar nome</button>
+      <button id="perfilSair" class="sair" type="button" hidden>Sair</button>
+    </div>
+    <div id="perfilDiario" class="perfil-diario" hidden>
+      <span id="perfilStreak">🔥 1 dia seguido</span>
+      <span id="perfilExtras">ajudas extras: 0</span>
+      <button id="perfilUsarExtra" type="button">Usar ajuda extra</button>
+    </div>
+    <p id="perfilStatus" class="perfil-status" role="status" aria-live="polite"></p>
+  </section>
+  <h2>Configurações</h2>
+  <div class="menu-row">
+    <span>Som<small>ronrono ao encaixar</small></span>
+    <button id="som" class="toggle" type="button" aria-pressed="true">Ligado</button>
+  </div>
+  <button id="reiniciar" class="reiniciar" type="button">Reiniciar partida</button>
+  <section class="menu-section" aria-labelledby="metricasTitulo">
+    <h3 id="metricasTitulo">Métricas</h3>
+    <div id="metricas" class="metric-grid"></div>
+  </section>
+  <section class="menu-section" aria-labelledby="historicoTitulo">
+    <h3 id="historicoTitulo">Histórico de partidas</h3>
+    <div id="historico"></div>
+    <button id="limparHistorico" class="clear-history" type="button">Apagar histórico</button>
+  </section>
 </div>
 
 <div id="roletaOverlay" class="overlay-sheet" role="dialog" aria-label="Roleta Diária" aria-hidden="true">
@@ -434,23 +673,35 @@
     <p id="roletaSub">Gire 1× por dia grátis pra encher sua carteira.</p>
     <div class="roleta-wrap">
       <canvas id="roletaCanvas" width="480" height="480"></canvas>
-      <div class="roleta-ponteiro" aria-hidden="true">🐾</div>
+      <div class="roleta-ponteiro" aria-hidden="true">▼</div>
+      <button id="roletaPawBtn" class="roleta-paw-btn" type="button" hidden aria-label="Rolar roleta diária">
+        <svg class="paw-ico" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="6.2" cy="9.2" r="2.3"/>
+          <circle cx="10.2" cy="5.6" r="2.3"/>
+          <circle cx="14.6" cy="5.6" r="2.3"/>
+          <circle cx="18.2" cy="9.5" r="2.2"/>
+          <path d="M12.2 10.6c-3.1 0-5.7 2.5-5.7 5.2 0 1.8 1.4 3.1 3.1 3.1 1 0 1.8-.5 2.6-.5s1.6.5 2.6.5c1.7 0 3.1-1.3 3.1-3.1 0-2.7-2.6-5.2-5.7-5.2z"/>
+        </svg>
+        <span>Rolar</span>
+      </button>
+      <canvas id="roletaCatCanvas" width="180" height="170" aria-hidden="true"></canvas>
     </div>
     <p id="roletaStatus" class="roleta-status" role="status" aria-live="polite"></p>
     <button id="roletaGirarBtn" class="home-btn-primary" type="button">Girar agora!</button>
-    <button id="roletaFecharBtn" class="overlay-close" type="button">Voltar</button>
+    <button id="roletaFecharBtn" class="overlay-close" type="button">Fechar</button>
   </div>
 </div>
 
-<div id="livrinhoOverlay" class="overlay-sheet" role="dialog" aria-label="Livrinho" aria-hidden="true">
+<div id="livrinhoOverlay" class="overlay-sheet" role="dialog" aria-label="Ranking Global" aria-hidden="true">
   <div class="overlay-card">
-    <h2>📖 Livrinho</h2>
-    <p>Ranking local + Gatos da Casa · Global em breve</p>
+    <h2>🏆 Ranking Global</h2>
+    <p>Top jogadores · Global em breve (local + Gatos da Casa)</p>
     <ol id="livrinhoLista" class="livrinho-list"></ol>
     <button id="livrinhoFecharBtn" class="overlay-close" type="button">Voltar</button>
   </div>
 </div>
 
+<canvas id="homeDeliveryCanvas" class="home-delivery-canvas" aria-hidden="true"></canvas>
 <script src="cat-voxels.js"></script>
 <script>
 'use strict';
@@ -1892,9 +2143,10 @@ function atualizarCarteiraUI() {
   const dEl = document.getElementById('hwDesfazer');
   const bEl = document.getElementById('hwBest');
   const pEl = document.getElementById('homePlayBtn');
-  if (rEl) rEl.textContent = wallet.rerolar;
-  if (aEl) aEl.textContent = wallet.apagar;
-  if (dEl) dEl.textContent = wallet.desfazer;
+  const shown = window.catboardDisplayWallet || wallet;
+  if (rEl) rEl.textContent = shown.rerolar;
+  if (aEl) aEl.textContent = shown.apagar;
+  if (dEl) dEl.textContent = shown.desfazer;
   if (bEl) bEl.textContent = record || 0;
   if (pEl) pEl.textContent = (turns > 0 && !over) ? '▶ Continuar' : '▶ Jogar';
 }
@@ -2033,17 +2285,18 @@ function afterMove() {
 }
 
 /* ---------- sprite stacking & contorno único ---------- */
-function drawStackObjectAt(targetCtx, model, wx, wy, liftZ = 0, selfAngle = 0, scale = 1.0, ang = turn, cx = BOARD_CX, cy = BOARD_CY) {
+function drawStackObjectAt(targetCtx, model, wx, wy, liftZ = 0, selfAngle = 0, scale = 1.0, ang = turn, cx = BOARD_CX, cy = BOARD_CY, upsideDown = false) {
   const p = projectAtTurn(wx, wy, liftZ, ang, cx, cy);
   const totalAngle = selfAngle + ang;
   const { sheet, count, w, h } = model;
   const originX = w / 2, originY = h / 2;
   for (let z = 0; z < count; z++) {
+    const srcZ = upsideDown ? (count - 1 - z) : z;
     targetCtx.save();
     targetCtx.translate(p.x, Math.round(p.y - z * scale));
     targetCtx.scale(scale, SQUASH * scale);
     targetCtx.rotate(totalAngle);
-    targetCtx.drawImage(sheet, z * w, 0, w, h, -originX, -originY, w, h);
+    targetCtx.drawImage(sheet, srcZ * w, 0, w, h, -originX, -originY, w, h);
     targetCtx.restore();
   }
 }
@@ -2096,13 +2349,15 @@ function drawBoxBack(hl) {
   const backWalls = BOX_WALLS.map(wallInfo).filter(w => !w.isFront).sort((a, b) => a.depth - b.depth);
   for (const w of backWalls) {
     const nx = w.normal[0], ny = w.normal[1];
-    // aba aberta pra fora/cima
-    drawWorldPoly(lctx, [
-      [w.a[0], w.a[1], WALL_H],
-      [w.b[0], w.b[1], WALL_H],
-      [w.b[0] + nx * 18, w.b[1] + ny * 18, WALL_H + 6],
-      [w.a[0] + nx * 18, w.a[1] + ny * 18, WALL_H + 6],
-    ], w.flapFill, 'rgba(110,64,24,.55)');
+    // aba aberta pra fora/cima (some quando a caixa fecha/empacota!)
+    if (packAnim.mode === 'open') {
+      drawWorldPoly(lctx, [
+        [w.a[0], w.a[1], WALL_H],
+        [w.b[0], w.b[1], WALL_H],
+        [w.b[0] + nx * 18, w.b[1] + ny * 18, WALL_H + 6],
+        [w.a[0] + nx * 18, w.a[1] + ny * 18, WALL_H + 6],
+      ], w.flapFill, 'rgba(110,64,24,.55)');
+    }
     // parede interna
     drawWorldPoly(lctx, [
       [w.a[0], w.a[1], 0],
@@ -2533,18 +2788,20 @@ function drawTussleCloud(targetCtx, wx, wy, now, breeds, scale = 1.0) {
     targetCtx.beginPath(); targetCtx.arc(px, py, rr, 0, Math.PI * 2); targetCtx.fill();
   }
 
-  // 2. rabinhos, patinhas e cabecinhas reais (nas CORES REAIS dos gatos brigando!) saindo pra fora
+  // 2. rabinhos, patinhas e cabecinhas reais (maiores e a 50% da velocidade da nuvem!)
+  const tPeek = t * 0.5;
   const peekCount = scale >= 0.9 ? 6 : 4;
+  const peekScale = Math.max(1.18, scale * 1.42);
   for (let i = 0; i < peekCount; i++) {
     const bIdx = bList[i % bList.length];
-    const ang = t * (i % 2 === 0 ? 0.55 : -0.45) + i * (Math.PI * 2 / peekCount);
-    const out = (21 + Math.sin(t * 2.1 + i * 1.9) * 6) * scale;
+    const ang = tPeek * (i % 2 === 0 ? 0.55 : -0.45) + i * (Math.PI * 2 / peekCount);
+    const out = (23 + Math.sin(tPeek * 2.1 + i * 1.9) * 6) * scale;
     const ox = wx + Math.cos(ang) * out;
     const oy = wy + Math.sin(ang) * out;
-    const oz = (7 + Math.abs(Math.sin(t * 2.6 + i)) * 7) * Math.max(0.75, scale);
+    const oz = (7 + Math.abs(Math.sin(tPeek * 2.6 + i)) * 7) * Math.max(0.82, scale);
     const key = i % 3 === 0 ? 'headPeek' : i % 3 === 1 ? 'tailPeek' : 'paw';
     const item = getSliceSheet(key, bIdx, false, false);
-    drawStackObject(targetCtx, item, ox, oy, oz, ang + Math.PI / 2, Math.max(0.78, scale));
+    drawStackObject(targetCtx, item, ox, oy, oz, ang + Math.PI / 2, peekScale);
   }
 
   // 3. estrelinhas / faíscas cartoon nas bordas
@@ -3460,12 +3717,656 @@ tela.addEventListener('pointercancel', () => {
   }
   drag = null; boardGrab = null;
 });
-/* ---------- menu de configurações + overlays suaves (Home, Roleta, Livrinho) ---------- */
+/* ---------- menu de configurações + tela inicial real + overlays suaves ---------- */
 const menuBtn = document.getElementById('menuBtn');
 const menuPanel = document.getElementById('menuPanel');
-const homeOverlay = document.getElementById('homeOverlay');
+const homeProfileChip = document.getElementById('homeProfileChip');
+const homeSoundBtn = document.getElementById('homeSoundBtn');
+const homeHeroCanvas = document.getElementById('homeHeroCanvas');
+const heroCtx = homeHeroCanvas ? homeHeroCanvas.getContext('2d') : null;
+if (heroCtx) heroCtx.imageSmoothingEnabled = false;
+const heroStack = document.createElement('canvas'); heroStack.width = 136; heroStack.height = 84;
+const heroStackCtx = heroStack.getContext('2d'); heroStackCtx.imageSmoothingEnabled = false;
+const heroOutline = document.createElement('canvas'); heroOutline.width = 136; heroOutline.height = 84;
+const heroOutCtx = heroOutline.getContext('2d'); heroOutCtx.imageSmoothingEnabled = false;
+
 const roletaOverlay = document.getElementById('roletaOverlay');
 const livrinhoOverlay = document.getElementById('livrinhoOverlay');
+let heroRafId = 0;
+
+const HERO_H = 30, HERO_WH = 16, HERO_TILE = 20, HERO_CX = 62, HERO_CY = 48;
+const HERO_BOWL = { wx: 14, wy: 48 };
+const heroCats = [
+  { id: 'h1', model: 'cat1', breed: 2, cells: [[0, 0]], gx: 0, gy: 0, wx: -20, wy: -20, heading: 0.15, scale: 0.86, crown: false, wanderer: false, petAt: -9999, jumpT: 0 },
+  { id: 'h0', model: 'cat1', breed: 5, cells: [[0, 0]], gx: 2, gy: 0, wx: 20, wy: -20, heading: -0.22, scale: 0.86, crown: true, wanderer: true, petAt: -9999, jumpT: 0,
+    wState: 'idle', wTimer: 2200, wSteps: 0, wFromX: 20, wFromY: -20, wToX: 20, wToY: -20, wFromAng: -0.22, wToAng: -0.22, wT: 0, wDur: 0, wDestGx: 2, wDestGy: 0 },
+  { id: 'h2', model: 'cat2', breed: 0, cells: [[0, 0], [1, 0]], gx: 0, gy: 2, wx: -10, wy: 20, heading: -Math.PI / 2, scale: 0.78, crown: false, wanderer: false, petAt: -9999, jumpT: 0 },
+];
+let heroDrag = null;
+let heroHearts = [];
+let heroTussle = null;
+let heroNextTussleAt = 0;
+let heroShake = null;
+let heroNextShakeAt = 0;
+let heroBellyUntil = 0;
+let heroAngryUntil = 0;
+let heroLastNow = 0;
+
+window.catboardHeroAngry = (ms = 2400) => {
+  heroAngryUntil = Math.max(heroAngryUntil, performance.now() + ms);
+};
+window.catboardHeroGuestTussle = (catIdx = 0, ms = 1500) => {
+  if (heroShake) return false;
+  const target = heroCats[catIdx] || heroCats[0];
+  if (!target) return false;
+  const now = performance.now();
+  heroTussle = { a: target, b: null, breeds: [target.breed, 0], start: now, end: now + ms };
+  heroNextTussleAt = now + ms + 7500 + Math.random() * 4000;
+  return true;
+};
+window.catboardHeroBowlScreenPos = () => {
+  if (!homeHeroCanvas) return null;
+  const r = homeHeroCanvas.getBoundingClientRect();
+  const p = projectAtTurn(HERO_BOWL.wx, HERO_BOWL.wy, 2, BASE_TURN, HERO_CX, HERO_CY);
+  return { x: r.left + (p.x / 136) * r.width, y: r.top + (p.y / 84) * r.height };
+};
+window.catboardHeroCatScreenPos = (catIdx = 0) => {
+  if (!homeHeroCanvas) return null;
+  const target = heroCats[catIdx] || heroCats[0];
+  if (!target) return null;
+  const r = homeHeroCanvas.getBoundingClientRect();
+  const p = projectAtTurn(target.wx, target.wy, 6, BASE_TURN, HERO_CX, HERO_CY);
+  return { x: r.left + (p.x / 136) * r.width, y: r.top + (p.y / 84) * r.height };
+};
+function drawHeroAngryPuffs(now, ox, oy) {
+  for (let i = 0; i < heroCats.length; i++) {
+    const cat = heroCats[i];
+    if (cat.wanderer && cat.wState !== 'idle') continue;
+    const p = projectAtTurn(cat.wx, cat.wy, 16, BASE_TURN, HERO_CX + ox, HERO_CY + oy);
+    const cyc = ((now / 650) + i * 0.37) % 1;
+    const px = Math.round(p.x + Math.sin(now / 110 + i * 2) * 2.5);
+    const py = Math.round(p.y - 2 - cyc * 9);
+    // nuvenzinha de fumacinha de raiva
+    heroCtx.save();
+    heroCtx.globalAlpha = Math.max(0.25, 1 - cyc * 0.75);
+    heroCtx.fillStyle = OUTLINE;
+    heroCtx.beginPath(); heroCtx.arc(px, py, 4.2, 0, Math.PI * 2); heroCtx.fill();
+    heroCtx.fillStyle = '#d7d1cc';
+    heroCtx.beginPath(); heroCtx.arc(px, py, 3, 0, Math.PI * 2); heroCtx.fill();
+    heroCtx.restore();
+    // ícone 💢 pixelado bem nítido acima da cabeça
+    const ax = Math.round(p.x + 6), ay = Math.round(p.y - 6 + Math.sin(now / 90 + i) * 1);
+    heroCtx.fillStyle = OUTLINE; heroCtx.fillRect(ax - 3, ay - 3, 7, 7);
+    heroCtx.fillStyle = '#e03131';
+    heroCtx.fillRect(ax - 2, ay - 2, 2, 2); heroCtx.fillRect(ax + 1, ay - 2, 2, 2);
+    heroCtx.fillRect(ax - 2, ay + 1, 2, 2); heroCtx.fillRect(ax + 1, ay + 1, 2, 2);
+    heroCtx.fillStyle = '#fff8ec'; heroCtx.fillRect(ax, ay, 1, 1);
+  }
+}
+
+function heroCatCenter(cat, gx = cat.gx, gy = cat.gy) {
+  let sx = 0, sy = 0;
+  for (const [cx, cy] of cat.cells) { sx += (gx + cx - 1) * HERO_TILE; sy += (gy + cy - 1) * HERO_TILE; }
+  return { x: sx / cat.cells.length, y: sy / cat.cells.length };
+}
+function heroCatCellsAt(cat, gx = cat.gx, gy = cat.gy) {
+  return cat.cells.map(([cx, cy]) => [gx + cx, gy + cy]);
+}
+function heroCanPlace(cat, gx, gy) {
+  const occupied = new Set();
+  for (const other of heroCats) {
+    if (other === cat) continue;
+    for (const [ox, oy] of heroCatCellsAt(other)) occupied.add(ox + ',' + oy);
+    if (other.wanderer && (other.wState === 'returning' || other.wState === 'walking' || other.wState === 'turning')) {
+      occupied.add(other.wDestGx + ',' + other.wDestGy);
+    }
+  }
+  for (const [nx, ny] of heroCatCellsAt(cat, gx, gy)) {
+    if (nx < 0 || nx > 2 || ny < 0 || ny > 2) return false;
+    if (occupied.has(nx + ',' + ny)) return false;
+  }
+  return true;
+}
+function heroMoveCat(cat, gx, gy, now = performance.now()) {
+  if (!heroCanPlace(cat, gx, gy)) return false;
+  cat.gx = gx; cat.gy = gy;
+  const c = heroCatCenter(cat);
+  cat.wx = c.x; cat.wy = c.y;
+  if (cat.wanderer) {
+    cat.wDestGx = gx; cat.wDestGy = gy;
+    cat.wFromX = c.x; cat.wFromY = c.y;
+    cat.wToX = c.x; cat.wToY = c.y;
+    if (cat.wState !== 'eating') cat.wState = 'idle';
+    cat.wTimer = 2400 + Math.random() * 1400;
+  }
+  cat.jumpT = now;
+  heroCalmTussleIfInvolved(cat);
+  return true;
+}
+function heroSpawnHearts(wx, wy, count = 3, now = performance.now()) {
+  const p = projectAtTurn(wx, wy, 13, BASE_TURN, HERO_CX, HERO_CY);
+  for (let i = 0; i < count; i++) {
+    heroHearts.push({
+      x: p.x + (i - (count - 1) / 2) * 8 + (Math.random() - 0.5) * 4,
+      y: p.y - Math.random() * 3,
+      born: now + i * 90,
+      dur: 950 + Math.random() * 250,
+      pink: i % 2 === 1,
+    });
+  }
+  if (heroHearts.length > 18) heroHearts = heroHearts.slice(-18);
+}
+function heroCalmTussleIfInvolved(cat) {
+  if (!heroTussle) return;
+  if (!cat || heroTussle.a === cat || heroTussle.b === cat) {
+    heroTussle = null;
+    heroNextTussleAt = (heroLastNow || performance.now()) + 8500 + Math.random() * 4500;
+  }
+}
+function heroPetCat(cat, now = performance.now()) {
+  if (!cat) return;
+  cat.petAt = now;
+  cat.jumpT = now;
+  heroCalmTussleIfInvolved(cat);
+  heroSpawnHearts(cat.wx, cat.wy, 3, now);
+  prepararAudio();
+  ronrono(false, 0);
+}
+function heroFindTusslePair() {
+  const pairs = [];
+  for (let i = 0; i < heroCats.length; i++) {
+    const a = heroCats[i];
+    if (a.wanderer && a.wState !== 'idle') continue;
+    for (let j = i + 1; j < heroCats.length; j++) {
+      const b = heroCats[j];
+      if (b.wanderer && b.wState !== 'idle') continue;
+      let adj = false;
+      for (const [ax, ay] of heroCatCellsAt(a)) {
+        for (const [bx, by] of heroCatCellsAt(b)) {
+          if (Math.abs(ax - bx) + Math.abs(ay - by) === 1) { adj = true; break; }
+        }
+        if (adj) break;
+      }
+      if (adj) pairs.push([a, b]);
+    }
+  }
+  return pairs.length ? pairs[Math.floor(Math.random() * pairs.length)] : null;
+}
+function heroFreeCellsFor(cat) {
+  const list = [];
+  for (let gy = 0; gy <= 2; gy++) for (let gx = 0; gx <= 2; gx++) {
+    if (heroCanPlace(cat, gx, gy)) list.push([gx, gy]);
+  }
+  return list;
+}
+function heroTriggerBowlVisit(now = performance.now()) {
+  const w = heroCats.find(c => c.wanderer);
+  if (!w || heroDrag || heroShake || (w.wState !== 'idle')) return false;
+  heroCalmTussleIfInvolved(w);
+  w.wState = 'to_bowl';
+  w.wFromX = w.wx; w.wFromY = w.wy;
+  w.wToX = HERO_BOWL.wx - 4; w.wToY = HERO_BOWL.wy - 4;
+  w.wFromAng = w.heading;
+  w.wToAng = Math.atan2(w.wToY - w.wFromY, w.wToX - w.wFromX) - Math.PI / 2;
+  w.wT = now; w.wDur = 680;
+  return true;
+}
+function heroStartShake(now = performance.now(), startAtPhase = 0) {
+  if (heroDrag) return false;
+  heroTussle = null;
+  heroShake = { start: now - startAtPhase };
+  heroBellyUntil = 0;
+  return true;
+}
+function heroStepWanderer(now, dt) {
+  const w = heroCats.find(c => c.wanderer);
+  if (!w) return;
+  if (heroDrag && heroDrag.cat === w) return;
+  if (heroShake || now < heroBellyUntil) return;
+  if (w.wState === 'idle') {
+    w.wTimer -= dt;
+    if (w.wTimer <= 0) {
+      if (heroTussle && (heroTussle.a === w || heroTussle.b === w)) { w.wTimer = 1200; return; }
+      if (w.wSteps >= 2 && Math.random() < 0.72) {
+        w.wSteps = 0;
+        heroTriggerBowlVisit(now);
+        return;
+      }
+      const dirs = [[1,0],[-1,0],[0,1],[0,-1]].map(([dx, dy]) => [w.gx + dx, w.gy + dy]).filter(([nx, ny]) => heroCanPlace(w, nx, ny));
+      if (!dirs.length) { w.wTimer = 1800; return; }
+      const [nx, ny] = dirs[Math.floor(Math.random() * dirs.length)];
+      const dest = heroCatCenter(w, nx, ny);
+      w.wDestGx = nx; w.wDestGy = ny;
+      w.wFromX = w.wx; w.wFromY = w.wy;
+      w.wToX = dest.x; w.wToY = dest.y;
+      w.wFromAng = w.heading;
+      w.wToAng = Math.atan2(dest.y - w.wy, dest.x - w.wx) - Math.PI / 2;
+      w.wState = 'turning';
+      w.wT = now; w.wDur = 160;
+    }
+  } else if (w.wState === 'turning') {
+    const t = Math.min(1, (now - w.wT) / w.wDur);
+    w.heading = lerpAngle(w.wFromAng, w.wToAng, t);
+    if (t >= 1) { w.wState = 'walking'; w.wT = now; w.wDur = 460; }
+  } else if (w.wState === 'walking') {
+    const t = Math.min(1, (now - w.wT) / w.wDur);
+    const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    w.wx = w.wFromX + (w.wToX - w.wFromX) * e;
+    w.wy = w.wFromY + (w.wToY - w.wFromY) * e;
+    if (t >= 1) {
+      w.gx = w.wDestGx; w.gy = w.wDestGy;
+      w.wState = 'idle';
+      w.wSteps++;
+      w.wTimer = 2000 + Math.random() * 1400;
+    }
+  } else if (w.wState === 'to_bowl') {
+    const t = Math.min(1, (now - w.wT) / w.wDur);
+    w.heading = lerpAngle(w.wFromAng, w.wToAng, Math.min(1, t * 2));
+    w.wx = w.wFromX + (w.wToX - w.wFromX) * t;
+    w.wy = w.wFromY + (w.wToY - w.wFromY) * t;
+    if (t >= 1) {
+      w.wState = 'eating';
+      w.wT = now; w.wDur = 1900;
+      heroSpawnHearts(HERO_BOWL.wx, HERO_BOWL.wy, 2, now);
+    }
+  } else if (w.wState === 'eating') {
+    if (now - w.wT >= w.wDur) {
+      const free = heroFreeCellsFor(w);
+      const pick = free.length ? free[Math.floor(Math.random() * free.length)] : [w.gx, w.gy];
+      const dest = heroCatCenter(w, pick[0], pick[1]);
+      w.wDestGx = pick[0]; w.wDestGy = pick[1];
+      w.wFromX = w.wx; w.wFromY = w.wy;
+      w.wToX = dest.x; w.wToY = dest.y;
+      w.wFromAng = w.heading;
+      w.wToAng = Math.atan2(dest.y - w.wy, dest.x - w.wx) - Math.PI / 2;
+      w.wState = 'returning';
+      w.wT = now; w.wDur = 680;
+    }
+  } else if (w.wState === 'returning') {
+    const t = Math.min(1, (now - w.wT) / w.wDur);
+    w.heading = lerpAngle(w.wFromAng, w.wToAng, Math.min(1, t * 2));
+    w.wx = w.wFromX + (w.wToX - w.wFromX) * t;
+    w.wy = w.wFromY + (w.wToY - w.wFromY) * t;
+    if (t >= 1) {
+      w.gx = w.wDestGx; w.gy = w.wDestGy;
+      w.wState = 'idle';
+      w.wTimer = 2600 + Math.random() * 1400;
+    }
+  }
+}
+function heroFindCatAtCell(gx, gy) {
+  for (const cat of heroCats) {
+    if (cat.wanderer && (cat.wState === 'eating' || cat.wState === 'to_bowl' || cat.wState === 'returning')) continue;
+    for (const [cx, cy] of heroCatCellsAt(cat)) {
+      if (cx === gx && cy === gy) return cat;
+    }
+  }
+  return null;
+}
+function heroCanvasPoint(e) {
+  const r = homeHeroCanvas.getBoundingClientRect();
+  return {
+    sx: ((e.clientX - r.left) / r.width) * 136,
+    sy: ((e.clientY - r.top) / r.height) * 84,
+  };
+}
+if (homeHeroCanvas) {
+  homeHeroCanvas.addEventListener('pointerdown', e => {
+    if (heroShake) return;
+    const { sx, sy } = heroCanvasPoint(e);
+    const bp = projectAtTurn(HERO_BOWL.wx, HERO_BOWL.wy, 2, BASE_TURN, HERO_CX, HERO_CY);
+    if (Math.hypot(sx - bp.x, sy - bp.y) < 12) {
+      prepararAudio();
+      if (!heroTriggerBowlVisit(performance.now())) heroSpawnHearts(HERO_BOWL.wx, HERO_BOWL.wy, 1, performance.now());
+      return;
+    }
+    const wPos = unprojectTable(sx, sy, HERO_CX, HERO_CY);
+    const gx = Math.floor(wPos.x / HERO_TILE + 1.5);
+    const gy = Math.floor(wPos.y / HERO_TILE + 1.5);
+    let cat = (gx >= 0 && gx <= 2 && gy >= 0 && gy <= 2) ? heroFindCatAtCell(gx, gy) : null;
+    if (!cat) {
+      // Fallback: hit-test visual próximo da cabeça/corpo
+      let bestD = 16;
+      for (const c of heroCats) {
+        const cp = projectAtTurn(c.wx, c.wy, 5, BASE_TURN, HERO_CX, HERO_CY);
+        const d = Math.hypot(sx - cp.x, sy - cp.y);
+        if (d < bestD) { bestD = d; cat = c; }
+      }
+    }
+    if (!cat) return;
+    if (cat.wanderer && (cat.wState === 'eating' || cat.wState === 'to_bowl' || cat.wState === 'returning')) {
+      heroPetCat(cat, performance.now());
+      return;
+    }
+    homeHeroCanvas.setPointerCapture(e.pointerId);
+    heroDrag = {
+      pointerId: e.pointerId, cat,
+      startX: e.clientX, startY: e.clientY,
+      moved: false, grabOffX: wPos.x - cat.wx, grabOffY: wPos.y - cat.wy,
+      wx: cat.wx, wy: cat.wy, targetGx: cat.gx, targetGy: cat.gy, valid: true,
+    };
+    prepararAudio();
+  });
+  homeHeroCanvas.addEventListener('pointermove', e => {
+    if (!heroDrag || e.pointerId !== heroDrag.pointerId) return;
+    if (!heroDrag.moved && Math.hypot(e.clientX - heroDrag.startX, e.clientY - heroDrag.startY) > 4) {
+      heroDrag.moved = true;
+      homeHeroCanvas.classList.add('dragging');
+      heroCalmTussleIfInvolved(heroDrag.cat);
+    }
+    if (!heroDrag.moved) return;
+    const { sx, sy } = heroCanvasPoint(e);
+    const wPos = unprojectTable(sx, sy, HERO_CX, HERO_CY);
+    heroDrag.wx = wPos.x - heroDrag.grabOffX;
+    heroDrag.wy = wPos.y - heroDrag.grabOffY;
+    const cat = heroDrag.cat;
+    const minGx = Math.round(heroDrag.wx / HERO_TILE + 1 - (cat.cells.length > 1 ? 0.5 : 0));
+    const minGy = Math.round(heroDrag.wy / HERO_TILE + 1);
+    heroDrag.targetGx = minGx; heroDrag.targetGy = minGy;
+    heroDrag.valid = heroCanPlace(cat, minGx, minGy);
+  });
+  const endHeroDrag = e => {
+    if (!heroDrag || e.pointerId !== heroDrag.pointerId) return;
+    const d = heroDrag;
+    heroDrag = null;
+    homeHeroCanvas.classList.remove('dragging');
+    const now = performance.now();
+    if (!d.moved) {
+      heroPetCat(d.cat, now);
+    } else if (d.valid) {
+      heroMoveCat(d.cat, d.targetGx, d.targetGy, now);
+      ronrono(false, 0);
+    } else {
+      d.cat.jumpT = now;
+    }
+  };
+  homeHeroCanvas.addEventListener('pointerup', endHeroDrag);
+  homeHeroCanvas.addEventListener('pointercancel', endHeroDrag);
+}
+
+function drawHeroPoly(pts, fill, stroke, ox = 0, oy = 0) {
+  heroCtx.beginPath();
+  pts.forEach(([x, y, z], i) => {
+    const p = projectAtTurn(x, y, z, BASE_TURN, HERO_CX + ox, HERO_CY + oy);
+    i ? heroCtx.lineTo(p.x, p.y) : heroCtx.moveTo(p.x, p.y);
+  });
+  heroCtx.closePath();
+  if (fill) { heroCtx.fillStyle = fill; heroCtx.fill(); }
+  if (stroke) { heroCtx.strokeStyle = stroke; heroCtx.lineWidth = 1; heroCtx.stroke(); }
+}
+function compositeHeroOutline() {
+  heroOutCtx.globalCompositeOperation = 'source-over';
+  heroOutCtx.clearRect(0, 0, 136, 84);
+  for (const [dx, dy] of [[-1,0],[1,0],[0,-1],[0,1]]) heroOutCtx.drawImage(heroStack, dx, dy);
+  heroOutCtx.globalCompositeOperation = 'source-in';
+  heroOutCtx.fillStyle = OUTLINE;
+  heroOutCtx.fillRect(0, 0, 136, 84);
+  heroCtx.drawImage(heroOutline, 0, 0);
+  heroCtx.drawImage(heroStack, 0, 0);
+}
+function drawHeroTussleCloud(wx, wy, now, ox, oy, breeds) {
+  const c = projectAtTurn(wx, wy, 9, BASE_TURN, HERO_CX + ox, HERO_CY + oy);
+  const t = now / 95;
+  const tPeek = t * 0.5; // 50% da velocidade das nuvenzinhas!
+  const bList = (breeds && breeds.length) ? breeds : [0, 5];
+  const puffs = [[0,0,10,'#FFFDF7'],[-7,-3,7,'#F1E3CC'],[7,-2,7,'#FFFDF7'],[-5,4,6,'#FFFDF7'],[6,4,6,'#E5E0D8']];
+  for (let i = 0; i < puffs.length; i++) {
+    const [dx, dy, r, col] = puffs[i];
+    const px = Math.round(c.x + dx + Math.sin(t * 1.8 + i * 2.1) * 1.8);
+    const py = Math.round(c.y + dy + Math.cos(t * 2.0 + i * 1.5) * 1.5);
+    heroCtx.fillStyle = OUTLINE; heroCtx.beginPath(); heroCtx.arc(px, py, r + 1.2, 0, Math.PI * 2); heroCtx.fill();
+    heroCtx.fillStyle = col; heroCtx.beginPath(); heroCtx.arc(px, py, r, 0, Math.PI * 2); heroCtx.fill();
+  }
+  // carinhas, patinhas e rabinhos voxel reais maiores a 50% da velocidade
+  heroStackCtx.clearRect(0, 0, 136, 84);
+  for (let k = 0; k < 4; k++) {
+    const bIdx = bList[k % bList.length];
+    const ang = tPeek * (k % 2 === 0 ? 0.6 : -0.5) + k * (Math.PI / 2);
+    const out = 16 + Math.sin(tPeek * 2.0 + k * 1.7) * 3.5;
+    const lx = wx + Math.cos(ang) * out;
+    const ly = wy + Math.sin(ang) * out;
+    const lz = 6 + Math.abs(Math.sin(tPeek * 2.4 + k)) * 4;
+    const key = k % 3 === 0 ? 'headPeek' : k % 3 === 1 ? 'paw' : 'tailPeek';
+    drawStackObjectAt(heroStackCtx, getSliceSheet(key, bIdx, false, false), lx, ly, lz, ang + Math.PI / 2, 0.95, BASE_TURN, HERO_CX + ox, HERO_CY + oy, false);
+  }
+  compositeHeroOutline();
+  // faíscas cartoon discretas
+  for (let i = 0; i < 3; i++) {
+    const ang = tPeek * 0.95 + i * ((Math.PI * 2) / 3);
+    const sx = Math.round(c.x + Math.cos(ang) * 15), sy = Math.round(c.y + Math.sin(ang) * 11);
+    heroCtx.fillStyle = i % 2 === 0 ? '#F5C542' : '#EB5E78';
+    heroCtx.fillRect(sx - 2, sy, 5, 1); heroCtx.fillRect(sx, sy - 2, 1, 5);
+  }
+}
+function drawHeroBellyPaws(wx, wy, now, ox, oy) {
+  const p = projectAtTurn(wx, wy, 7, BASE_TURN, HERO_CX + ox, HERO_CY + oy);
+  const w1 = Math.sin(now / 120) * 1.3;
+  // 4 patinhas rosadas balançando pra cima (sem tapar o corpo voxel!)
+  const pawOffs = [[-6, -2], [4, -3], [-5, 3], [5, 2]];
+  for (let i = 0; i < pawOffs.length; i++) {
+    const [dx, dy] = pawOffs[i];
+    const py = Math.round(p.y + dy + ((i % 2 === 0) ? w1 : -w1));
+    const px = Math.round(p.x + dx);
+    heroCtx.fillStyle = OUTLINE; heroCtx.fillRect(px - 1, py - 1, 4, 4);
+    heroCtx.fillStyle = '#fff5e4'; heroCtx.fillRect(px, py, 2, 2);
+    heroCtx.fillStyle = '#f28fa8'; heroCtx.fillRect(px, py, 1, 1);
+  }
+}
+function drawHeroSealedFlaps(closeT, ox, oy) {
+  const H = HERO_H, WH = HERO_WH;
+  const e = 1 - Math.pow(1 - Math.min(1, closeT), 3);
+  const zTip = WH + (1 - e) * 10;
+  const wallNow = 5 + (WH - 5) * e;
+  drawHeroPoly([[-H, H, 0], [H, H, 0], [H, H, wallNow], [-H, H, wallNow]], '#dda968', '#6b3e18', ox, oy);
+  drawHeroPoly([[-H, -H, 0], [-H, H, 0], [-H, H, wallNow], [-H, -H, wallNow]], '#d39e5d', '#6b3e18', ox, oy);
+  drawHeroPoly([[-H, -H, WH], [0, -H, WH], [0, -H + H * e, zTip], [-H, -H + H * e, zTip]], '#d9a466', '#6b3e18', ox, oy);
+  drawHeroPoly([[0, -H, WH], [H, -H, WH], [H, -H + H * e, zTip], [0, -H + H * e, zTip]], '#cf9757', '#6b3e18', ox, oy);
+  drawHeroPoly([[-H, H, WH], [0, H, WH], [0, H - H * e, zTip], [-H, H - H * e, zTip]], '#e3b072', '#6b3e18', ox, oy);
+  drawHeroPoly([[0, H, WH], [H, H, WH], [H, H - H * e, zTip], [0, H - H * e, zTip]], '#dca765', '#6b3e18', ox, oy);
+  if (e > 0.72) {
+    drawHeroPoly([[-H + 4, -2, WH + 1], [H - 4, -2, WH + 1], [H - 4, 2, WH + 1], [-H + 4, 2, WH + 1]], 'rgba(248,229,186,.92)', 'rgba(140,88,38,.45)', ox, oy);
+  }
+}
+function renderHeroDiorama(now) {
+  if (!heroCtx || !document.body.classList.contains('view-home')) { heroRafId = 0; return; }
+  const dt = Math.min(80, Math.max(0, now - (heroLastNow || now)));
+  heroLastNow = now;
+  if (!heroNextTussleAt) heroNextTussleAt = now + 7000 + Math.random() * 4000;
+  if (!heroNextShakeAt) heroNextShakeAt = now + 15000 + Math.random() * 6000;
+
+  if (!REDUCED) {
+    heroStepWanderer(now, dt);
+    if (heroTussle && now >= heroTussle.end) {
+      heroTussle = null;
+      heroNextTussleAt = now + 9000 + Math.random() * 5000;
+    }
+    const wCat = heroCats.find(c => c.wanderer);
+    const wInBox = !wCat || wCat.wState === 'idle';
+    if (!heroShake && !heroTussle && !heroDrag && now >= heroBellyUntil && wInBox && now >= heroNextShakeAt) {
+      heroStartShake(now);
+    } else if (!heroShake && !heroTussle && !heroDrag && now >= heroBellyUntil && now >= heroNextTussleAt) {
+      const pair = heroFindTusslePair();
+      if (pair) heroTussle = { a: pair[0], b: pair[1], start: now, end: now + 3100 };
+      else heroNextTussleAt = now + 3000;
+    }
+  }
+
+  let ox = 0, oy = 0, closeT = 0, showCatsInside = true, bellyMode = false;
+  if (heroShake) {
+    const elap = now - heroShake.start;
+    if (elap < 500) { closeT = elap / 500; }
+    else if (elap < 1400) {
+      closeT = 1; showCatsInside = false;
+      ox = Math.round(Math.sin(elap / 26) * 4.2);
+      oy = Math.round(Math.cos(elap / 34) * 2.2);
+    } else if (elap < 1950) {
+      closeT = 1 - (elap - 1400) / 550;
+      bellyMode = true;
+    } else {
+      heroShake = null;
+      heroBellyUntil = now + 1250;
+      heroNextShakeAt = now + 17000 + Math.random() * 6000;
+      bellyMode = true;
+    }
+  } else if (now < heroBellyUntil) {
+    bellyMode = true;
+  }
+
+  const H = HERO_H, WH = HERO_WH;
+  heroCtx.fillStyle = '#fff3dd';
+  heroCtx.fillRect(0, 0, 136, 84);
+  // sombra suave da caixona miniatura
+  drawHeroPoly([[-H - 4, -H + 4, -1], [H + 4, -H + 4, -1], [H + 4, H + 6, -1], [-H - 4, H + 6, -1]], 'rgba(90,50,15,.15)', null, ox * 0.5, oy * 0.5);
+  // paredes traseiras (abas abertas somem quando a caixa está fechando/fechada!)
+  if (closeT <= 0.01) {
+    drawHeroPoly([[-H, -H, WH], [H, -H, WH], [H, -H - 9, WH + 4], [-H, -H - 9, WH + 4]], '#c99254', 'rgba(110,64,24,.55)', ox, oy);
+    drawHeroPoly([[H, -H, WH], [H, H, WH], [H + 9, H, WH + 4], [H + 9, -H, WH + 4]], '#ce995d', 'rgba(110,64,24,.55)', ox, oy);
+  }
+  drawHeroPoly([[-H, -H, 0], [H, -H, 0], [H, -H, WH], [-H, -H, WH]], '#b57f42', 'rgba(110,64,24,.55)', ox, oy);
+  drawHeroPoly([[H, -H, 0], [H, H, 0], [H, H, WH], [H, -H, WH]], '#bd8547', 'rgba(110,64,24,.55)', ox, oy);
+  // chão 3x3 da caixona hero
+  drawHeroPoly([[-H, -H, 0], [H, -H, 0], [H, H, 0], [-H, H, 0]], '#e3b276', 'rgba(110,64,24,.6)', ox, oy);
+  drawHeroPoly([[-H, -H, 0], [H, -H, 0], [H, -H + 8, 0], [-H, -H + 8, 0]], 'rgba(82,42,10,.15)', null, ox, oy);
+  for (const off of [-10, 10]) {
+    const a1 = projectAtTurn(off, -H, 0, BASE_TURN, HERO_CX + ox, HERO_CY + oy), a2 = projectAtTurn(off, H, 0, BASE_TURN, HERO_CX + ox, HERO_CY + oy);
+    const b1 = projectAtTurn(-H, off, 0, BASE_TURN, HERO_CX + ox, HERO_CY + oy), b2 = projectAtTurn(H, off, 0, BASE_TURN, HERO_CX + ox, HERO_CY + oy);
+    heroCtx.strokeStyle = 'rgba(128,76,30,.28)';
+    heroCtx.beginPath(); heroCtx.moveTo(a1.x, a1.y); heroCtx.lineTo(a2.x, a2.y); heroCtx.moveTo(b1.x, b1.y); heroCtx.lineTo(b2.x, b2.y); heroCtx.stroke();
+  }
+  // destaque dos tiles válidos ao arrastar
+  if (heroDrag && heroDrag.moved) {
+    for (const [tx, ty] of heroCatCellsAt(heroDrag.cat, heroDrag.targetGx, heroDrag.targetGy)) {
+      if (tx < 0 || tx > 2 || ty < 0 || ty > 2) continue;
+      const x0 = (tx - 1.5) * HERO_TILE, y0 = (ty - 1.5) * HERO_TILE;
+      drawHeroPoly([[x0, y0, 0.2], [x0 + HERO_TILE, y0, 0.2], [x0 + HERO_TILE, y0 + HERO_TILE, 0.2], [x0, y0 + HERO_TILE, 0.2]],
+        heroDrag.valid ? 'rgba(255,248,220,.58)' : 'rgba(195,55,40,.32)',
+        heroDrag.valid ? 'rgba(59,34,25,.65)' : '#8a1e18', ox, oy);
+    }
+  }
+  // tigelinha fixa na mesa (fora da caixa)
+  const renderBowl = () => {
+    heroStackCtx.clearRect(0, 0, 136, 84);
+    drawStackObjectAt(heroStackCtx, getSliceSheet('bowl', 0, false, 'prop'), HERO_BOWL.wx, HERO_BOWL.wy, 0, 0, 1.05, BASE_TURN, HERO_CX, HERO_CY);
+    compositeHeroOutline();
+  };
+  if (showCatsInside) {
+    const items = [];
+    for (let i = 0; i < heroCats.length; i++) {
+      const cat = heroCats[i];
+      if (heroTussle && (cat === heroTussle.a || cat === heroTussle.b)) continue;
+      const isDragged = heroDrag && heroDrag.moved && heroDrag.cat === cat;
+      const outside = cat.wanderer && (cat.wState === 'eating' || cat.wState === 'to_bowl' || cat.wState === 'returning');
+      let wx = isDragged ? heroDrag.wx : cat.wx;
+      let wy = isDragged ? heroDrag.wy : cat.wy;
+      let liftZ = isDragged ? 9.5 : 0;
+      let ang = cat.heading;
+      if (isDragged && !REDUCED) ang += Math.sin(now / 70) * 0.14;
+      if (!REDUCED) {
+        if (cat.wanderer && cat.wState === 'walking') liftZ += Math.abs(Math.sin((now - cat.wT) / 90)) * 2.2;
+        else if (cat.wanderer && (cat.wState === 'to_bowl' || cat.wState === 'returning')) {
+          const jt = Math.min(1, (now - cat.wT) / cat.wDur);
+          liftZ += Math.sin(jt * Math.PI) * 18;
+        } else if (cat.wanderer && cat.wState === 'eating') {
+          liftZ += Math.abs(Math.sin(now / 150)) * 1.4;
+        } else if (!isDragged) {
+          liftZ += Math.sin(now / (400 + i * 65) + i * 1.6) * 0.7;
+        }
+        if (now - cat.jumpT < 360) liftZ += Math.sin(((now - cat.jumpT) / 360) * Math.PI) * 7.5;
+      }
+      const d = isDragged ? 9999 : projectAtTurn(wx, wy, 0, BASE_TURN, HERO_CX, HERO_CY).depth;
+      items.push({ d, outside, cat, wx, wy, liftZ, ang });
+    }
+    // gatos dentro da caixa
+    heroStackCtx.clearRect(0, 0, 136, 84);
+    items.filter(it => !it.outside).sort((a, b) => a.d - b.d).forEach(it => {
+      const ups = bellyMode && !(heroDrag && heroDrag.cat === it.cat);
+      drawStackObjectAt(heroStackCtx, getSliceSheet(it.cat.model, it.cat.breed, false, false),
+        it.wx, it.wy, it.liftZ, it.ang, it.cat.scale, BASE_TURN, HERO_CX + ox, HERO_CY + oy, ups);
+      if (it.cat.crown && !ups) {
+        drawStackObjectAt(heroStackCtx, getSliceSheet('crown', 0, false, true),
+          it.wx + 0.8, it.wy + 3.6, it.liftZ + 12.0, it.ang, it.cat.scale, BASE_TURN, HERO_CX + ox, HERO_CY + oy, false);
+      }
+    });
+    compositeHeroOutline();
+    if (bellyMode) {
+      items.filter(it => !it.outside && !(heroDrag && heroDrag.cat === it.cat)).forEach(it => {
+        drawHeroBellyPaws(it.wx, it.wy, now, ox, oy);
+      });
+    }
+    if (heroTussle) {
+      const twx = heroTussle.b ? (heroTussle.a.wx + heroTussle.b.wx) / 2 : heroTussle.a.wx;
+      const twy = heroTussle.b ? (heroTussle.a.wy + heroTussle.b.wy) / 2 : heroTussle.a.wy;
+      const tBreeds = heroTussle.breeds || (heroTussle.b ? [heroTussle.a.breed, heroTussle.b.breed] : [heroTussle.a.breed, 0]);
+      drawHeroTussleCloud(twx, twy, now, ox, oy, tBreeds);
+    }
+    if (now < heroAngryUntil) {
+      drawHeroAngryPuffs(now, ox, oy);
+    }
+    if (closeT > 0.01) drawHeroSealedFlaps(closeT, ox, oy);
+    else {
+      drawHeroPoly([[-H, H, 0], [H, H, 0], [H, H, 5], [-H, H, 5]], '#dda968', 'rgba(110,64,24,.6)', ox, oy);
+      drawHeroPoly([[-H, -H, 0], [-H, H, 0], [-H, H, 5], [-H, -H, 5]], '#d39e5d', 'rgba(110,64,24,.6)', ox, oy);
+    }
+    renderBowl();
+    // gatos fora da caixa (pulando pra/da tigelinha)
+    const outItems = items.filter(it => it.outside);
+    if (outItems.length) {
+      heroStackCtx.clearRect(0, 0, 136, 84);
+      outItems.forEach(it => {
+        drawStackObjectAt(heroStackCtx, getSliceSheet(it.cat.model, it.cat.breed, false, false),
+          it.wx, it.wy, it.liftZ, it.ang, it.cat.scale, BASE_TURN, HERO_CX, HERO_CY, false);
+        if (it.cat.crown) {
+          drawStackObjectAt(heroStackCtx, getSliceSheet('crown', 0, false, true),
+            it.wx + 0.8, it.wy + 3.6, it.liftZ + 12.0, it.ang, it.cat.scale, BASE_TURN, HERO_CX, HERO_CY, false);
+        }
+      });
+      compositeHeroOutline();
+    }
+  } else {
+    drawHeroSealedFlaps(1, ox, oy);
+    // risquinhos cartoon de chacoalhada
+    heroCtx.strokeStyle = OUTLINE; heroCtx.lineWidth = 1.5;
+    for (const sx of [-1, 1]) {
+      const lx = HERO_CX + ox + sx * 42;
+      heroCtx.beginPath(); heroCtx.moveTo(lx, 32); heroCtx.lineTo(lx + sx * 4, 28); heroCtx.moveTo(lx, 42); heroCtx.lineTo(lx + sx * 5, 42); heroCtx.stroke();
+    }
+    heroCtx.lineWidth = 1;
+    renderBowl();
+  }
+  // coraçõezinhos pixel (carinho / tigelinha)
+  heroHearts = heroHearts.filter(h => now < h.born + h.dur);
+  for (const h of heroHearts) {
+    if (now < h.born) continue;
+    const t = (now - h.born) / h.dur;
+    const hx = Math.round(h.x + Math.sin(t * Math.PI * 3) * 2.5);
+    const hy = Math.round(h.y - t * 18);
+    heroCtx.save();
+    heroCtx.globalAlpha = Math.max(0, 1 - t * t);
+    heroCtx.fillStyle = OUTLINE; heroCtx.fillRect(hx - 1, hy - 1, 7, 5); heroCtx.fillRect(hx + 1, hy + 4, 3, 2);
+    heroCtx.fillStyle = h.pink ? '#f2a2ab' : '#eb5e78';
+    heroCtx.fillRect(hx, hy, 2, 2); heroCtx.fillRect(hx + 3, hy, 2, 2);
+    heroCtx.fillRect(hx, hy + 1, 5, 2); heroCtx.fillRect(hx + 1, hy + 3, 3, 1); heroCtx.fillRect(hx + 2, hy + 4, 1, 1);
+    heroCtx.restore();
+  }
+  heroRafId = requestAnimationFrame(renderHeroDiorama);
+}
+function startHeroLoop() {
+  if (!heroRafId && document.body.classList.contains('view-home')) {
+    heroRafId = requestAnimationFrame(renderHeroDiorama);
+  }
+}
+function setHomeView(open) {
+  document.body.classList.toggle('view-home', !!open);
+  if (open) {
+    atualizarCarteiraUI();
+    if (window.catboardAtualizarRoletaUI) window.catboardAtualizarRoletaUI();
+    const newBtn = document.getElementById('homeNewGameBtn');
+    if (newBtn) newBtn.hidden = !(turns > 0 && !over);
+    startHeroLoop();
+  } else if (typeof cancelHomeDelivery === 'function') {
+    cancelHomeDelivery();
+  }
+}
 function setOverlayOpen(el, open) {
   if (!el) return;
   el.classList.toggle('aberto', !!open);
@@ -3480,7 +4381,6 @@ function fecharMenu(devolverFoco) {
 }
 function abrirMenu() {
   renderHistorico();
-  setOverlayOpen(homeOverlay, false);
   setOverlayOpen(roletaOverlay, false);
   setOverlayOpen(livrinhoOverlay, false);
   menuPanel.classList.add('aberto');
@@ -3492,47 +4392,68 @@ menuBtn.addEventListener('click', () => {
   if (menuPanel.classList.contains('aberto')) fecharMenu(false);
   else abrirMenu();
 });
+homeProfileChip.addEventListener('click', () => {
+  if (menuPanel.classList.contains('aberto')) fecharMenu(false);
+  else abrirMenu();
+});
 document.getElementById('homeBtn').addEventListener('click', () => {
   fecharMenu(false);
-  atualizarCarteiraUI();
-  if (window.catboardAtualizarRoletaUI) window.catboardAtualizarRoletaUI();
-  setOverlayOpen(homeOverlay, true);
+  setHomeView(true);
 });
 document.getElementById('homePlayBtn').addEventListener('click', () => {
-  setOverlayOpen(homeOverlay, false);
+  fecharMenu(false);
+  setHomeView(false);
   prepararAudio();
 });
+document.getElementById('homeNewGameBtn').addEventListener('click', () => {
+  fecharMenu(false);
+  reset();
+  setHomeView(false);
+  prepararAudio();
+});
+function fecharRoletaModal() {
+  if (!roletaOverlay.classList.contains('aberto')) return;
+  if (window.catboardWheelAnimPlaying) return;
+  setOverlayOpen(roletaOverlay, false);
+  const pend = window.catboardPendingDelivery;
+  if (pend) {
+    window.catboardPendingDelivery = null;
+    startHomeDelivery(pend);
+  } else {
+    window.catboardDisplayWallet = null;
+    atualizarCarteiraUI();
+  }
+}
 document.getElementById('homeWheelBtn').addEventListener('click', () => {
-  setOverlayOpen(homeOverlay, false);
+  fecharMenu(false);
+  wheelCatReset();
   if (window.catboardAtualizarRoletaUI) window.catboardAtualizarRoletaUI();
   drawWheel();
   setOverlayOpen(roletaOverlay, true);
+  startWheelCatLoop();
 });
 document.getElementById('homeBookBtn').addEventListener('click', () => {
-  setOverlayOpen(homeOverlay, false);
+  fecharMenu(false);
   renderLivrinhoModal();
   setOverlayOpen(livrinhoOverlay, true);
 });
-document.getElementById('homeProfileBtn').addEventListener('click', () => {
-  abrirMenu();
-});
 document.getElementById('roletaFecharBtn').addEventListener('click', () => {
-  setOverlayOpen(roletaOverlay, false);
-  atualizarCarteiraUI();
-  setOverlayOpen(homeOverlay, true);
+  fecharRoletaModal();
 });
 document.getElementById('livrinhoFecharBtn').addEventListener('click', () => {
   setOverlayOpen(livrinhoOverlay, false);
-  setOverlayOpen(homeOverlay, true);
 });
 document.addEventListener('pointerdown', e => {
-  if (menuPanel.classList.contains('aberto') && !menuPanel.contains(e.target) && !menuBtn.contains(e.target) && e.target.id !== 'homeProfileBtn')
+  if (menuPanel.classList.contains('aberto')
+      && !menuPanel.contains(e.target)
+      && !menuBtn.contains(e.target)
+      && !homeProfileChip.contains(e.target))
     fecharMenu(false);
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     fecharMenu(true);
-    setOverlayOpen(roletaOverlay, false);
+    fecharRoletaModal();
     setOverlayOpen(livrinhoOverlay, false);
   }
 });
@@ -3629,9 +4550,673 @@ function spinWheelTo(targetIdx, onDone) {
   }
   requestAnimationFrame(step);
 }
+/* ---------- Gatinho voxel da Roleta + entrega nos pacotinhos Treats ---------- */
+const roletaCatCanvas = document.getElementById('roletaCatCanvas');
+const rCatCtx = roletaCatCanvas ? roletaCatCanvas.getContext('2d') : null;
+if (rCatCtx) rCatCtx.imageSmoothingEnabled = false;
+const rCatStack = document.createElement('canvas'); rCatStack.width = 180; rCatStack.height = 170;
+const rCatStackCtx = rCatStack.getContext('2d'); rCatStackCtx.imageSmoothingEnabled = false;
+const rCatOutline = document.createElement('canvas'); rCatOutline.width = 180; rCatOutline.height = 170;
+const rCatOutCtx = rCatOutline.getContext('2d'); rCatOutCtx.imageSmoothingEnabled = false;
+
+const wheelCat = { state: 'idle', start: 0, prizeKind: 'rerolar', slapped: false };
+let wheelCatRafId = 0;
+
+function prizeKindFromDelta(delta, golden) {
+  if (golden) return 'golden';
+  if (delta && delta.apagar) return 'apagar';
+  if (delta && delta.desfazer) return 'desfazer';
+  return 'rerolar';
+}
+function drawPrizeToken(targetCtx, kind, cx, cy) {
+  const x = Math.round(cx), y = Math.round(cy);
+  targetCtx.save();
+  if (kind === 'golden') {
+    targetCtx.fillStyle = OUTLINE;
+    targetCtx.fillRect(x - 1, y - 6, 3, 13);
+    targetCtx.fillRect(x - 6, y - 1, 13, 3);
+    targetCtx.fillRect(x - 4, y - 4, 9, 9);
+    targetCtx.fillStyle = '#f2c340';
+    targetCtx.fillRect(x, y - 5, 1, 11);
+    targetCtx.fillRect(x - 5, y, 11, 1);
+    targetCtx.fillRect(x - 3, y - 3, 7, 7);
+    targetCtx.fillStyle = '#fff9d6';
+    targetCtx.fillRect(x - 1, y - 2, 2, 2);
+  } else if (kind === 'desfazer') {
+    // Laser: bolinha vermelha com halo branco alto contraste P&B
+    targetCtx.fillStyle = OUTLINE; targetCtx.fillRect(x - 5, y - 5, 11, 11);
+    targetCtx.fillStyle = '#ffffff'; targetCtx.fillRect(x - 4, y - 4, 9, 9);
+    targetCtx.fillStyle = '#e03131'; targetCtx.fillRect(x - 2, y - 2, 5, 5);
+    targetCtx.fillStyle = '#ffc9c9'; targetCtx.fillRect(x - 1, y - 1, 2, 2);
+  } else if (kind === 'apagar') {
+    // Churu: sachê rosa/creme
+    targetCtx.fillStyle = OUTLINE; targetCtx.fillRect(x - 5, y - 5, 11, 11);
+    targetCtx.fillStyle = '#f6b3c6'; targetCtx.fillRect(x - 4, y - 4, 9, 9);
+    targetCtx.fillStyle = '#fff5e4'; targetCtx.fillRect(x - 4, y - 4, 9, 3);
+    targetCtx.fillStyle = '#c84b70'; targetCtx.fillRect(x - 2, y, 5, 2);
+  } else {
+    // Catnip: folhinha verde
+    targetCtx.fillStyle = OUTLINE;
+    targetCtx.fillRect(x - 5, y - 3, 10, 6);
+    targetCtx.fillRect(x - 3, y - 5, 6, 10);
+    targetCtx.fillStyle = '#4f9a44';
+    targetCtx.fillRect(x - 4, y - 2, 8, 4);
+    targetCtx.fillRect(x - 2, y - 4, 4, 8);
+    targetCtx.fillStyle = '#b4e197';
+    targetCtx.fillRect(x - 1, y - 2, 3, 2);
+  }
+  targetCtx.restore();
+}
+function compositeCatCanvas(dstCtx, dstW, dstH, srcCanvas, outCanvas, outCtx2) {
+  outCtx2.globalCompositeOperation = 'source-over';
+  outCtx2.clearRect(0, 0, dstW, dstH);
+  for (const [dx, dy] of [[-1,0],[1,0],[0,-1],[0,1]]) outCtx2.drawImage(srcCanvas, dx, dy);
+  outCtx2.globalCompositeOperation = 'source-in';
+  outCtx2.fillStyle = OUTLINE;
+  outCtx2.fillRect(0, 0, dstW, dstH);
+  dstCtx.drawImage(outCanvas, 0, 0);
+  dstCtx.drawImage(srcCanvas, 0, 0);
+}
+function wheelCatReset() {
+  if (window.catboardWheelAnimPlaying) return;
+  wheelCat.state = window.catboardPendingDelivery ? 'gone' : 'idle';
+  wheelCat.slapped = false;
+  if (rCatCtx) rCatCtx.clearRect(0, 0, 180, 170);
+}
+/* Orientação do modelo voxel cat1 (+Y local = focinho):
+   catScreenAngle(0) = direita, PI/2 = baixo, PI = esquerda, -PI/2 = cima. */
+function catScreenAngle(screenDir) {
+  return screenDir - Math.PI / 2 - BASE_TURN;
+}
+function drawCatWalkingPaws(targetCtx, cx, cy, walkPhase, moving, scale = 1) {
+  // 4 patinhas pixeladas aconchegadas sob o corpo do gato (par dianteiro/traseiro alternando no passo)
+  const defs = [
+    { dx: -5.2, dy: 2.6, ph: 0 },
+    { dx: 3.4,  dy: 2.6, ph: Math.PI },
+    { dx: -3.2, dy: 4.2, ph: Math.PI },
+    { dx: 5.0,  dy: 4.2, ph: 0 },
+  ];
+  const pw = Math.max(2, Math.round(3.0 * scale));
+  const ph = Math.max(2, Math.round(2.8 * scale));
+  for (let i = 0; i < defs.length; i++) {
+    const d = defs[i];
+    const swing = moving ? Math.sin(walkPhase + d.ph) * 2.4 * scale : 0;
+    const stepUp = moving ? Math.max(0, Math.cos(walkPhase + d.ph)) * 2.2 * scale : 0;
+    const px = Math.round(cx + d.dx * scale + swing - pw / 2);
+    const py = Math.round(cy + d.dy * scale - stepUp - ph / 2);
+    targetCtx.fillStyle = OUTLINE;
+    targetCtx.fillRect(px - 1, py - 1, pw + 2, ph + 2);
+    targetCtx.fillStyle = '#fff5e4';
+    targetCtx.fillRect(px, py, pw, ph);
+    targetCtx.fillStyle = '#f28fa8';
+    targetCtx.fillRect(px + Math.floor(pw / 2), py + ph - 1, 1, 1);
+  }
+}
+function renderWheelCat(now) {
+  if (!rCatCtx || !roletaOverlay.classList.contains('aberto')) { wheelCatRafId = 0; return; }
+  rCatCtx.clearRect(0, 0, 180, 170);
+  if (wheelCat.state === 'gone') { wheelCatRafId = requestAnimationFrame(renderWheelCat); return; }
+
+  let x = 90, y = 21, liftZ = 0, selfAng = catScreenAngle(Math.PI * 0.78), drawToken = false;
+  let showSlap = false, slapPx = x, slapPy = y, walkMoving = false, walkPhase = now / 70, tokenDx = -11;
+  if (wheelCat.state === 'idle') {
+    liftZ = REDUCED ? 0 : Math.sin(now / 420) * 0.6;
+    selfAng = catScreenAngle(Math.PI * 0.78) + Math.sin(now / 950) * 0.06;
+  } else if (wheelCat.state === 'slap') {
+    const t = Math.min(1, (now - wheelCat.start) / 480);
+    if (t < 0.42) {
+      // ergue a patinha no lado ESQUERDO preparando o tapão no sentido horário
+      const e = t / 0.42;
+      slapPx = x - 11;
+      slapPy = y - 2 - e * 10;
+      liftZ = e * 2.5;
+      selfAng = catScreenAngle(Math.PI * 0.88);
+    } else {
+      // varre da ESQUERDA para a DIREITA raspando o topo da roleta (sentido horário!)
+      const k = (t - 0.42) / 0.58;
+      const e = 1 - Math.pow(1 - k, 2);
+      slapPx = x - 11 + e * 26;
+      slapPy = y - 10 + Math.sin(e * Math.PI) * 18;
+      liftZ = (1 - e) * 2.0;
+      selfAng = catScreenAngle(Math.PI * (0.88 - e * 0.68));
+      if (k < 0.88) showSlap = true;
+    }
+  } else if (wheelCat.state === 'watching') {
+    liftZ = Math.abs(Math.sin(now / 120)) * 2.4;
+    selfAng = catScreenAngle(Math.PI * 0.78) + Math.sin(now / 160) * 0.12;
+  } else if (wheelCat.state === 'fetch') {
+    const t = Math.min(1, (now - wheelCat.start) / 650);
+    walkMoving = true;
+    if (t < 0.45) {
+      const e = t / 0.45;
+      y = 21 + e * 18;
+      liftZ = Math.abs(Math.sin(e * Math.PI * 2)) * 3.5;
+      selfAng = catScreenAngle(Math.PI * 0.62);
+    } else {
+      const e = (t - 0.45) / 0.55;
+      y = 39 - e * 15;
+      liftZ = Math.abs(Math.sin(e * Math.PI * 2)) * 3.2;
+      selfAng = catScreenAngle(Math.PI * 0.2);
+      drawToken = true;
+      tokenDx = 10;
+    }
+  } else if (wheelCat.state === 'leap_out') {
+    // Sai ANDANDO/TROTANDO com patinhas pela direita (sem modo voo!)
+    const t = Math.min(1, (now - wheelCat.start) / 1150);
+    x = 90 + t * 98;
+    y = 24 + t * 4;
+    walkMoving = true;
+    walkPhase = (now - wheelCat.start) / 55;
+    liftZ = Math.abs(Math.sin(walkPhase)) * 1.9;
+    selfAng = catScreenAngle(0); // focinho reto pra direita
+    drawToken = true;
+    tokenDx = 12;
+  }
+
+  // patinhas sempre apoiadas logo embaixo do corpo voxel
+  drawCatWalkingPaws(rCatCtx, x, y - liftZ * 0.4, walkPhase, walkMoving, 1.05);
+  rCatStackCtx.clearRect(0, 0, 180, 170);
+  drawStackObjectAt(rCatStackCtx, getSliceSheet('cat1', 0, false, false), 0, 0, liftZ, selfAng, 1.15, BASE_TURN, x, y, false);
+  compositeCatCanvas(rCatCtx, 180, 170, rCatStack, rCatOutline, rCatOutCtx);
+
+  // patinha dando o tapão da ESQUERDA pra DIREITA (sentido horário da roleta)
+  if (wheelCat.state === 'slap') {
+    const px = Math.round(slapPx), py = Math.round(slapPy);
+    rCatCtx.fillStyle = OUTLINE; rCatCtx.fillRect(px - 3, py - 3, 7, 7);
+    rCatCtx.fillStyle = '#fff5e4'; rCatCtx.fillRect(px - 2, py - 2, 5, 5);
+    rCatCtx.fillStyle = '#f28fa8'; rCatCtx.fillRect(px - 1, py, 3, 2);
+  }
+  if (showSlap) {
+    rCatCtx.strokeStyle = OUTLINE; rCatCtx.lineWidth = 2;
+    rCatCtx.beginPath();
+    rCatCtx.arc(90, 92, 65, -Math.PI * 0.64, -Math.PI * 0.40);
+    rCatCtx.stroke();
+    // pontinha de seta apontando pra direita (sentido horário)
+    rCatCtx.beginPath();
+    rCatCtx.moveTo(106, 26); rCatCtx.lineTo(112, 31); rCatCtx.lineTo(104, 33);
+    rCatCtx.stroke();
+    rCatCtx.lineWidth = 1;
+  }
+  if (drawToken) {
+    drawPrizeToken(rCatCtx, wheelCat.prizeKind, x + tokenDx, y - liftZ + 2);
+  }
+  wheelCatRafId = requestAnimationFrame(renderWheelCat);
+}
+function startWheelCatLoop() {
+  if (!wheelCatRafId && roletaOverlay.classList.contains('aberto')) {
+    wheelCatRafId = requestAnimationFrame(renderWheelCat);
+  }
+}
+
+window.catboardStartWheelSequence = (targetIdx, prize, onSaveAsync) => {
+  if (window.catboardWheelAnimPlaying) return;
+  window.catboardWheelAnimPlaying = true;
+  window.catboardDisplayWallet = { ...wallet };
+  const pawBtn = document.getElementById('roletaPawBtn');
+  const btn = document.getElementById('roletaGirarBtn');
+  const closeBtn = document.getElementById('roletaFecharBtn');
+  const stEl = document.getElementById('roletaStatus');
+  if (pawBtn) pawBtn.hidden = true;
+  if (btn) { btn.hidden = false; btn.disabled = true; btn.textContent = 'Girando…'; }
+  if (closeBtn) closeBtn.disabled = true;
+  if (stEl) stEl.textContent = 'Tapão felino! Girando…';
+
+  wheelCat.prizeKind = prizeKindFromDelta(prize.delta, prize.golden);
+  wheelCat.state = 'slap';
+  wheelCat.start = performance.now();
+  startWheelCatLoop();
+
+  const finishSequence = () => {
+    window.catboardPendingDelivery = {
+      delta: { ...prize.delta },
+      label: prize.label,
+      sub: prize.sub,
+      golden: !!prize.golden,
+      exitSide: 'right',
+    };
+    wheelCat.state = 'gone';
+    window.catboardWheelAnimPlaying = false;
+    if (closeBtn) closeBtn.disabled = false;
+    if (stEl) stEl.textContent = 'Você ganhou ' + prize.label + ' (' + prize.sub + ')! Feche para receber 🐾';
+    if (window.catboardAtualizarRoletaUI) window.catboardAtualizarRoletaUI();
+  };
+
+  if (REDUCED) {
+    spinWheelTo(targetIdx, async () => {
+      if (onSaveAsync) await onSaveAsync();
+      finishSequence();
+    });
+    return;
+  }
+
+  setTimeout(() => {
+    tocarTicRoleta(true);
+    wheelCat.state = 'watching';
+    spinWheelTo(targetIdx, async () => {
+      if (onSaveAsync) onSaveAsync(); // salva em paralelo no Firestore enquanto o gato busca
+      wheelCat.state = 'fetch';
+      wheelCat.start = performance.now();
+      if (stEl) stEl.textContent = 'Pegando ' + prize.label + '…';
+      setTimeout(() => {
+        wheelCat.state = 'leap_out';
+        wheelCat.start = performance.now();
+        tocarTicRoleta(true);
+        setTimeout(finishSequence, 1180);
+      }, 650);
+    });
+  }, 420);
+};
+
+/* ---------- Entrega animada do gatinho na Home (entra pela direita, sai pela esquerda) ---------- */
+const homeDeliveryCanvas = document.getElementById('homeDeliveryCanvas');
+const delCtx = homeDeliveryCanvas ? homeDeliveryCanvas.getContext('2d') : null;
+const delStack = document.createElement('canvas');
+const delStackCtx = delStack.getContext('2d');
+const delOutline = document.createElement('canvas');
+const delOutCtx = delOutline.getContext('2d');
+
+function popTreatCard(cardId, deltaAmt, key) {
+  if (window.catboardDisplayWallet) {
+    window.catboardDisplayWallet[key] = clampWallet((window.catboardDisplayWallet[key] || 0) + deltaAmt);
+  }
+  atualizarCarteiraUI();
+  const card = document.getElementById(cardId);
+  if (!card) return;
+  card.classList.remove('treat-pop');
+  void card.offsetWidth;
+  card.classList.add('treat-pop');
+  const fl = document.createElement('span');
+  fl.className = 'treat-float';
+  fl.textContent = '+' + deltaAmt;
+  card.appendChild(fl);
+  setTimeout(() => { fl.remove(); card.classList.remove('treat-pop'); }, 950);
+}
+let deliveryCancelFn = null;
+let deliveryMischiefBag = [];
+function nextMischief() {
+  if (!deliveryMischiefBag.length) {
+    deliveryMischiefBag = [
+      'spin_btn', 'toggle_sound', 'steal_food', 'box_tussle',
+      'knock_treat', 'tilt_best', 'glass_tap', 'nap_play',
+      'headbutt_profile', 'peek_exit',
+    ];
+    for (let i = deliveryMischiefBag.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [deliveryMischiefBag[i], deliveryMischiefBag[j]] = [deliveryMischiefBag[j], deliveryMischiefBag[i]];
+    }
+  }
+  return deliveryMischiefBag.pop();
+}
+function cancelHomeDelivery() {
+  if (deliveryCancelFn) {
+    const fn = deliveryCancelFn;
+    deliveryCancelFn = null;
+    fn();
+  }
+}
+function startHomeDelivery(pend) {
+  cancelHomeDelivery();
+  const keys = [
+    { key: 'apagar', cardId: 'treatCardApagar', amt: +pend.delta.apagar || 0 },
+    { key: 'desfazer', cardId: 'treatCardDesfazer', amt: +pend.delta.desfazer || 0 },
+    { key: 'rerolar', cardId: 'treatCardRerolar', amt: +pend.delta.rerolar || 0 },
+  ].filter(t => t.amt > 0);
+  if (!keys.length) { window.catboardDisplayWallet = null; atualizarCarteiraUI(); return; }
+
+  if (REDUCED || !delCtx) {
+    keys.forEach(t => popTreatCard(t.cardId, t.amt, t.key));
+    window.catboardDisplayWallet = null;
+    atualizarCarteiraUI();
+    return;
+  }
+
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const lw = Math.max(160, Math.ceil(vw / 2)), lh = Math.max(240, Math.ceil(vh / 2));
+  homeDeliveryCanvas.width = lw; homeDeliveryCanvas.height = lh;
+  delStack.width = lw; delStack.height = lh;
+  delOutline.width = lw; delOutline.height = lh;
+  delCtx.imageSmoothingEnabled = false;
+  delStackCtx.imageSmoothingEnabled = false;
+  delOutCtx.imageSmoothingEnabled = false;
+
+  const toLogical = (sx, sy) => ({ x: sx / 2, y: sy / 2 });
+  const centerOf = id => {
+    const el = document.getElementById(id);
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return toLogical(r.left + r.width / 2, r.top + r.height / 2);
+  };
+  const stops = keys.map(t => {
+    const el = document.getElementById(t.cardId);
+    const r = el ? el.getBoundingClientRect() : { left: vw / 2 - 20, top: vh * 0.52, width: 80, height: 60 };
+    return { ...t, x: (r.left + r.width / 2) / 2, y: (r.top + 8) / 2 };
+  }).sort((a, b) => b.x - a.x); // direita -> esquerda!
+
+  const walkDur = (ax, ay, bx, by, minMs = 420) => Math.max(minMs, Math.round((Math.hypot(bx - ax, by - ay) / 52) * 1000));
+  const steps = [];
+  let curX = lw + 18, curY = stops[0].y;
+  const addWalk = (tx, ty, minMs, carry, onArrive) => {
+    steps.push({ kind: 'walk', ax: curX, ay: curY, bx: tx, by: ty, dur: walkDur(curX, curY, tx, ty, minMs), carry, onArrive });
+    curX = tx; curY = ty;
+  };
+  const addPause = (dur, carry, opts = {}) => {
+    steps.push({ kind: 'pause', x: curX, y: curY, dur, carry, ...opts });
+  };
+
+  for (let i = 0; i < stops.length; i++) {
+    const st = stops[i];
+    addWalk(st.x, st.y, i === 0 ? 900 : 420, true, () => {
+      popTreatCard(st.cardId, st.amt, st.key);
+      tocarTicRoleta(true);
+    });
+    addPause(340, i < stops.length - 1);
+  }
+
+  // Sorteia 1 travessura de um saco embaralhado antes de sair pela esquerda!
+  const mischief = nextMischief();
+  let soundBackup = null;
+  let soundBtnRef = null;
+  const restoreSoundVisual = () => {
+    if (soundBackup !== null && soundBtnRef) {
+      soundBtnRef.textContent = soundBackup.text;
+      soundBtnRef.setAttribute('aria-pressed', soundBackup.pressed);
+      soundBackup = null;
+    }
+  };
+  const triggerBtnClass = (el, cls, dur) => {
+    if (!el) return;
+    el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+    setTimeout(() => el.classList.remove(cls), dur);
+  };
+  const spawnScreenPaw = (cxPx, cyPx) => {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('class', 'screen-paw-print');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.style.left = Math.round(cxPx) + 'px';
+    svg.style.top = Math.round(cyPx) + 'px';
+    svg.innerHTML = '<circle cx="6.2" cy="9.2" r="2.3"/><circle cx="10.2" cy="5.6" r="2.3"/><circle cx="14.6" cy="5.6" r="2.3"/><circle cx="18.2" cy="9.5" r="2.2"/><path d="M12.2 10.6c-3.1 0-5.7 2.5-5.7 5.2 0 1.8 1.4 3.1 3.1 3.1 1 0 1.8-.5 2.6-.5s1.6.5 2.6.5c1.7 0 3.1-1.3 3.1-3.1 0-2.7-2.6-5.2-5.7-5.2z"/>';
+    document.body.appendChild(svg);
+    setTimeout(() => svg.remove(), 2250);
+  };
+  let knockedCard = null;
+  let exitSpeedMul = 1;
+  let doPeekExit = false;
+
+  if (mischief === 'spin_btn') {
+    const ids = ['homePlayBtn', 'homeWheelBtn', 'homeBookBtn'];
+    const pickId = ids[Math.floor(Math.random() * ids.length)];
+    const btnEl = document.getElementById(pickId);
+    const pos = centerOf(pickId);
+    if (pos) {
+      addWalk(pos.x, pos.y - 6, 700, false, null);
+      addPause(420, false, { slap: true, onStart: () => {
+        tocarTicRoleta(true);
+        triggerBtnClass(btnEl, 'cat-slap-spin', 760);
+      }});
+    }
+  } else if (mischief === 'toggle_sound') {
+    soundBtnRef = document.getElementById('homeSoundBtn');
+    const pos = centerOf('homeSoundBtn');
+    if (soundBtnRef && pos) {
+      addWalk(pos.x, pos.y + 4, 850, false, null);
+      addPause(300, false, { slap: true, onStart: () => {
+        if (soundBackup === null) {
+          soundBackup = { text: soundBtnRef.textContent, pressed: soundBtnRef.getAttribute('aria-pressed') || 'true' };
+        }
+        const flipped = soundBackup.pressed !== 'true';
+        soundBtnRef.textContent = flipped ? '🔊' : '🔇';
+        soundBtnRef.setAttribute('aria-pressed', String(flipped));
+        tocarTicRoleta(false);
+        triggerBtnClass(soundBtnRef, 'cat-slap-wiggle', 440);
+      }});
+      addPause(560, false);
+      addPause(260, false, { slap: true, onStart: () => {
+        restoreSoundVisual();
+        tocarTicRoleta(true);
+        triggerBtnClass(soundBtnRef, 'cat-slap-wiggle', 440);
+      }});
+    }
+  } else if (mischief === 'steal_food') {
+    const bPos = window.catboardHeroBowlScreenPos ? window.catboardHeroBowlScreenPos() : null;
+    if (bPos) {
+      const lp = toLogical(bPos.x, bPos.y);
+      addWalk(lp.x + 8, lp.y - 4, 820, false, null);
+      addPause(1200, false, { eat: true, onStart: () => {
+        if (window.catboardHeroAngry) window.catboardHeroAngry(2600);
+        tocarTicRoleta(false);
+      }});
+    }
+  } else if (mischief === 'box_tussle') {
+    const cPos = window.catboardHeroCatScreenPos ? window.catboardHeroCatScreenPos(0) : null;
+    if (cPos) {
+      const lp = toLogical(cPos.x, cPos.y);
+      addWalk(lp.x, lp.y, 820, false, null);
+      addPause(1500, false, { hidden: true, onStart: () => {
+        if (window.catboardHeroGuestTussle) window.catboardHeroGuestTussle(0, 1500);
+        tocarTicRoleta(true);
+      }});
+    }
+  } else if (mischief === 'knock_treat') {
+    // Estilo gatão: tapinha… tapinha… tapinha… para… tapinha… encara você… TAPÃO e sai correndo!
+    const ids = ['treatCardRerolar', 'treatCardDesfazer', 'treatCardApagar'];
+    const pickId = ids[Math.floor(Math.random() * ids.length)];
+    knockedCard = document.getElementById(pickId);
+    const pos = centerOf(pickId);
+    if (knockedCard && pos) {
+      addWalk(pos.x - 14, pos.y - 2, 700, false, null);
+      addPause(240, false, { slap: true, onStart: () => { knockedCard.classList.add('treat-nudge-1'); tocarTicRoleta(false); }});
+      addPause(160, false);
+      addPause(240, false, { slap: true, onStart: () => { knockedCard.classList.add('treat-nudge-2'); tocarTicRoleta(false); }});
+      addPause(160, false);
+      addPause(240, false, { slap: true, onStart: () => { knockedCard.classList.add('treat-nudge-3'); tocarTicRoleta(false); }});
+      addPause(340, false);
+      addPause(240, false, { slap: true, onStart: () => { knockedCard.classList.add('treat-nudge-4'); tocarTicRoleta(false); }});
+      addPause(620, false, { faceCamera: true }); // para e olha direto pra você!
+      addPause(280, false, { slap: true, onStart: () => {
+        tocarTicRoleta(true);
+        knockedCard.classList.remove('treat-nudge-1', 'treat-nudge-2', 'treat-nudge-3', 'treat-nudge-4');
+        triggerBtnClass(knockedCard, 'treat-fall-off', 1900);
+      }});
+      exitSpeedMul = 2.3;
+    }
+  } else if (mischief === 'tilt_best') {
+    const bestEl = document.querySelector('.home-best-pill');
+    if (bestEl) {
+      const r = bestEl.getBoundingClientRect();
+      const lp = toLogical(r.left + r.width / 2, r.top + r.height / 2);
+      addWalk(lp.x + 12, lp.y + 4, 820, false, null);
+      addPause(420, false, { slap: true, onStart: () => {
+        tocarTicRoleta(true);
+        triggerBtnClass(bestEl, 'cat-slap-tilt', 2150);
+      }});
+    }
+  } else if (mischief === 'glass_tap') {
+    const cx = lw / 2, cy = lh * 0.45;
+    addWalk(cx, cy, 800, false, null);
+    addPause(380, false, { faceCamera: true, slap: true, onStart: () => {
+      tocarTicRoleta(false);
+      spawnScreenPaw(vw / 2 - 24, vh * 0.45 - 6);
+    }});
+    addPause(280, false, { faceCamera: true });
+    addPause(420, false, { faceCamera: true, slap: true, onStart: () => {
+      tocarTicRoleta(true);
+      spawnScreenPaw(vw / 2 + 20, vh * 0.45 + 10);
+    }});
+    addPause(340, false, { faceCamera: true });
+  } else if (mischief === 'nap_play') {
+    const pos = centerOf('homePlayBtn');
+    if (pos) {
+      addWalk(pos.x, pos.y - 8, 760, false, null);
+      addPause(1300, false, { nap: true });
+      addPause(340, false, { startle: true, faceCamera: true, onStart: () => tocarTicRoleta(true) });
+      exitSpeedMul = 2.0;
+    }
+  } else if (mischief === 'headbutt_profile') {
+    const chipEl = document.getElementById('homeProfileChip');
+    const pos = centerOf('homeProfileChip');
+    if (chipEl && pos) {
+      addWalk(pos.x, pos.y + 8, 920, false, null);
+      addPause(900, false, { hearts: true, onStart: () => {
+        ronrono(false, 0);
+        triggerBtnClass(chipEl, 'cat-slap-wiggle', 440);
+      }});
+    }
+  } else if (mischief === 'peek_exit') {
+    doPeekExit = true;
+  }
+
+  // Por fim sai caminhando (ou correndo!) pela borda ESQUERDA!
+  const exitY = stops[stops.length - 1].y;
+  const exitDur = Math.max(360, Math.round(walkDur(curX, curY, -22, exitY, 900) / exitSpeedMul));
+  steps.push({ kind: 'walk', ax: curX, ay: curY, bx: -22, by: exitY, dur: exitDur, carry: false, onArrive: () => ronrono(!!pend.golden, 0) });
+  curX = -22; curY = exitY;
+  if (doPeekExit) {
+    // Espiadinha final: coloca a cabecinha de volta antes de sumir de vez!
+    steps.push({ kind: 'walk', ax: -22, ay: exitY, bx: 7, by: exitY, dur: 380, carry: false });
+    steps.push({ kind: 'pause', x: 7, y: exitY, dur: 650, carry: false, peekRight: true });
+    steps.push({ kind: 'walk', ax: 7, ay: exitY, bx: -24, by: exitY, dur: 340, carry: false });
+  }
+
+  const prizeKind = prizeKindFromDelta(pend.delta, pend.golden);
+  let idx = 0, stepT0 = performance.now(), stepStarted = false, canceled = false, rafId = 0;
+  const cleanupTempClasses = () => {
+    document.querySelectorAll('.treat-nudge-1,.treat-nudge-2,.treat-nudge-3,.treat-nudge-4,.treat-fall-off,.cat-slap-tilt,.cat-slap-spin,.cat-slap-wiggle').forEach(el => {
+      el.classList.remove('treat-nudge-1', 'treat-nudge-2', 'treat-nudge-3', 'treat-nudge-4', 'treat-fall-off', 'cat-slap-tilt', 'cat-slap-spin', 'cat-slap-wiggle');
+    });
+    document.querySelectorAll('.screen-paw-print').forEach(el => el.remove());
+  };
+  const finish = () => {
+    canceled = true;
+    if (rafId) cancelAnimationFrame(rafId);
+    restoreSoundVisual();
+    cleanupTempClasses();
+    delCtx.clearRect(0, 0, lw, lh);
+    window.catboardDisplayWallet = null;
+    atualizarCarteiraUI();
+    deliveryCancelFn = null;
+  };
+  deliveryCancelFn = finish;
+
+  function tick(now) {
+    if (canceled) return;
+    delCtx.clearRect(0, 0, lw, lh);
+    const st = steps[idx];
+    if (!st) { finish(); return; }
+    if (!stepStarted) {
+      stepStarted = true;
+      if (st.onStart) st.onStart();
+    }
+    const t = Math.min(1, (now - stepT0) / st.dur);
+    let x = curX, y = curY, moving = false, liftZ = 0, selfAng = catScreenAngle(Math.PI);
+    const walkPhase = now / (exitSpeedMul > 1.2 && idx >= steps.length - 1 ? 46 : 72);
+
+    if (st.kind === 'walk') {
+      const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      x = st.ax + (st.bx - st.ax) * e;
+      y = st.ay + (st.by - st.ay) * e;
+      const dx = st.bx - st.ax, dy = st.by - st.ay;
+      if (Math.hypot(dx, dy) > 0.5) selfAng = catScreenAngle(Math.atan2(dy, dx));
+      moving = true;
+      liftZ = Math.abs(Math.sin(walkPhase)) * 1.8;
+    } else {
+      x = st.x; y = st.y;
+      if (st.faceCamera) {
+        selfAng = catScreenAngle(Math.PI / 2); // olhando direto pra você!
+        if (st.startle) liftZ = Math.sin(t * Math.PI) * 10;
+      } else if (st.peekRight) {
+        selfAng = catScreenAngle(0);
+      } else if (st.nap) {
+        selfAng = catScreenAngle(Math.PI * 0.8);
+        liftZ = Math.sin(now / 360) * 0.6;
+      } else if (st.eat) {
+        selfAng = catScreenAngle(Math.PI * 0.72);
+        liftZ = Math.abs(Math.sin(now / 120)) * 1.4;
+      } else {
+        selfAng = catScreenAngle(Math.PI * 0.85);
+      }
+    }
+
+    if (!st.hidden) {
+      drawCatWalkingPaws(delCtx, x, y - liftZ * 0.35, walkPhase, moving, 1.0);
+      delStackCtx.clearRect(0, 0, lw, lh);
+      drawStackObjectAt(delStackCtx, getSliceSheet('cat1', 0, false, false), 0, 0, liftZ, selfAng, 1.05, BASE_TURN, x, y, false);
+      compositeCatCanvas(delCtx, lw, lh, delStack, delOutline, delOutCtx);
+      if (st.carry) drawPrizeToken(delCtx, prizeKind, x - 11, y - liftZ - 2);
+      if (st.slap) {
+        const px = Math.round(x - 10 + Math.sin(t * Math.PI) * 14);
+        const py = Math.round(y - 3 - Math.sin(t * Math.PI) * 6);
+        delCtx.fillStyle = OUTLINE; delCtx.fillRect(px - 2, py - 2, 6, 6);
+        delCtx.fillStyle = '#fff5e4'; delCtx.fillRect(px - 1, py - 1, 4, 4);
+        delCtx.fillStyle = '#f28fa8'; delCtx.fillRect(px, py + 1, 2, 1);
+      }
+      if (st.eat) {
+        // migalhinhas pulando perto da tigelinha
+        for (let k = 0; k < 2; k++) {
+          const ct = ((now / 360) + k * 0.5) % 1;
+          const mx = Math.round(x - 7 - k * 3 + ct * 2);
+          const my = Math.round(y + 1 - Math.sin(ct * Math.PI) * 4);
+          delCtx.fillStyle = '#8b572a'; delCtx.fillRect(mx, my, 2, 2);
+        }
+      }
+      if (st.nap) {
+        // z Z z subindo durante o cochilo
+        delCtx.font = 'bold 8px system-ui, sans-serif';
+        delCtx.fillStyle = OUTLINE;
+        for (let k = 0; k < 3; k++) {
+          const ct = ((now / 1200) + k * 0.33) % 1;
+          delCtx.globalAlpha = Math.sin(ct * Math.PI);
+          delCtx.fillText(k === 1 ? 'Z' : 'z', Math.round(x + 6 + ct * 8), Math.round(y - 8 - ct * 14));
+        }
+        delCtx.globalAlpha = 1;
+      }
+      if (st.startle) {
+        // sustinho "!"
+        const ax = Math.round(x), ay = Math.round(y - liftZ - 16);
+        delCtx.fillStyle = OUTLINE; delCtx.fillRect(ax - 2, ay - 6, 5, 9); delCtx.fillRect(ax - 2, ay + 4, 5, 4);
+        delCtx.fillStyle = '#e03131'; delCtx.fillRect(ax - 1, ay - 5, 3, 7); delCtx.fillRect(ax - 1, ay + 5, 3, 2);
+      }
+      if (st.hearts) {
+        for (let k = 0; k < 2; k++) {
+          const ct = ((now / 650) + k * 0.5) % 1;
+          const hx = Math.round(x - 6 + k * 10 + Math.sin(ct * Math.PI * 2) * 2);
+          const hy = Math.round(y - 12 - ct * 12);
+          delCtx.fillStyle = OUTLINE; delCtx.fillRect(hx - 1, hy - 1, 7, 5); delCtx.fillRect(hx + 1, hy + 4, 3, 2);
+          delCtx.fillStyle = k ? '#f2a2ab' : '#eb5e78';
+          delCtx.fillRect(hx, hy, 2, 2); delCtx.fillRect(hx + 3, hy, 2, 2);
+          delCtx.fillRect(hx, hy + 1, 5, 2); delCtx.fillRect(hx + 1, hy + 3, 3, 1); delCtx.fillRect(hx + 2, hy + 4, 1, 1);
+        }
+      }
+    }
+
+    if (t >= 1) {
+      if (st.onArrive) st.onArrive();
+      idx++;
+      stepT0 = now;
+      stepStarted = false;
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+  rafId = requestAnimationFrame(tick);
+}
+
+const roletaPawBtnEl = document.getElementById('roletaPawBtn');
+if (roletaPawBtnEl) {
+  roletaPawBtnEl.addEventListener('click', () => {
+    prepararAudio();
+    if (wheelSpinning || window.catboardWheelAnimPlaying) return;
+    if (new URLSearchParams(location.search).has('wheel')) {
+      window.catboardStartWheelSequence(2, WHEEL_SLICES[2], null);
+      return;
+    }
+    if (window.catboardOnWheelButtonClick) window.catboardOnWheelButtonClick();
+  });
+}
+
 document.getElementById('roletaGirarBtn').addEventListener('click', () => {
   prepararAudio();
-  if (wheelSpinning) return;
+  if (wheelSpinning || window.catboardWheelAnimPlaying) return;
   if (window.catboardOnWheelButtonClick) window.catboardOnWheelButtonClick();
 });
 drawWheel();
@@ -3699,14 +5284,20 @@ const botaoSom = document.getElementById('som');
 function pintarBotaoSom() {
   botaoSom.textContent = somLigado ? 'Ligado' : 'Desligado';
   botaoSom.setAttribute('aria-pressed', String(somLigado));
+  if (homeSoundBtn) {
+    homeSoundBtn.textContent = somLigado ? '🔊' : '🔇';
+    homeSoundBtn.setAttribute('aria-pressed', String(somLigado));
+  }
 }
 pintarBotaoSom();
-botaoSom.addEventListener('click', () => {
+function alternarSom() {
   somLigado = !somLigado;
   storageSet('gatinhos-som', somLigado ? 'sim' : 'nao');
   pintarBotaoSom();
   if (somLigado) { prepararAudio(); ronrono(false, 0); }
-});
+}
+botaoSom.addEventListener('click', alternarSom);
+if (homeSoundBtn) homeSoundBtn.addEventListener('click', alternarSom);
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   const tinhaSW = !!navigator.serviceWorker.controller;
   let recarregandoSW = false;
@@ -3721,6 +5312,8 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
 /* ---------- início (demo determinística pra print: ?demo=1) ---------- */
 reset();
 if (new URLSearchParams(location.search).has('demo')) {
+  const params0 = new URLSearchParams(location.search);
+  setHomeView(params0.has('home'));
   const rec0 = record, turnRec0 = turnRecord;
   const params = new URLSearchParams(location.search);
   const q3Style = params.has('q3') ? (Math.max(0, Math.min(3, +params.get('q3') || 0))) : 0;
@@ -3838,14 +5431,37 @@ if (new URLSearchParams(location.search).has('demo')) {
     empacotarEEnviar(true);
   }
   if (params.has('home')) {
-    atualizarCarteiraUI();
-    setOverlayOpen(homeOverlay, true);
+    setHomeView(true);
+    const pNow = performance.now();
+    if (params.has('shake')) {
+      heroShake = { start: pNow - 2100 };
+      heroBellyUntil = pNow + 10000;
+    }
+    if (params.has('closed')) {
+      heroShake = { start: pNow - 900 };
+    }
+    if (params.has('tussle')) {
+      heroTussle = { a: heroCats[0], b: heroCats[1], breeds: [heroCats[0].breed, heroCats[1].breed], start: pNow, end: pNow + 10000 };
+    }
+    if (params.has('angry')) {
+      heroAngryUntil = pNow + 10000;
+    }
+    if (heroCtx) renderHeroDiorama(pNow);
   }
   if (params.has('wheel')) {
-    document.getElementById('roletaDouradaTag').hidden = false;
-    document.getElementById('roletaStatus').textContent = 'Pronto para girar! (preview)';
+    const isGolden = params.has('golden');
+    document.getElementById('roletaDouradaTag').hidden = !isGolden;
+    document.getElementById('roletaPawBtn').hidden = false;
+    document.getElementById('roletaPawBtn').classList.toggle('golden', isGolden);
+    document.getElementById('roletaGirarBtn').hidden = true;
+    document.getElementById('roletaSub').textContent = isGolden
+      ? 'Sequência: 6 dias · ★ Roleta Dourada grátis!'
+      : 'Sequência atual: 2 dia(s) · 1 giro grátis hoje.';
+    document.getElementById('roletaStatus').textContent = 'Toque na patinha para girar!';
     drawWheel();
     setOverlayOpen(roletaOverlay, true);
+    startWheelCatLoop();
+    if (rCatCtx) renderWheelCat(performance.now());
   }
   if (params.has('livrinho')) {
     historico = [
@@ -3856,9 +5472,8 @@ if (new URLSearchParams(location.search).has('demo')) {
     setOverlayOpen(livrinhoOverlay, true);
   }
 } else {
-  // Abre o menu inicial suave sobre a caixona viva
-  atualizarCarteiraUI();
-  setOverlayOpen(homeOverlay, true);
+  // Abre direto na Tela Inicial dedicada com diorama voxel vivo
+  setHomeView(true);
 }
 requestAnimationFrame(draw);
 </script>
@@ -3879,12 +5494,18 @@ const ui = {
   diario: el('perfilDiario'), streak: el('perfilStreak'),
   extras: el('perfilExtras'), usarExtra: el('perfilUsarExtra')
 };
-let auth = null, db = null, usuario = null, perfil = null;
+let auth = null, db = null, usuario = null, perfil = null, perfilCarregando = false;
 let fb = null;   // funções do SDK, carregadas sob demanda
 let configFaltando = false;
 const fimUsarExtraBtn = el('fimUsarExtra');
 
-function statusPerfil(txt) { ui.status.textContent = txt || ''; }
+function statusPerfil(txt) {
+  ui.status.textContent = txt || '';
+  if (window.catboardWheelAnimPlaying || new URLSearchParams(location.search).has('wheel')) return;
+  const rSt = el('roletaStatus');
+  const rOv = el('roletaOverlay');
+  if (rSt && rOv && rOv.classList.contains('aberto') && txt) rSt.textContent = txt;
+}
 function pintarPerfil() {
   const logado = !!usuario;
   ui.entrar.hidden = logado;
@@ -3895,9 +5516,14 @@ function pintarPerfil() {
   ui.avatar.hidden = !foto;
   ui.avatarVazio.hidden = !!foto;
   if (foto) ui.avatar.src = foto;
-  ui.nome.textContent = logado
+  const nomeExib = logado
     ? ((perfil && perfil.displayName) || usuario.displayName || 'Jogador')
     : 'Visitante';
+  ui.nome.textContent = nomeExib;
+  const hAv = el('homeProfileAvatar'), hAvV = el('homeProfileAvatarVazio'), hNm = el('homeProfileName');
+  if (hAv) { hAv.hidden = !foto; if (foto) hAv.src = foto; }
+  if (hAvV) hAvV.hidden = !!foto;
+  if (hNm) hNm.textContent = nomeExib;
   ui.sub.textContent = logado
     ? (usuario.email || 'Perfil salvo na nuvem.')
     : 'Opcional: entre com o Google para resgatar bônus diário de ajudas.';
@@ -3915,12 +5541,22 @@ function pintarPerfil() {
   if (window.catboardAtualizarBotaoFimExtra) window.catboardAtualizarBotaoFimExtra();
   atualizarRoletaUI();
 }
-function podeGirarRoletaHoje() {
+const IS_DEV_HOST = /(^localhost$|^127\.0\.0\.1$|-dev\.web\.app$|-dev\.firebaseapp\.com$)/.test(location.hostname);
+const DEV_INFINITE_EMAILS = new Set(['ruishalm@gmail.com', 'rafa.cmunhoz@hotmail.com']);
+function isDevInfiniteWheel() {
+  if (!IS_DEV_HOST || !usuario) return false;
+  const email = String(usuario.email || '').toLowerCase();
+  return DEV_INFINITE_EMAILS.has(email) || new URLSearchParams(location.search).has('testwheel');
+}
+function podeGirarRoletaReal() {
   if (!usuario || !perfil) return false;
   const ultimo = perfil.dailyLastAt && perfil.dailyLastAt.toDate
     ? perfil.dailyLastAt.toDate() : null;
   if (!ultimo) return true;
   return diaUTC(ultimo) < diaUTC(new Date());
+}
+function podeGirarRoletaHoje() {
+  return podeGirarRoletaReal() || (!!usuario && !!perfil && isDevInfiniteWheel());
 }
 function isGoldenWheelDay() {
   if (!perfil) return false;
@@ -3928,27 +5564,74 @@ function isGoldenWheelDay() {
   return streakAntes > 0 && ((streakAntes + 1) % 7 === 0);
 }
 function atualizarRoletaUI() {
+  if (window.catboardWheelAnimPlaying) return;
   const badge = el('homeWheelBadge');
   const btn = el('roletaGirarBtn');
+  const pawBtn = el('roletaPawBtn');
   const sub = el('roletaSub');
   const dTag = el('roletaDouradaTag');
+  const stEl = el('roletaStatus');
   if (!btn) return;
   if (new URLSearchParams(location.search).has('wheel')) return;
   const pode = podeGirarRoletaHoje();
-  if (badge) badge.hidden = !(!usuario || pode);
-  if (dTag) dTag.hidden = !(usuario && pode && isGoldenWheelDay());
+  if (badge) badge.hidden = !(!usuario || (!!perfil && pode));
   if (!usuario) {
+    if (pawBtn) { pawBtn.hidden = true; pawBtn.disabled = false; pawBtn.classList.remove('golden'); }
+    btn.hidden = false;
     btn.disabled = configFaltando;
     btn.textContent = configFaltando ? 'Login indisponível agora' : 'Entrar com Google para girar';
+    if (dTag) dTag.hidden = true;
     if (sub) sub.textContent = 'Opcional: entre com o Google para girar 1× por dia grátis.';
+  } else if (!perfil) {
+    if (pawBtn) { pawBtn.hidden = true; pawBtn.disabled = false; pawBtn.classList.remove('golden'); }
+    btn.hidden = false;
+    if (dTag) dTag.hidden = true;
+    if (perfilCarregando) {
+      btn.disabled = true;
+      btn.textContent = 'Carregando perfil…';
+      if (sub) sub.textContent = 'Conectado! Preparando sua roleta…';
+      if (stEl && /Abrindo o login|Conectando/.test(stEl.textContent)) stEl.textContent = '';
+    } else {
+      btn.disabled = false;
+      btn.textContent = 'Tentar carregar perfil';
+      if (sub) sub.textContent = 'Conectado com o Google, mas falhou ao ler o perfil.';
+    }
+  } else if (window.catboardPendingDelivery) {
+    if (pawBtn) { pawBtn.hidden = true; pawBtn.disabled = false; pawBtn.classList.remove('golden'); }
+    btn.hidden = false;
+    btn.disabled = true;
+    btn.textContent = 'Feche para receber 🐾';
+    if (dTag) dTag.hidden = true;
   } else if (pode) {
-    btn.disabled = false;
-    btn.textContent = isGoldenWheelDay() ? '★ Girar Roleta Dourada!' : 'Girar agora!';
-    if (sub) sub.textContent = 'Sequência atual: ' + (perfil.dailyStreak || 0) + ' dia(s) · 1 giro grátis hoje.';
+    const golden = isGoldenWheelDay();
+    const modoTesteInfinito = !podeGirarRoletaReal() && isDevInfiniteWheel();
+    if (dTag) dTag.hidden = !golden;
+    if (pawBtn) {
+      pawBtn.hidden = false;
+      pawBtn.disabled = false;
+      pawBtn.classList.toggle('golden', golden);
+      btn.hidden = true;
+    } else {
+      btn.hidden = false;
+      btn.disabled = false;
+      btn.textContent = golden ? '★ Girar Roleta Dourada!' : 'Girar agora!';
+    }
+    if (sub) {
+      sub.textContent = modoTesteInfinito
+        ? ('Modo teste (dev): giros infinitos liberados 🧪 · Sequência: ' + (perfil.dailyStreak || 1) + ' dia(s).')
+        : ('Sequência atual: ' + (perfil.dailyStreak || 0) + ' dia(s) · 1 giro grátis hoje.');
+    }
+    if (stEl && (!stEl.textContent || /Abrindo o login|Conectando|Perfil criado|Perfil carregado|Você ganhou/.test(stEl.textContent))) {
+      stEl.textContent = golden ? '★ Dia dourado! Toque na patinha!' : 'Toque na patinha para girar!';
+    }
   } else {
+    if (pawBtn) { pawBtn.hidden = true; pawBtn.disabled = false; pawBtn.classList.remove('golden'); }
+    btn.hidden = false;
     btn.disabled = true;
     btn.textContent = 'Volte amanhã! 🐾';
+    if (dTag) dTag.hidden = true;
     if (sub) sub.textContent = 'Giro de hoje já resgatado! Sequência: ' + (perfil.dailyStreak || 1) + ' dia(s).';
+    if (stEl && /Abrindo o login|Conectando/.test(stEl.textContent)) stEl.textContent = '';
   }
 }
 window.catboardAtualizarRoletaUI = atualizarRoletaUI;
@@ -3958,14 +5641,30 @@ window.catboardOnWheelButtonClick = async () => {
     el('perfilEntrar').click();
     return;
   }
-  if (!podeGirarRoletaHoje() || !db || !fb) return;
+  if (!perfil) {
+    if (!perfilCarregando && db && fb) {
+      perfilCarregando = true;
+      pintarPerfil();
+      await garantirPerfil(usuario);
+      perfilCarregando = false;
+      pintarPerfil();
+    }
+    return;
+  }
+  if (!podeGirarRoletaHoje() || !db || !fb || window.catboardWheelAnimPlaying || window.catboardPendingDelivery) return;
   const btn = el('roletaGirarBtn');
   btn.disabled = true;
   const golden = isGoldenWheelDay();
   const targetIdx = golden ? 5 : Math.floor(Math.random() * 6);
   const prize = WHEEL_SLICES[targetIdx];
-  if (stEl) stEl.textContent = 'Girando…';
-  spinWheelTo(targetIdx, async () => {
+  const giroReal = podeGirarRoletaReal();
+  const savePrizeToCloud = async () => {
+    if (!giroReal && isDevInfiniteWheel()) {
+      if (window.catboardAddWalletReward) window.catboardAddWalletReward(prize.delta);
+      statusPerfil('Modo teste (dev): ' + prize.label + ' (' + prize.sub + ')!');
+      pintarPerfil();
+      return;
+    }
     try {
       const ref = fb.doc(db, 'users', usuario.uid);
       const ultimo = perfil.dailyLastAt && perfil.dailyLastAt.toDate
@@ -3986,13 +5685,17 @@ window.catboardOnWheelButtonClick = async () => {
       });
       perfil = { ...perfil, dailyStreak: streak, dailyLastAt: { toDate: () => new Date() }, walletRerolar: wR, walletApagar: wA, walletDesfazer: wD };
       if (window.catboardSyncWalletFromCloud) window.catboardSyncWalletFromCloud({ rerolar: wR, apagar: wA, desfazer: wD });
-      if (stEl) stEl.textContent = 'Você ganhou ' + prize.label + ' (' + prize.sub + ')!';
       statusPerfil('Roleta diária resgatada: ' + prize.label + ' · sequência ' + streak + ' dia(s).');
     } catch (e) {
       if (stEl) stEl.textContent = 'Não foi possível resgatar: ' + erroAmigavel(e);
     }
     pintarPerfil();
-  });
+  };
+  if (window.catboardStartWheelSequence) {
+    window.catboardStartWheelSequence(targetIdx, prize, savePrizeToCloud);
+  } else {
+    spinWheelTo(targetIdx, savePrizeToCloud);
+  }
 };
 window.catboardOnWalletSpend = async tipo => {
   if (!usuario || !db || !fb || !perfil) return;
@@ -4051,8 +5754,17 @@ async function iniciarFirebase() {
   db = fsMod.getFirestore(app);
   await authMod.getRedirectResult(auth).catch(e => statusPerfil(erroAmigavel(e)));
   authMod.onAuthStateChanged(auth, async user => {
-    usuario = user; perfil = null; pintarPerfil();
-    if (user) await garantirPerfil(user);
+    usuario = user; perfil = null; perfilCarregando = !!user;
+    if (user) {
+      const rSt = el('roletaStatus');
+      if (rSt && /Abrindo o login|Conectando/.test(rSt.textContent)) rSt.textContent = '';
+    }
+    pintarPerfil();
+    if (user) {
+      await garantirPerfil(user);
+      perfilCarregando = false;
+      pintarPerfil();
+    }
   });
   return true;
 }
@@ -4132,6 +5844,8 @@ function erroAmigavel(e) {
   const codigo = (e && e.code) || '';
   if (codigo.includes('unauthorized-domain'))
     return 'domínio não autorizado no Firebase (Authentication > Settings > Authorized domains).';
+  if (codigo.includes('operation-not-allowed'))
+    return 'provedor Google não ativado no Firebase Authentication.';
   if (codigo.includes('popup-closed') || codigo.includes('cancelled'))
     return 'login cancelado.';
   if (codigo.includes('permission-denied'))

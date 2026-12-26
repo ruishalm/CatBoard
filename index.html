@@ -274,6 +274,34 @@
     60% { transform: rotate(12deg) scale(1.06); }
   }
   .cat-slap-wiggle { animation: catSlapWiggle .42s ease-out; transform-origin: center center; }
+  .treat-nudge-1 { transform: translateX(4px) rotate(4deg); transition: transform .16s ease-out; }
+  .treat-nudge-2 { transform: translateX(8px) rotate(9deg); transition: transform .16s ease-out; }
+  .treat-nudge-3 { transform: translateX(12px) rotate(14deg); transition: transform .16s ease-out; }
+  .treat-nudge-4 { transform: translateX(15px) rotate(18deg); transition: transform .16s ease-out; }
+  @keyframes treatFallOff {
+    0% { transform: translateX(15px) rotate(18deg); opacity: 1; }
+    45% { transform: translate(32px, 140px) rotate(95deg); opacity: 0; }
+    55% { transform: translate(0, -14px) rotate(-6deg); opacity: 0; }
+    82% { transform: translate(0, 3px) rotate(2deg); opacity: 1; }
+    100% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  }
+  .treat-fall-off { animation: treatFallOff 1.85s cubic-bezier(.3,.1,.2,1); }
+  @keyframes bestTilt {
+    0% { transform: rotate(0deg); }
+    12% { transform: rotate(-10deg) translateY(2px); }
+    78% { transform: rotate(-8deg) translateY(2px); }
+    100% { transform: rotate(0deg); }
+  }
+  .cat-slap-tilt { animation: bestTilt 2.1s ease-in-out; transform-origin: center center; }
+  @keyframes pawFade {
+    0% { opacity: .62; transform: translate(-50%, -50%) scale(.88); }
+    14% { opacity: .58; transform: translate(-50%, -50%) scale(1.04); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+  }
+  .screen-paw-print {
+    position: fixed; width: 38px; height: 38px; pointer-events: none; z-index: 79;
+    fill: var(--ink); opacity: 0; animation: pawFade 2.2s ease-out forwards;
+  }
   .home-btn-primary { background: #a94d18; color: #fff8ec; font-size: 16px !important; min-height: 50px !important; }
   .home-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .home-btn-sec {
@@ -4778,7 +4806,11 @@ let deliveryCancelFn = null;
 let deliveryMischiefBag = [];
 function nextMischief() {
   if (!deliveryMischiefBag.length) {
-    deliveryMischiefBag = ['spin_btn', 'toggle_sound', 'steal_food', 'box_tussle'];
+    deliveryMischiefBag = [
+      'spin_btn', 'toggle_sound', 'steal_food', 'box_tussle',
+      'knock_treat', 'tilt_best', 'glass_tap', 'nap_play',
+      'headbutt_profile', 'peek_exit',
+    ];
     for (let i = deliveryMischiefBag.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [deliveryMischiefBag[i], deliveryMischiefBag[j]] = [deliveryMischiefBag[j], deliveryMischiefBag[i]];
@@ -4867,6 +4899,21 @@ function startHomeDelivery(pend) {
     el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
     setTimeout(() => el.classList.remove(cls), dur);
   };
+  const spawnScreenPaw = (cxPx, cyPx) => {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('class', 'screen-paw-print');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.style.left = Math.round(cxPx) + 'px';
+    svg.style.top = Math.round(cyPx) + 'px';
+    svg.innerHTML = '<circle cx="6.2" cy="9.2" r="2.3"/><circle cx="10.2" cy="5.6" r="2.3"/><circle cx="14.6" cy="5.6" r="2.3"/><circle cx="18.2" cy="9.5" r="2.2"/><path d="M12.2 10.6c-3.1 0-5.7 2.5-5.7 5.2 0 1.8 1.4 3.1 3.1 3.1 1 0 1.8-.5 2.6-.5s1.6.5 2.6.5c1.7 0 3.1-1.3 3.1-3.1 0-2.7-2.6-5.2-5.7-5.2z"/>';
+    document.body.appendChild(svg);
+    setTimeout(() => svg.remove(), 2250);
+  };
+  let knockedCard = null;
+  let exitSpeedMul = 1;
+  let doPeekExit = false;
 
   if (mischief === 'spin_btn') {
     const ids = ['homePlayBtn', 'homeWheelBtn', 'homeBookBtn'];
@@ -4922,17 +4969,100 @@ function startHomeDelivery(pend) {
         tocarTicRoleta(true);
       }});
     }
+  } else if (mischief === 'knock_treat') {
+    // Estilo gatão: tapinha… tapinha… tapinha… para… tapinha… encara você… TAPÃO e sai correndo!
+    const ids = ['treatCardRerolar', 'treatCardDesfazer', 'treatCardApagar'];
+    const pickId = ids[Math.floor(Math.random() * ids.length)];
+    knockedCard = document.getElementById(pickId);
+    const pos = centerOf(pickId);
+    if (knockedCard && pos) {
+      addWalk(pos.x - 14, pos.y - 2, 700, false, null);
+      addPause(240, false, { slap: true, onStart: () => { knockedCard.classList.add('treat-nudge-1'); tocarTicRoleta(false); }});
+      addPause(160, false);
+      addPause(240, false, { slap: true, onStart: () => { knockedCard.classList.add('treat-nudge-2'); tocarTicRoleta(false); }});
+      addPause(160, false);
+      addPause(240, false, { slap: true, onStart: () => { knockedCard.classList.add('treat-nudge-3'); tocarTicRoleta(false); }});
+      addPause(340, false);
+      addPause(240, false, { slap: true, onStart: () => { knockedCard.classList.add('treat-nudge-4'); tocarTicRoleta(false); }});
+      addPause(620, false, { faceCamera: true }); // para e olha direto pra você!
+      addPause(280, false, { slap: true, onStart: () => {
+        tocarTicRoleta(true);
+        knockedCard.classList.remove('treat-nudge-1', 'treat-nudge-2', 'treat-nudge-3', 'treat-nudge-4');
+        triggerBtnClass(knockedCard, 'treat-fall-off', 1900);
+      }});
+      exitSpeedMul = 2.3;
+    }
+  } else if (mischief === 'tilt_best') {
+    const bestEl = document.querySelector('.home-best-pill');
+    if (bestEl) {
+      const r = bestEl.getBoundingClientRect();
+      const lp = toLogical(r.left + r.width / 2, r.top + r.height / 2);
+      addWalk(lp.x + 12, lp.y + 4, 820, false, null);
+      addPause(420, false, { slap: true, onStart: () => {
+        tocarTicRoleta(true);
+        triggerBtnClass(bestEl, 'cat-slap-tilt', 2150);
+      }});
+    }
+  } else if (mischief === 'glass_tap') {
+    const cx = lw / 2, cy = lh * 0.45;
+    addWalk(cx, cy, 800, false, null);
+    addPause(380, false, { faceCamera: true, slap: true, onStart: () => {
+      tocarTicRoleta(false);
+      spawnScreenPaw(vw / 2 - 24, vh * 0.45 - 6);
+    }});
+    addPause(280, false, { faceCamera: true });
+    addPause(420, false, { faceCamera: true, slap: true, onStart: () => {
+      tocarTicRoleta(true);
+      spawnScreenPaw(vw / 2 + 20, vh * 0.45 + 10);
+    }});
+    addPause(340, false, { faceCamera: true });
+  } else if (mischief === 'nap_play') {
+    const pos = centerOf('homePlayBtn');
+    if (pos) {
+      addWalk(pos.x, pos.y - 8, 760, false, null);
+      addPause(1300, false, { nap: true });
+      addPause(340, false, { startle: true, faceCamera: true, onStart: () => tocarTicRoleta(true) });
+      exitSpeedMul = 2.0;
+    }
+  } else if (mischief === 'headbutt_profile') {
+    const chipEl = document.getElementById('homeProfileChip');
+    const pos = centerOf('homeProfileChip');
+    if (chipEl && pos) {
+      addWalk(pos.x, pos.y + 8, 920, false, null);
+      addPause(900, false, { hearts: true, onStart: () => {
+        ronrono(false, 0);
+        triggerBtnClass(chipEl, 'cat-slap-wiggle', 440);
+      }});
+    }
+  } else if (mischief === 'peek_exit') {
+    doPeekExit = true;
   }
 
-  // Por fim sai caminhando de boas pela borda ESQUERDA!
-  addWalk(-24, stops[stops.length - 1].y, 900, false, () => ronrono(!!pend.golden, 0));
+  // Por fim sai caminhando (ou correndo!) pela borda ESQUERDA!
+  const exitY = stops[stops.length - 1].y;
+  const exitDur = Math.max(360, Math.round(walkDur(curX, curY, -22, exitY, 900) / exitSpeedMul));
+  steps.push({ kind: 'walk', ax: curX, ay: curY, bx: -22, by: exitY, dur: exitDur, carry: false, onArrive: () => ronrono(!!pend.golden, 0) });
+  curX = -22; curY = exitY;
+  if (doPeekExit) {
+    // Espiadinha final: coloca a cabecinha de volta antes de sumir de vez!
+    steps.push({ kind: 'walk', ax: -22, ay: exitY, bx: 7, by: exitY, dur: 380, carry: false });
+    steps.push({ kind: 'pause', x: 7, y: exitY, dur: 650, carry: false, peekRight: true });
+    steps.push({ kind: 'walk', ax: 7, ay: exitY, bx: -24, by: exitY, dur: 340, carry: false });
+  }
 
   const prizeKind = prizeKindFromDelta(pend.delta, pend.golden);
   let idx = 0, stepT0 = performance.now(), stepStarted = false, canceled = false, rafId = 0;
+  const cleanupTempClasses = () => {
+    document.querySelectorAll('.treat-nudge-1,.treat-nudge-2,.treat-nudge-3,.treat-nudge-4,.treat-fall-off,.cat-slap-tilt,.cat-slap-spin,.cat-slap-wiggle').forEach(el => {
+      el.classList.remove('treat-nudge-1', 'treat-nudge-2', 'treat-nudge-3', 'treat-nudge-4', 'treat-fall-off', 'cat-slap-tilt', 'cat-slap-spin', 'cat-slap-wiggle');
+    });
+    document.querySelectorAll('.screen-paw-print').forEach(el => el.remove());
+  };
   const finish = () => {
     canceled = true;
     if (rafId) cancelAnimationFrame(rafId);
     restoreSoundVisual();
+    cleanupTempClasses();
     delCtx.clearRect(0, 0, lw, lh);
     window.catboardDisplayWallet = null;
     atualizarCarteiraUI();
@@ -4951,7 +5081,7 @@ function startHomeDelivery(pend) {
     }
     const t = Math.min(1, (now - stepT0) / st.dur);
     let x = curX, y = curY, moving = false, liftZ = 0, selfAng = catScreenAngle(Math.PI);
-    const walkPhase = now / 72;
+    const walkPhase = now / (exitSpeedMul > 1.2 && idx >= steps.length - 1 ? 46 : 72);
 
     if (st.kind === 'walk') {
       const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
@@ -4963,7 +5093,15 @@ function startHomeDelivery(pend) {
       liftZ = Math.abs(Math.sin(walkPhase)) * 1.8;
     } else {
       x = st.x; y = st.y;
-      if (st.eat) {
+      if (st.faceCamera) {
+        selfAng = catScreenAngle(Math.PI / 2); // olhando direto pra você!
+        if (st.startle) liftZ = Math.sin(t * Math.PI) * 10;
+      } else if (st.peekRight) {
+        selfAng = catScreenAngle(0);
+      } else if (st.nap) {
+        selfAng = catScreenAngle(Math.PI * 0.8);
+        liftZ = Math.sin(now / 360) * 0.6;
+      } else if (st.eat) {
         selfAng = catScreenAngle(Math.PI * 0.72);
         liftZ = Math.abs(Math.sin(now / 120)) * 1.4;
       } else {
@@ -4991,6 +5129,34 @@ function startHomeDelivery(pend) {
           const mx = Math.round(x - 7 - k * 3 + ct * 2);
           const my = Math.round(y + 1 - Math.sin(ct * Math.PI) * 4);
           delCtx.fillStyle = '#8b572a'; delCtx.fillRect(mx, my, 2, 2);
+        }
+      }
+      if (st.nap) {
+        // z Z z subindo durante o cochilo
+        delCtx.font = 'bold 8px system-ui, sans-serif';
+        delCtx.fillStyle = OUTLINE;
+        for (let k = 0; k < 3; k++) {
+          const ct = ((now / 1200) + k * 0.33) % 1;
+          delCtx.globalAlpha = Math.sin(ct * Math.PI);
+          delCtx.fillText(k === 1 ? 'Z' : 'z', Math.round(x + 6 + ct * 8), Math.round(y - 8 - ct * 14));
+        }
+        delCtx.globalAlpha = 1;
+      }
+      if (st.startle) {
+        // sustinho "!"
+        const ax = Math.round(x), ay = Math.round(y - liftZ - 16);
+        delCtx.fillStyle = OUTLINE; delCtx.fillRect(ax - 2, ay - 6, 5, 9); delCtx.fillRect(ax - 2, ay + 4, 5, 4);
+        delCtx.fillStyle = '#e03131'; delCtx.fillRect(ax - 1, ay - 5, 3, 7); delCtx.fillRect(ax - 1, ay + 5, 3, 2);
+      }
+      if (st.hearts) {
+        for (let k = 0; k < 2; k++) {
+          const ct = ((now / 650) + k * 0.5) % 1;
+          const hx = Math.round(x - 6 + k * 10 + Math.sin(ct * Math.PI * 2) * 2);
+          const hy = Math.round(y - 12 - ct * 12);
+          delCtx.fillStyle = OUTLINE; delCtx.fillRect(hx - 1, hy - 1, 7, 5); delCtx.fillRect(hx + 1, hy + 4, 3, 2);
+          delCtx.fillStyle = k ? '#f2a2ab' : '#eb5e78';
+          delCtx.fillRect(hx, hy, 2, 2); delCtx.fillRect(hx + 3, hy, 2, 2);
+          delCtx.fillRect(hx, hy + 1, 5, 2); delCtx.fillRect(hx + 1, hy + 3, 3, 1); delCtx.fillRect(hx + 2, hy + 4, 1, 1);
         }
       }
     }

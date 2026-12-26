@@ -4571,19 +4571,19 @@ function catScreenAngle(screenDir) {
   return screenDir - Math.PI / 2 - BASE_TURN;
 }
 function drawCatWalkingPaws(targetCtx, cx, cy, walkPhase, moving, scale = 1) {
-  // 4 patinhas pixeladas ancoradas logo abaixo do corpo do gato (par dianteiro/traseiro alternando no passo)
+  // 4 patinhas pixeladas aconchegadas sob o corpo do gato (par dianteiro/traseiro alternando no passo)
   const defs = [
-    { dx: -7.5, dy: 4.5, ph: 0 },
-    { dx: 4.5,  dy: 4.5, ph: Math.PI },
-    { dx: -4.5, dy: 6.2, ph: Math.PI },
-    { dx: 7.0,  dy: 6.2, ph: 0 },
+    { dx: -5.2, dy: 2.6, ph: 0 },
+    { dx: 3.4,  dy: 2.6, ph: Math.PI },
+    { dx: -3.2, dy: 4.2, ph: Math.PI },
+    { dx: 5.0,  dy: 4.2, ph: 0 },
   ];
-  const pw = Math.max(3, Math.round(3.6 * scale));
-  const ph = Math.max(3, Math.round(3.6 * scale));
+  const pw = Math.max(2, Math.round(3.0 * scale));
+  const ph = Math.max(2, Math.round(2.8 * scale));
   for (let i = 0; i < defs.length; i++) {
     const d = defs[i];
-    const swing = moving ? Math.sin(walkPhase + d.ph) * 2.6 * scale : 0;
-    const stepUp = moving ? Math.max(0, Math.cos(walkPhase + d.ph)) * 2.4 * scale : 0;
+    const swing = moving ? Math.sin(walkPhase + d.ph) * 2.4 * scale : 0;
+    const stepUp = moving ? Math.max(0, Math.cos(walkPhase + d.ph)) * 2.2 * scale : 0;
     const px = Math.round(cx + d.dx * scale + swing - pw / 2);
     const py = Math.round(cy + d.dy * scale - stepUp - ph / 2);
     targetCtx.fillStyle = OUTLINE;
@@ -4591,7 +4591,7 @@ function drawCatWalkingPaws(targetCtx, cx, cy, walkPhase, moving, scale = 1) {
     targetCtx.fillStyle = '#fff5e4';
     targetCtx.fillRect(px, py, pw, ph);
     targetCtx.fillStyle = '#f28fa8';
-    targetCtx.fillRect(px + Math.floor(pw / 2), py + ph - 2, 1, 1);
+    targetCtx.fillRect(px + Math.floor(pw / 2), py + ph - 1, 1, 1);
   }
 }
 function renderWheelCat(now) {

@@ -1,12 +1,15 @@
 'use strict';
 /* CatBoard: offline depois da primeira visita servida por http(s).
    HTML/config/cat-voxels usam network-first pra refletir deploys imediatamente. */
-const CACHE = 'catboard-v27';
+const CACHE = 'catboard-v28';
 const ARQUIVOS = [
   './',
   './index.html',
   './como-jogar/',
   './como-jogar/index.html',
+  './how-to-play/',
+  './how-to-play/index.html',
+  './i18n.js',
   './cat-voxels.js',
   './manifest.webmanifest',
   './firebase-config.js',
@@ -31,6 +34,7 @@ self.addEventListener('fetch', e => {
     || url.pathname.endsWith('/')
     || url.pathname.endsWith('/index.html')
     || url.pathname.endsWith('/cat-voxels.js')
+    || url.pathname.endsWith('/i18n.js')
     || url.pathname.endsWith('/firebase-config.js');
 
   if (ehDocumento) {

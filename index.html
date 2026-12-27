@@ -11,22 +11,69 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
+<meta name="description" content="Jogue CatBoard grátis no navegador: encaixe gatos de formas diferentes numa caixona de papelão 8×8, feche linhas e colunas e aguente o máximo de turnos.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://playcatboard.web.app/">
+<link rel="alternate" hreflang="pt-BR" href="https://playcatboard.web.app/">
+<link rel="alternate" hreflang="en" href="https://playcatboard.web.app/?lang=en">
+<link rel="alternate" hreflang="x-default" href="https://playcatboard.web.app/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="CatBoard">
-<meta property="og:description" content="Encaixe os gatinhos na caixona de papelão em diorama isométrico 3/4.">
+<meta property="og:site_name" content="CatBoard">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:url" content="https://playcatboard.web.app/">
+<meta property="og:title" content="CatBoard — jogo de encaixar gatos numa caixa de papelão 8×8">
+<meta property="og:description" content="Encaixe gatos de formas diferentes numa caixona de papelão 8×8, feche linhas e colunas e aguente o máximo de turnos. Grátis, direto no navegador.">
 <meta property="og:image" content="https://playcatboard.web.app/cover.jpg">
+<meta property="og:image:alt" content="Gatinhos encaixados dentro de uma caixona de papelão no jogo CatBoard">
 <meta name="twitter:card" content="summary_large_image">
-<title>CatBoard</title>
+<meta name="twitter:title" content="CatBoard — jogo de encaixar gatos numa caixa de papelão 8×8">
+<meta name="twitter:description" content="Encaixe gatos de formas diferentes numa caixona de papelão 8×8, feche linhas e colunas e aguente o máximo de turnos. Grátis, direto no navegador.">
+<meta name="twitter:image" content="https://playcatboard.web.app/cover.jpg">
+<meta name="twitter:image:alt" content="Gatinhos encaixados dentro de uma caixona de papelão no jogo CatBoard">
+<title>CatBoard — jogo de encaixar gatos numa caixa de papelão 8×8</title>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoGame",
+  "name": "CatBoard",
+  "url": "https://playcatboard.web.app/",
+  "description": "Jogo de encaixar gatos de formas diferentes numa caixona de papelão em grade 8×8. Feche linhas e colunas para limpar fileiras e aguente o máximo de turnos.",
+  "image": "https://playcatboard.web.app/cover.jpg",
+  "inLanguage": "pt-BR",
+  "genre": ["Puzzle", "Jogo de encaixe"],
+  "gamePlatform": "Navegador web",
+  "applicationCategory": "Game",
+  "operatingSystem": "Qualquer sistema com navegador",
+  "isAccessibleForFree": true
+}
+</script>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   [hidden] { display: none !important; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+  .noscript-aviso {
+    position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 80;
+    background: var(--paper); color: var(--ink); border: 2px solid var(--ink);
+    border-radius: 14px; padding: 12px 14px; font-size: 14px; line-height: 1.45;
+    box-shadow: 0 12px 32px rgba(59,34,25,.28);
+  }
+  .noscript-aviso p { margin: 0 0 6px; }
+  .noscript-aviso a { color: var(--ink); font-weight: 800; }
+  .home-como-jogar {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 44px; padding: 6px 10px; color: var(--ink);
+    font-size: 13.5px; font-weight: 800; text-underline-offset: 3px;
+  }
   .ico { width: 1.15em; height: 1.15em; vertical-align: -0.18em; display: inline-block; flex: none; fill: currentColor; }
   .treat-ico .ico { width: 22px; height: 22px; }
   .icon-btn .ico { width: 22px; height: 22px; }
   .home-chip-avatar .ico { width: 18px; height: 18px; }
   .perfil-avatar .ico { width: 28px; height: 28px; }
   :root {
-    --w: min(100%, 430px, max(260px, calc((100dvh - 238px) * .7083)));
+    --w: min(100%, 430px, max(260px, calc((100dvh - 204px) * .7619)));
     --ink: #3b2219;
     --paper: #fff8ec;
     --panel: #fff3dd;
@@ -37,18 +84,18 @@
     margin: 0; min-height: 100dvh; background: #f3e3cb; color: var(--ink);
     font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 8px; padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+    gap: 6px; padding: max(6px, env(safe-area-inset-top)) 6px max(8px, env(safe-area-inset-bottom));
     touch-action: none; overscroll-behavior: none; user-select: none; -webkit-user-select: none;
   }
   header, #wrap, footer { width: var(--w); }
   .game-shell {
-    display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%;
+    display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%;
     transition: opacity .26s cubic-bezier(.22,.8,.36,1), transform .26s cubic-bezier(.22,.8,.36,1), visibility .26s;
   }
   body.view-home .game-shell {
     opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(10px) scale(.99);
   }
-  header { position: relative; z-index: 25; display: flex; flex-direction: column; gap: 8px; }
+  header { position: relative; z-index: 25; display: flex; flex-direction: column; gap: 5px; }
   .title-row { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .header-actions { display: flex; align-items: center; gap: 6px; flex: none; }
   .icon-btn {
@@ -56,7 +103,7 @@
     display: inline-flex; align-items: center; justify-content: center;
     background: var(--paper); color: var(--ink); border-radius: 12px; font-size: 19px; line-height: 1;
   }
-  h1 { font-size: 21px; line-height: 1.1; margin: 0; white-space: nowrap; letter-spacing: -.2px; }
+  h1 { font-size: 19px; line-height: 1.1; margin: 0; white-space: nowrap; letter-spacing: -.2px; }
   .menu-btn {
     width: 44px; height: 44px; min-height: 44px; flex: none; padding: 0;
     display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
@@ -104,17 +151,17 @@
   .clear-history:disabled { opacity: .42; cursor: default; }
   .stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
   .stat {
-    min-height: 46px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
-    background: var(--paper); border: 2px solid rgba(59,34,25,.72); border-radius: 14px; padding: 4px 6px;
+    min-height: 37px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    background: var(--paper); border: 2px solid rgba(59,34,25,.72); border-radius: 12px; padding: 2px 6px;
     text-align: center; transition: transform .25s ease, box-shadow .25s ease, background .25s ease;
   }
   .stat > span {
-    font-size: 9.5px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase;
+    font-size: 8.5px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase;
     opacity: .72; white-space: nowrap; line-height: 1.05;
   }
   .stat strong {
     display: flex; align-items: baseline; justify-content: center; gap: 4px;
-    line-height: 1.05; font-size: 17px;
+    line-height: 1.05; font-size: 15px;
   }
   .stat strong small { font-size: 9.5px; font-weight: 700; opacity: .66; white-space: nowrap; }
   .stat.novo-recorde {
@@ -132,8 +179,8 @@
     will-change: transform, opacity;
   }
   #wrap {
-    position: relative; padding: 6px; overflow: hidden;
-    background: var(--panel); border: 2px solid rgba(59,34,25,.18); border-radius: 18px;
+    position: relative; padding: 3px; overflow: hidden;
+    background: var(--panel); border: 2px solid rgba(59,34,25,.18); border-radius: 14px;
     box-shadow: 0 8px 24px rgba(59,34,25,.10);
   }
   canvas { display: block; width: 100%; height: auto; border-radius: 12px; image-rendering: pixelated; touch-action: none; }
@@ -185,6 +232,12 @@
     display: flex; align-items: center; justify-content: space-between; gap: 6px;
   }
   .home-top-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+  .lang-btn {
+    min-width: 44px; height: 44px; min-height: 44px; flex: none; padding: 0 8px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--paper); color: var(--ink); border-radius: 12px;
+    font-size: 13px; font-weight: 900; letter-spacing: .04em; cursor: pointer;
+  }
   .home-install-btn {
     min-height: 44px; padding: 0 10px; border-radius: 12px;
     background: #fff3c4; color: var(--ink); border: 2px solid var(--ink);
@@ -229,7 +282,7 @@
     touch-action: none; cursor: grab;
   }
   #homeHeroCanvas.dragging { cursor: grabbing; }
-  .home-screen button:not(.icon-btn):not(.home-profile-chip) { width: 100%; min-height: 48px; padding: 8px 14px; font-size: 15px; }
+  .home-screen button:not(.icon-btn):not(.home-profile-chip):not(.lang-btn) { width: 100%; min-height: 48px; padding: 8px 14px; font-size: 15px; }
   .home-new-btn { background: transparent; color: var(--ink); border-style: dashed; min-height: 42px !important; font-size: 13.5px !important; }
   .home-new-btn[hidden] { display: none !important; }
   .home-treats { display: flex; flex-direction: column; gap: 7px; }
@@ -483,6 +536,35 @@
   .ajudas button small { display: block; font-size: 10px; font-weight: 700; opacity: .68; white-space: nowrap; }
   .ajudas button[aria-pressed="true"] { background: var(--accent); color: var(--paper); }
   .ajudas button:disabled { opacity: .42; cursor: default; }
+  /* Modo treat: máscara escura cobre tudo e só a área alvo fica iluminada
+     (Catnip = peças da mão; Laser/Churu = caixona dos gatos). O botão ativo
+     vira a instrução em largura cheia e a caixa Cancelar fica embaixo. */
+  #treatMascara {
+    position: fixed; z-index: 20; pointer-events: none; border-radius: 18px;
+    border: 3px solid #fff3c4; outline: 2px solid var(--ink);
+    box-shadow: 0 0 0 9999px rgba(38,20,12,.64);
+  }
+  body.treat-modo .game-shell { transition: none; transform: none; opacity: 1; }
+  body.treat-modo header { z-index: 1; }
+  body.treat-modo .ajudas, body.treat-modo .ajuda-cancelar { position: relative; z-index: 26; }
+  body.treat-modo .ajudas { grid-template-columns: 1fr; }
+  body.treat-modo .ajudas button:not([aria-pressed="true"]) { display: none; }
+  body.treat-modo footer { visibility: hidden; }
+  body.treat-modo .ajudas button[aria-pressed="true"] {
+    /* Instrução também fora da máscara, igual ao Cancelar: camada própria
+       acima dela (20) e do container (26), sem esmaecer se estiver disabled. */
+    position: relative; z-index: 27; opacity: 1;
+    min-height: 52px; font-size: 15px; font-weight: 900; padding: 8px 10px; white-space: nowrap;
+    border: 3px solid #fff3c4; outline: 2px solid var(--ink);
+    box-shadow: 0 0 0 4px rgba(222,134,74,.45), 0 4px 22px rgba(222,134,74,.65);
+  }
+  body.treat-modo .ajudas button[aria-pressed="true"] small { display: none; }
+  .ajuda-cancelar {
+    width: var(--w); min-height: 48px; padding: 8px 12px; font-size: 15px; font-weight: 900;
+    background: #b91c1c; color: #fff;
+    border: 3px solid #fff3c4; outline: 2px solid var(--ink); border-radius: 14px;
+    box-shadow: 0 0 0 4px rgba(185,28,28,.45), 0 4px 22px rgba(185,28,28,.65);
+  }
   footer p {
     min-height: 20px; margin: 0; display: flex; align-items: center; justify-content: center;
     font-size: 13px; line-height: 1.35; text-align: center; opacity: .82;
@@ -541,96 +623,102 @@
   </defs>
 </svg>
 <main id="gameShell" class="game-shell">
+<!-- Máscara dentro do shell: fora dele, o stacking context da transição do
+     shell prendia os z-index internos e a sombra cobria instrução e Cancelar. -->
+<div id="treatMascara" hidden aria-hidden="true"></div>
 <header>
   <div class="title-row">
     <h1>CatBoard</h1>
     <div class="header-actions">
-      <button id="homeBtn" class="icon-btn" type="button" aria-label="Menu inicial"><svg class="ico" aria-hidden="true"><use href="#ico-home"/></svg></button>
-      <button id="menuBtn" class="menu-btn" type="button" aria-label="Configurações"
+      <button id="homeBtn" class="icon-btn" type="button" aria-label="Menu inicial" data-i18n-aria="homeMenu"><svg class="ico" aria-hidden="true"><use href="#ico-home"/></svg></button>
+      <button id="langBtnGame" class="lang-btn" type="button">EN</button>
+      <button id="menuBtn" class="menu-btn" type="button" aria-label="Configurações" data-i18n-aria="settings"
               aria-expanded="false" aria-controls="menuPanel">
         <span></span><span></span><span></span>
       </button>
     </div>
   </div>
-  <div class="stats" aria-label="Placar">
-    <div class="stat"><span>Pontos</span><strong><span id="pontos">0</span></strong></div>
+  <div class="stats" aria-label="Placar" data-i18n-aria="scoreboard">
+    <div class="stat"><span data-i18n="points">Pontos</span><strong><span id="pontos">0</span></strong></div>
     <div class="stat" id="statBest"><span><svg class="ico" aria-hidden="true"><use href="#ico-star"/></svg> Best Score</span><strong><span id="recorde">0</span></strong></div>
-    <div class="stat" id="statTurnos"><span>Turnos</span><strong><span id="turnos">0</span><small>rec. <span id="recordeTurnos">0</span></small></strong></div>
+    <div class="stat" id="statTurnos"><span data-i18n="turns">Turnos</span><strong><span id="turnos">0</span><small><span data-i18n="turnsBest">rec.</span> <span id="recordeTurnos">0</span></small></strong></div>
   </div>
 </header>
 <div id="wrap">
-  <canvas id="tela" width="544" height="768" aria-label="Caixona de papelão 8 por 8 do CatBoard em diorama isométrico. Arraste um gatinho da bandeja para dentro da caixa."></canvas>
-  <div id="fim" role="dialog" aria-label="Caixa cheia">
+  <canvas id="tela" width="512" height="672" aria-label="Caixona de papelão 8 por 8 do CatBoard em diorama isométrico. Arraste um gatinho da bandeja para dentro da caixa." data-i18n-aria="boardAria"></canvas>
+  <div id="fim" role="dialog" aria-label="Caixa cheia" data-i18n-aria="boxFull">
     <div id="fimDecisao" class="fim-card">
-      <h2><svg class="ico" aria-hidden="true"><use href="#ico-box"/></svg> Caixa cheia!</h2>
+      <h2><svg class="ico" aria-hidden="true"><use href="#ico-box"/></svg> <span data-i18n="boxFullTitle">Caixa cheia!</span></h2>
       <p id="fimDecisaoTexto">Nenhuma peça cabe agora. Quer usar uma ajuda para reabrir ou empacotar?</p>
       <div class="fim-ajudas">
-        <button id="fimBtnRerolar" type="button" hidden><span><svg class="ico" aria-hidden="true"><use href="#ico-catnip"/></svg> Catnip (trocar 1 peça)</span><small id="fimRerolarQtd">1x</small></button>
-        <button id="fimBtnDesfazer" type="button" hidden><span><svg class="ico" aria-hidden="true"><use href="#ico-laser"/></svg> Laser (tirar 1 gato)</span><small id="fimDesfazerQtd">1x</small></button>
-        <button id="fimBtnApagar" type="button" hidden><span><svg class="ico" aria-hidden="true"><use href="#ico-churu"/></svg> Churu (chamar raça)</span><small id="fimApagarQtd">1x</small></button>
-        <button id="fimBtnRacao" type="button" hidden><span><svg class="ico" aria-hidden="true"><use href="#ico-bowl"/></svg> Pspsps! Ração</span><small id="fimRacaoQtd">1x</small></button>
-        <button id="fimUsarExtra" class="fim-extra" type="button" hidden><span><svg class="ico" aria-hidden="true"><use href="#ico-spark"/></svg> Usar ajuda extra</span><small>continuar</small></button>
+        <button id="fimBtnRerolar" type="button" hidden><span><svg class="ico" aria-hidden="true"><use href="#ico-catnip"/></svg> <span data-i18n="fimCatnip">Catnip (trocar 1 peça)</span></span><small id="fimRerolarQtd">1x</small></button>
+        <button id="fimBtnDesfazer" type="button" hidden><span><svg class="ico" aria-hidden="true"><use href="#ico-laser"/></svg> <span data-i18n="fimLaser">Laser (tirar 1 gato)</span></span><small id="fimDesfazerQtd">1x</small></button>
+        <button id="fimBtnApagar" type="button" hidden><span><svg class="ico" aria-hidden="true"><use href="#ico-churu"/></svg> <span data-i18n="fimChuru">Churu (chamar raça)</span></span><small id="fimApagarQtd">1x</small></button>
+        <button id="fimBtnRacao" type="button" hidden><span><svg class="ico" aria-hidden="true"><use href="#ico-bowl"/></svg> <span data-i18n="fimFood">Pspsps! Ração</span></span><small id="fimRacaoQtd">1x</small></button>
+        <button id="fimUsarExtra" class="fim-extra" type="button" hidden><span><svg class="ico" aria-hidden="true"><use href="#ico-spark"/></svg> <span data-i18n="useExtra">Usar ajuda extra</span></span><small data-i18n="continueWord">continuar</small></button>
       </div>
-      <button id="fimEmpacotar" type="button"><svg class="ico" aria-hidden="true"><use href="#ico-box"/></svg> Empacotar e enviar</button>
+      <button id="fimEmpacotar" type="button"><svg class="ico" aria-hidden="true"><use href="#ico-box"/></svg> <span data-i18n="packSend">Empacotar e enviar</span></button>
     </div>
     <div id="fimEmpacotada" class="fim-card" hidden>
-      <h2><svg class="ico" aria-hidden="true"><use href="#ico-paw"/></svg> Caixa enviada!</h2>
+      <h2><svg class="ico" aria-hidden="true"><use href="#ico-paw"/></svg> <span data-i18n="boxSent">Caixa enviada!</span></h2>
       <p id="fimTexto"></p>
       <div class="fim-tag-box">
-        <label for="caixaTagInput">Etiqueta desta caixa</label>
-        <input id="caixaTagInput" type="text" maxlength="24" placeholder="ex.: noite tranquila">
-        <div class="fim-chips" aria-label="Etiquetas rápidas">
+        <label for="caixaTagInput" data-i18n="tagLabel">Etiqueta desta caixa</label>
+        <input id="caixaTagInput" type="text" maxlength="24" placeholder="ex.: noite tranquila" data-i18n-placeholder="tagPlaceholder">
+        <div class="fim-chips" aria-label="Etiquetas rápidas" data-i18n-aria="quickTags">
           <button type="button" data-tag="#recorde">#recorde</button>
           <button type="button" data-tag="#fofura">#fofura</button>
           <button type="button" data-tag="#gatao">#gatao</button>
         </div>
       </div>
       <div class="fim-ranking-wrap">
-        <h3><svg class="ico" aria-hidden="true"><use href="#ico-trophy"/></svg> Ranking · Top 5</h3>
-        <p class="fim-ranking-sub">Ranking local + Gatos da Casa · Global em breve</p>
+        <h3><svg class="ico" aria-hidden="true"><use href="#ico-trophy"/></svg> <span data-i18n="rankingTop5">Ranking · Top 5</span></h3>
+        <p class="fim-ranking-sub" data-i18n="rankingSub">Ranking local + Gatos da Casa · Global em breve</p>
         <ol id="fimRanking" class="fim-ranking"></ol>
       </div>
-      <button id="deNovo" type="button"><svg class="ico" aria-hidden="true"><use href="#ico-cat"/></svg> Nova caixona</button>
+      <button id="deNovo" type="button"><svg class="ico" aria-hidden="true"><use href="#ico-cat"/></svg> <span data-i18n="newBox">Nova caixona</span></button>
     </div>
   </div>
 </div>
-<div class="ajudas" aria-label="Ajudas da partida">
-  <button id="ajudaRerolar" type="button" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#ico-catnip"/></svg> Catnip<small id="ajudaRerolarRestam">1 resta</small></button>
-  <button id="ajudaDesfazer" type="button" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#ico-laser"/></svg> Laser<small id="ajudaDesfazerRestam">1 resta</small></button>
-  <button id="ajudaApagar" type="button" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#ico-churu"/></svg> Churu<small id="ajudaApagarRestam">1 resta</small></button>
+<div class="ajudas" aria-label="Ajudas da partida" data-i18n-aria="helpsAria">
+  <button id="ajudaRerolar" type="button" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#ico-catnip"/></svg> <span class="ajuda-nome">Catnip</span><small id="ajudaRerolarRestam">1 resta</small></button>
+  <button id="ajudaDesfazer" type="button" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#ico-laser"/></svg> <span class="ajuda-nome">Laser</span><small id="ajudaDesfazerRestam">1 resta</small></button>
+  <button id="ajudaApagar" type="button" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#ico-churu"/></svg> <span class="ajuda-nome">Churu</span><small id="ajudaApagarRestam">1 resta</small></button>
 </div>
+<button id="ajudaCancelar" class="ajuda-cancelar" type="button" hidden data-i18n="cancel">✕ Cancelar</button>
 <footer>
-  <p id="status" role="status" aria-live="polite">Arraste um gatinho pra caixona.</p>
+  <p id="status" role="status" aria-live="polite" data-i18n="statusDrag">Arraste um gatinho pra caixona.</p>
 </footer>
 </main>
 
-<section id="homeScreen" class="home-screen" aria-label="Tela inicial">
+<section id="homeScreen" class="home-screen" aria-label="Tela inicial" data-i18n-aria="homeAria">
   <div class="home-inner">
     <div class="home-topbar">
-      <button id="homeProfileChip" class="home-profile-chip" type="button" aria-label="Abrir perfil e configurações">
+      <button id="homeProfileChip" class="home-profile-chip" type="button" aria-label="Abrir perfil e configurações" data-i18n-aria="openProfile">
         <img id="homeProfileAvatar" class="home-chip-avatar" alt="" hidden>
         <span id="homeProfileAvatarVazio" class="home-chip-avatar" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#ico-cat"/></svg></span>
         <span id="homeProfileName" class="home-chip-name">Visitante</span>
         <span class="home-chip-arrow" aria-hidden="true">▸</span>
       </button>
       <div class="home-top-actions">
-        <button id="homeInstallBtn" class="home-install-btn" type="button" hidden aria-label="Instalar aplicativo CatBoard"><svg class="ico" aria-hidden="true"><use href="#ico-download"/></svg><span>Instalar</span></button>
-        <button id="homeSoundBtn" class="icon-btn" type="button" aria-label="Alternar som" aria-pressed="true"><svg class="ico" aria-hidden="true"><use href="#ico-sound-on"/></svg></button>
+        <button id="homeInstallBtn" class="home-install-btn" type="button" hidden aria-label="Instalar aplicativo CatBoard" data-i18n-aria="installAria"><svg class="ico" aria-hidden="true"><use href="#ico-download"/></svg><span data-i18n="install">Instalar</span></button>
+        <button id="langBtnHome" class="lang-btn" type="button">EN</button>
+        <button id="homeSoundBtn" class="icon-btn" type="button" aria-label="Alternar som" data-i18n-aria="toggleSound" aria-pressed="true"><svg class="ico" aria-hidden="true"><use href="#ico-sound-on"/></svg></button>
       </div>
     </div>
     <div class="home-brand">
       <h2 class="home-logo">CatBoard</h2>
-      <p class="home-tagline">Encaixe os gatinhos na caixona!</p>
+      <p class="home-tagline" data-i18n="tagline">Encaixe os gatinhos na caixona de papelão 8×8!</p>
     </div>
-    <div class="home-best-pill" aria-label="Melhor pontuação">
+    <div class="home-best-pill" aria-label="Melhor pontuação" data-i18n-aria="bestScoreAria">
       <span class="hbp-star" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#ico-star"/></svg></span>
       <span class="hbp-label">BEST SCORE</span>
       <strong id="hwBest">0</strong>
     </div>
     <div class="home-hero-card">
-      <canvas id="homeHeroCanvas" width="136" height="84" aria-label="Diorama interativo 3×3 com gatinhos dentro de uma caixona de papelão"></canvas>
+      <canvas id="homeHeroCanvas" width="136" height="84" aria-label="Diorama interativo 3×3 com gatinhos dentro de uma caixona de papelão" data-i18n-aria="heroAria"></canvas>
     </div>
-    <div class="home-treats" aria-label="Treats disponíveis">
+    <div class="home-treats" aria-label="Treats disponíveis" data-i18n-aria="treatsAria">
       <div class="treats-divider"><span>TREATS</span></div>
       <div class="treats-grid">
         <div id="treatCardRerolar" class="treat-card" data-treat="rerolar">
@@ -654,20 +742,42 @@
       </div>
     </div>
     <button id="homePlayBtn" class="home-btn-primary" type="button">▶ Jogar</button>
-    <button id="homeNewGameBtn" class="home-new-btn" type="button" hidden>↻ Nova partida</button>
+    <button id="homeNewGameBtn" class="home-new-btn" type="button" hidden data-i18n="newGame">↻ Nova partida</button>
     <div class="home-btn-row">
       <button id="homeWheelBtn" class="home-btn-sec destaque" type="button">
-        <span><svg class="ico" aria-hidden="true"><use href="#ico-wheel"/></svg> Roleta</span>
-        <span id="homeWheelBadge" class="pill-badge" hidden>GRÁTIS</span>
+        <span><svg class="ico" aria-hidden="true"><use href="#ico-wheel"/></svg> <span data-i18n="wheel">Roleta</span></span>
+        <span id="homeWheelBadge" class="pill-badge" hidden data-i18n="free">GRÁTIS</span>
       </button>
-      <button id="homeBookBtn" class="home-btn-sec" type="button"><span><svg class="ico" aria-hidden="true"><use href="#ico-trophy"/></svg> Ranking</span></button>
+      <button id="homeBookBtn" class="home-btn-sec" type="button"><span><svg class="ico" aria-hidden="true"><use href="#ico-trophy"/></svg> <span data-i18n="ranking">Ranking</span></span></button>
     </div>
+    <a class="home-como-jogar" href="como-jogar/" data-i18n="howToPlay" data-i18n-href="howToPlayHref">Como jogar CatBoard</a>
   </div>
 </section>
 
-<div id="menuPanel" class="menu-panel" role="dialog" aria-label="Configurações" aria-hidden="true">
+<section class="sr-only" aria-label="Sobre o jogo CatBoard" data-i18n-aria="seoH2">
+  <h2 data-i18n="seoH2">CatBoard: jogo de encaixar gatos numa caixa de papelão</h2>
+  <p data-i18n="seoP1">CatBoard é um jogo de encaixe gratuito para jogar direto no navegador, no celular ou no computador. Você recebe três peças por vez, cada uma formada por gatos deitados em formatos diferentes, e arrasta cada peça para dentro de uma caixona de papelão com grade 8×8.</p>
+  <p data-i18n="seoP2">Quando uma linha ou uma coluna da caixa fica completa, a fileira limpa e abre espaço para mais gatos. A partida continua enquanto houver lugar para encaixar as peças da bandeja: o objetivo é fazer a maior pontuação e aguentar o máximo de turnos antes de a caixa encher.</p>
+  <ul>
+    <li data-i18n="seoLi1">Grade 8×8 numa caixona de papelão, com mão de três peças por vez.</li>
+    <li data-i18n="seoLi2">Linha ou coluna cheia limpa a fileira e libera espaço.</li>
+    <li data-i18n="seoLi3">Ajudas Catnip, Laser e Churu para destravar a partida quando a caixa aperta.</li>
+    <li data-i18n="seoLi4">Ranking, recorde de pontos e de turnos, e aplicativo instalável que funciona offline depois da primeira visita.</li>
+  </ul>
+  <p><a href="como-jogar/" data-i18n="seoLink" data-i18n-href="howToPlayHref">Veja como jogar CatBoard, as regras e as perguntas frequentes</a>.</p>
+</section>
+
+<noscript>
+  <div class="noscript-aviso">
+    <p><strong>CatBoard</strong> é um jogo de encaixar gatos numa caixona de papelão 8×8. Para jogar, ative o JavaScript do navegador.</p>
+    <p>Enquanto isso, <a href="como-jogar/">veja como jogar, as regras e as perguntas frequentes</a>.</p>
+    <p lang="en"><strong>CatBoard</strong> is a game about fitting cats into an 8×8 cardboard box. To play, enable JavaScript. Meanwhile, <a href="how-to-play/">see how to play, the rules and the FAQ</a>.</p>
+  </div>
+</noscript>
+
+<div id="menuPanel" class="menu-panel" role="dialog" aria-label="Configurações" data-i18n-aria="settings" aria-hidden="true">
   <section class="perfil" aria-labelledby="perfilTitulo">
-    <h2 id="perfilTitulo">Meu perfil</h2>
+    <h2 id="perfilTitulo" data-i18n="profileTitle">Meu perfil</h2>
     <div class="perfil-topo">
       <img id="perfilAvatar" class="perfil-avatar" alt="" hidden>
       <div id="perfilAvatarVazio" class="perfil-avatar" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#ico-cat"/></svg></div>
@@ -677,47 +787,51 @@
       </div>
     </div>
     <div id="perfilEditar" hidden>
-      <label for="perfilNomeInput">Nome no jogo</label>
+      <label for="perfilNomeInput" data-i18n="gameName">Nome no jogo</label>
       <input id="perfilNomeInput" type="text" maxlength="40" autocomplete="nickname">
     </div>
     <div class="perfil-acoes">
-      <button id="perfilEntrar" type="button">Entrar com Google</button>
-      <button id="perfilSalvar" type="button" hidden>Salvar nome</button>
-      <button id="perfilSair" class="sair" type="button" hidden>Sair</button>
+      <button id="perfilEntrar" type="button" data-i18n="signInGoogle">Entrar com Google</button>
+      <button id="perfilSalvar" type="button" hidden data-i18n="saveName">Salvar nome</button>
+      <button id="perfilSair" class="sair" type="button" hidden data-i18n="signOut">Sair</button>
     </div>
     <div id="perfilDiario" class="perfil-diario" hidden>
       <span id="perfilStreak">1 dia seguido</span>
       <span id="perfilExtras">ajudas extras: 0</span>
-      <button id="perfilUsarExtra" type="button">Usar ajuda extra</button>
+      <button id="perfilUsarExtra" type="button" data-i18n="useExtra">Usar ajuda extra</button>
     </div>
     <p id="perfilStatus" class="perfil-status" role="status" aria-live="polite"></p>
   </section>
-  <h2>Configurações</h2>
+  <h2 data-i18n="settings">Configurações</h2>
   <div class="menu-row">
-    <span>Som<small>ronrono ao encaixar</small></span>
+    <span><span data-i18n="sound">Som</span><small data-i18n="soundHint">ronrono ao encaixar</small></span>
     <button id="som" class="toggle" type="button" aria-pressed="true">Ligado</button>
   </div>
-  <button id="reiniciar" class="reiniciar" type="button">Reiniciar partida</button>
+  <button id="reiniciar" class="reiniciar" type="button" data-i18n="restart">Reiniciar partida</button>
+  <div class="menu-row">
+    <span><span data-i18n="language">Idioma</span><small data-i18n="languageHint">português / english</small></span>
+    <button id="langBtnMenu" class="lang-btn toggle" type="button">EN</button>
+  </div>
   <section class="menu-section" aria-labelledby="metricasTitulo">
-    <h3 id="metricasTitulo">Métricas</h3>
+    <h3 id="metricasTitulo" data-i18n="metricsTitle">Métricas</h3>
     <div id="metricas" class="metric-grid"></div>
   </section>
   <section class="menu-section" aria-labelledby="historicoTitulo">
-    <h3 id="historicoTitulo">Histórico de partidas</h3>
+    <h3 id="historicoTitulo" data-i18n="historyTitle">Histórico de partidas</h3>
     <div id="historico"></div>
-    <button id="limparHistorico" class="clear-history" type="button">Apagar histórico</button>
+    <button id="limparHistorico" class="clear-history" type="button" data-i18n="clearHistory">Apagar histórico</button>
   </section>
 </div>
 
-<div id="roletaOverlay" class="overlay-sheet" role="dialog" aria-label="Roleta Diária" aria-hidden="true">
+<div id="roletaOverlay" class="overlay-sheet" role="dialog" aria-label="Roleta Diária" data-i18n-aria="dailyWheel" aria-hidden="true">
   <div class="overlay-card">
-    <h2><svg class="ico" aria-hidden="true"><use href="#ico-wheel"/></svg> Roleta Diária</h2>
-    <span id="roletaDouradaTag" class="roleta-dourada-tag" hidden>MODO DOURADO — 7º dia!</span>
-    <p id="roletaSub">Gire 1× por dia grátis pra encher sua carteira.</p>
+    <h2><svg class="ico" aria-hidden="true"><use href="#ico-wheel"/></svg> <span data-i18n="dailyWheel">Roleta Diária</span></h2>
+    <span id="roletaDouradaTag" class="roleta-dourada-tag" hidden data-i18n="goldenTag">MODO DOURADO — 7º dia!</span>
+    <p id="roletaSub" data-i18n="wheelSubDefault">Gire 1× por dia grátis pra encher sua carteira.</p>
     <div class="roleta-wrap">
       <canvas id="roletaCanvas" width="480" height="480"></canvas>
       <div class="roleta-ponteiro" aria-hidden="true">▼</div>
-      <button id="roletaPawBtn" class="roleta-paw-btn" type="button" hidden aria-label="Rolar roleta diária">
+      <button id="roletaPawBtn" class="roleta-paw-btn" type="button" hidden aria-label="Rolar roleta diária" data-i18n-aria="spinWheelAria">
         <svg class="paw-ico" viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="6.2" cy="9.2" r="2.3"/>
           <circle cx="10.2" cy="5.6" r="2.3"/>
@@ -725,26 +839,27 @@
           <circle cx="18.2" cy="9.5" r="2.2"/>
           <path d="M12.2 10.6c-3.1 0-5.7 2.5-5.7 5.2 0 1.8 1.4 3.1 3.1 3.1 1 0 1.8-.5 2.6-.5s1.6.5 2.6.5c1.7 0 3.1-1.3 3.1-3.1 0-2.7-2.6-5.2-5.7-5.2z"/>
         </svg>
-        <span>Rolar</span>
+        <span data-i18n="spin">Rolar</span>
       </button>
       <canvas id="roletaCatCanvas" width="180" height="170" aria-hidden="true"></canvas>
     </div>
     <p id="roletaStatus" class="roleta-status" role="status" aria-live="polite"></p>
-    <button id="roletaGirarBtn" class="home-btn-primary" type="button">Girar agora!</button>
-    <button id="roletaFecharBtn" class="overlay-close" type="button">Fechar</button>
+    <button id="roletaGirarBtn" class="home-btn-primary" type="button" data-i18n="spinNow">Girar agora!</button>
+    <button id="roletaFecharBtn" class="overlay-close" type="button" data-i18n="close">Fechar</button>
   </div>
 </div>
 
-<div id="livrinhoOverlay" class="overlay-sheet" role="dialog" aria-label="Ranking Global" aria-hidden="true">
+<div id="livrinhoOverlay" class="overlay-sheet" role="dialog" aria-label="Ranking Global" data-i18n-aria="globalRanking" aria-hidden="true">
   <div class="overlay-card">
-    <h2><svg class="ico" aria-hidden="true"><use href="#ico-trophy"/></svg> Ranking Global</h2>
-    <p id="livrinhoSub">Carregando ranking mundial…</p>
+    <h2><svg class="ico" aria-hidden="true"><use href="#ico-trophy"/></svg> <span data-i18n="globalRanking">Ranking Global</span></h2>
+    <p id="livrinhoSub" data-i18n="rankingLoading">Carregando ranking mundial…</p>
     <ol id="livrinhoLista" class="livrinho-list"></ol>
-    <button id="livrinhoFecharBtn" class="overlay-close" type="button">Voltar</button>
+    <button id="livrinhoFecharBtn" class="overlay-close" type="button" data-i18n="back">Voltar</button>
   </div>
 </div>
 
 <canvas id="homeDeliveryCanvas" class="home-delivery-canvas" aria-hidden="true"></canvas>
+<script src="i18n.js"></script>
 <script src="cat-voxels.js"></script>
 <script>
 'use strict';
@@ -761,10 +876,10 @@ const OUTLINE = '#3B2219';
 const SQUASH = 0.75;                           // Fator oficial PixelArtSkill
 const BASE_TURN = -Math.PI * 0.25;             // Ângulo padrão da caixona (-45°)
 let turn = BASE_TURN;                          // Rotaciona +90° antes de fechar a caixa
-const LOW_W = 272, LOW_H = 384;
-const BOARD_CX = 136, BOARD_CY = 126;
+const LOW_W = 256, LOW_H = 336;
+const BOARD_CX = 128, BOARD_CY = 120;
 const WALL_H = 26;
-const TRAY_X = 10, TRAY_Y = 236, SLOT_W = 80, SLOT_H = 136, SLOT_GAP = 6;
+const TRAY_X = 6, TRAY_Y = 228, SLOT_W = 79, SLOT_H = 100, SLOT_GAP = 4;
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HAT_KEYS = Object.keys(VOXELS.hats);
 const WANDERER_CHANCE = 0.16;
@@ -1063,15 +1178,14 @@ let trayDeleteAnim = [null, null, null];
 let trayCatnipAnim = [null, null, null];
 let boardTussle = null, nextBoardTussleAt = 0;
 let ajudaModo = null;   // null | 'catnip' | 'laser' | 'churu'
-const CHURU_PHRASES = ['Churu!!', 'Miau!', 'Quero!', 'Nyaa!'];
-const LASER_PHRASES = ['Pega!', 'Ali!', 'Mrrp!'];
+function fraseAleatoria(chave) { const arr = t(chave); return arr[Math.floor(Math.random() * arr.length)]; }
 const BOWL_POS = { x: -2, y: 134 };
 const BOWL_SPOTS = [
   { x: -18, y: 134, eatAngle: -Math.PI / 2 },
   { x: -2,  y: 150, eatAngle: Math.PI },
   { x: 14,  y: 134, eatAngle: Math.PI / 2 },
 ];
-const BOWL_PHRASES = ['Nhac!', 'Ração!', 'Delícia!'];
+
 
 function storageGet(key, fallback = null) {
   try { const v = localStorage.getItem(key); return v === null ? fallback : v; } catch (e) { return fallback; }
@@ -1192,8 +1306,9 @@ function formatarDuracao(segundos) {
   if (m) return m + 'min ' + String(s).padStart(2, '0') + 's';
   return s + 's';
 }
+function nomeRaca(i) { return t('breeds')[i] || (BREEDS[i] && BREEDS[i].nome) || ''; }
 function numero(valor, casas = 0) {
-  return Number(valor || 0).toLocaleString('pt-BR', {
+  return Number(valor || 0).toLocaleString(window.CatI18n.locale, {
     minimumFractionDigits: casas, maximumFractionDigits: casas
   });
 }
@@ -1212,17 +1327,17 @@ function renderHistorico() {
   const racaFavorita = racas.indexOf(Math.max(...racas));
   const tempoTotal = soma('duracaoSegundos');
   const metricas = [
-    ['Partidas', numero(total), total ? numero(media('pontos')) + ' pts/partida' : 'nenhuma salva'],
-    ['Tempo jogado', formatarDuracao(tempoTotal), total ? formatarDuracao(media('duracaoSegundos')) + '/partida' : '—'],
-    ['Melhor partida', numero(melhor('pontos')) + ' pts', numero(melhor('turnos')) + ' turnos no máximo'],
-    ['Média de turnos', numero(media('turnos'), 1), numero(soma('turnos')) + ' turnos no total'],
-    ['Gatos colocados', numero(soma('gatos')), numero(soma('celulas')) + ' células ocupadas'],
-    ['Linhas fechadas', numero(soma('linhas')), numero(media('linhas'), 1) + '/partida'],
-    ['Combo máximo', 'x' + numero(melhor('comboMaximo')), numero(soma('bonusCombo')) + ' pts de bônus'],
-    ['Douradas', numero(soma('douradas')), soma('gatos') ? numero(100 * soma('douradas') / soma('gatos'), 1) + '% dos gatos' : '—'],
-    ['Maior fechamento', numero(melhor('maiorFechamento')) + ' linhas', numero(soma('fechamentos')) + ' fechamentos'],
-    ['Raça mais colocada', total && racas[racaFavorita] ? BREEDS[racaFavorita].nome : '—',
-      total && racas[racaFavorita] ? numero(racas[racaFavorita]) + ' gatos' : '—']
+    [t('metricGames'), numero(total), total ? t('metricPtsPerGame', { n: numero(media('pontos')) }) : t('metricNoneSaved')],
+    [t('metricTime'), formatarDuracao(tempoTotal), total ? formatarDuracao(media('duracaoSegundos')) + t('metricPerGame') : '—'],
+    [t('metricBest'), numero(melhor('pontos')) + ' pts', t('metricMaxTurns', { n: numero(melhor('turnos')) })],
+    [t('metricAvgTurns'), numero(media('turnos'), 1), t('metricTotalTurns', { n: numero(soma('turnos')) })],
+    [t('metricCatsPlaced'), numero(soma('gatos')), t('metricCells', { n: numero(soma('celulas')) })],
+    [t('metricLines'), numero(soma('linhas')), numero(media('linhas'), 1) + t('metricPerGame')],
+    [t('metricCombo'), 'x' + numero(melhor('comboMaximo')), t('metricBonusPts', { n: numero(soma('bonusCombo')) })],
+    [t('metricGolden'), numero(soma('douradas')), soma('gatos') ? t('metricGoldenPct', { n: numero(100 * soma('douradas') / soma('gatos'), 1) }) : '—'],
+    [t('metricBiggestClear'), t('metricLinesN', { n: numero(melhor('maiorFechamento')) }), t('metricClears', { n: numero(soma('fechamentos')) })],
+    [t('metricFavBreed'), total && racas[racaFavorita] ? nomeRaca(racaFavorita) : '—',
+      total && racas[racaFavorita] ? t('metricCatsN', { n: numero(racas[racaFavorita]) }) : '—']
   ];
   metricasEl.replaceChildren();
   for (const [rotulo, valor, detalhe] of metricas) {
@@ -1237,25 +1352,27 @@ function renderHistorico() {
   historicoEl.replaceChildren();
   if (!total) {
     const vazio = document.createElement('p'); vazio.className = 'history-empty';
-    vazio.textContent = 'Nenhuma partida salva ainda. Termine uma partida ou reinicie no meio para ela entrar aqui.';
+    vazio.textContent = t('historyEmpty');
     historicoEl.appendChild(vazio);
   } else {
     const lista = document.createElement('ol'); lista.className = 'history-list';
     for (const p of historico.slice(0, 20)) {
       const data = new Date(p.data);
       const quando = Number.isNaN(data.getTime()) ? '' :
-        data.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' +
-        data.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        data.toLocaleDateString(window.CatI18n.locale, { day: '2-digit', month: '2-digit' }) + ' ' +
+        data.toLocaleTimeString(window.CatI18n.locale, { hour: '2-digit', minute: '2-digit' });
       const li = document.createElement('li'); li.className = 'history-item';
       const tm = document.createElement('time');
       if (typeof p.data === 'string' && !Number.isNaN(data.getTime())) tm.setAttribute('datetime', p.data);
       tm.textContent = quando;
       const st = document.createElement('strong'); st.textContent = numero(p.pontos) + ' pts';
       const det = document.createElement('span'); det.className = 'detail';
-      det.textContent = numero(p.linhas) + ' linhas · combo x' + numero(p.comboMaximo) +
-        ' · ' + numero(p.douradas) + ' dourada(s) · ' + formatarDuracao(p.duracaoSegundos) +
-        ' · ' + (p.resultado === 'abandonada' ? 'reiniciada no meio' : 'encerrada');
-      li.append(tm, st, document.createTextNode(' · ' + numero(p.turnos) + ' turnos'));
+      det.textContent = t('historyDetail', {
+        lines: numero(p.linhas), combo: numero(p.comboMaximo), golden: numero(p.douradas),
+        dur: formatarDuracao(p.duracaoSegundos),
+        result: p.resultado === 'abandonada' ? t('historyRestarted') : t('historyFinished')
+      });
+      li.append(tm, st, document.createTextNode(t('historyTurns', { n: numero(p.turnos) })));
       if (p.tag) {
         const tg = document.createElement('span'); tg.className = 'history-tag'; tg.textContent = p.tag;
         li.appendChild(tg);
@@ -1266,7 +1383,7 @@ function renderHistorico() {
     historicoEl.appendChild(lista);
     if (total > 20) {
       const mais = document.createElement('p'); mais.className = 'history-empty';
-      mais.textContent = 'Mostrando as 20 mais recentes de ' + numero(total) + '.';
+      mais.textContent = t('historyMore', { n: numero(total) });
       historicoEl.appendChild(mais);
     }
   }
@@ -1410,6 +1527,37 @@ function updateHud() {
   atualizarCarteiraUI();
   // combo aparece só na mensagem do rodapé, sem pílula duplicando no topo
 }
+let mascaraTreatChave = '';
+function atualizarMascaraTreat() {
+  const mascara = document.getElementById('treatMascara');
+  if (!mascara) return;
+  if (!ajudaModo || document.body.classList.contains('view-home')) {
+    mascara.hidden = true; mascaraTreatChave = ''; return;
+  }
+  // Área iluminada dentro do canvas (coords low-res -> tela):
+  // Catnip = bandeja com as peças da mão; Laser/Churu = caixona dos gatos.
+  const area = ajudaModo === 'catnip'
+    ? { x: TRAY_X - 4, y: TRAY_Y - 4, w: LOW_W - (TRAY_X - 4) * 2, h: LOW_H - (TRAY_Y - 4) - 2 }
+    : { x: 2, y: 2, w: LOW_W - 4, h: TRAY_Y - 6 };
+  const r = tela.getBoundingClientRect();
+  const left = r.left + area.x / LOW_W * r.width;
+  const top = r.top + area.y / LOW_H * r.height;
+  const width = area.w / LOW_W * r.width;
+  const height = area.h / LOW_H * r.height;
+  const chave = [ajudaModo, left, top, width, height].map(v => typeof v === 'number' ? Math.round(v) : v).join('|');
+  if (chave === mascaraTreatChave && !mascara.hidden) return;
+  mascaraTreatChave = chave;
+  mascara.hidden = false;
+  mascara.style.left = left + 'px';
+  mascara.style.top = top + 'px';
+  mascara.style.width = width + 'px';
+  mascara.style.height = height + 'px';
+}
+function cancelarAjudaModo() {
+  if (!ajudaModo) return;
+  ajudaModo = null; selected = -1; drag = null; boardGrab = null;
+  pintarAjudas(); mostrarStatusPadrao();
+}
 function pintarAjudas() {
   const btnCat = document.getElementById('ajudaRerolar');
   const btnLas = document.getElementById('ajudaDesfazer');
@@ -1422,15 +1570,26 @@ function pintarAjudas() {
   btnCat.setAttribute('aria-pressed', String(ajudaModo === 'catnip'));
   btnLas.setAttribute('aria-pressed', String(ajudaModo === 'laser'));
   btnChu.setAttribute('aria-pressed', String(ajudaModo === 'churu'));
+  const restam = n => n === 1 ? t('leftOne') : t('leftMany', { n });
   document.getElementById('ajudaRerolarRestam').textContent = ajudaModo === 'catnip'
-    ? 'toque peça'
-    : (ajudasRerolar === 1 ? '1 resta' : ajudasRerolar + ' restam');
+    ? t('tapPiece') : restam(ajudasRerolar);
   document.getElementById('ajudaDesfazerRestam').textContent = ajudaModo === 'laser'
-    ? 'toque gato'
-    : (ajudasDesfazer === 1 ? '1 resta' : ajudasDesfazer + ' restam');
+    ? t('tapCat') : restam(ajudasDesfazer);
   document.getElementById('ajudaApagarRestam').textContent = ajudaModo === 'churu'
-    ? 'toque raça'
-    : (ajudasApagar === 1 ? '1 resta' : ajudasApagar + ' restam');
+    ? t('tapBreed') : restam(ajudasApagar);
+  // Botão ativo vira a instrução; máscara ilumina só a área alvo; Cancelar embaixo.
+  const prompts = {
+    catnip: t('promptCatnip'),
+    laser: t('promptLaser'),
+    churu: t('promptChuru'),
+  };
+  btnCat.querySelector('.ajuda-nome').textContent = ajudaModo === 'catnip' ? prompts.catnip : 'Catnip';
+  btnLas.querySelector('.ajuda-nome').textContent = ajudaModo === 'laser' ? prompts.laser : 'Laser';
+  btnChu.querySelector('.ajuda-nome').textContent = ajudaModo === 'churu' ? prompts.churu : 'Churu';
+  document.body.classList.toggle('treat-modo', !!ajudaModo);
+  const btnCancelar = document.getElementById('ajudaCancelar');
+  if (btnCancelar) btnCancelar.hidden = !ajudaModo;
+  atualizarMascaraTreat();
   atualizarBotoesModalDecisao();
 }
 function atualizarBotoesModalDecisao() {
@@ -1487,7 +1646,7 @@ window.catboardAddWalletReward = delta => {
 window.catboardAplicarAjudaExtra = () => {
   if (over || packAnim.mode !== 'open') reabrirCaixa();
   window.catboardAddWalletReward({ rerolar: 1, desfazer: 1 });
-  mostrarMensagem('Ajuda extra usada: +1 Catnip e +1 Laser na carteira.');
+  mostrarMensagem(t('extraUsedWallet'));
   afterMove();
   return true;
 };
@@ -1535,7 +1694,7 @@ function usarCatnipNaPeca(i) {
   selected = -1; drag = null; ajudaModo = null;
   ronrono(nextPiece.golden, 0);
   pintarAjudas(); mostrarStatusPadrao();
-  mostrarMensagem('Catnip! Peça trocada (restam ' + wallet.rerolar + ').');
+  mostrarMensagem(t('catnipDone', { n: wallet.rerolar }));
   afterMove();
 }
 function spawnLaserChaser(wx, wy, breed, hat = null) {
@@ -1557,7 +1716,7 @@ function spawnLaserChaser(wx, wy, breed, hat = null) {
     timer: 0, dur: 0.95,
     heading: Math.atan2(-(en.x - st.x), en.y - st.y),
     walkCycle: 0,
-    bubble: { text: LASER_PHRASES[Math.floor(Math.random() * LASER_PHRASES.length)], until: performance.now() + 950 }
+    bubble: { text: fraseAleatoria('laserPhrases'), until: performance.now() + 950 }
   });
 }
 function usarLaserNoGato(gx, gy) {
@@ -1585,7 +1744,7 @@ function usarLaserNoGato(gx, gy) {
   ajudaModo = null; selected = -1; drag = null;
   ronrono(false, 1);
   pintarAjudas(); mostrarStatusPadrao();
-  mostrarMensagem('Laser! O gatinho saiu atrás da luzinha (restam ' + wallet.desfazer + ').');
+  mostrarMensagem(t('laserDone', { n: wallet.desfazer }));
   afterMove();
   return true;
 }
@@ -1606,7 +1765,7 @@ function spawnChuruMarcher(wx, wy, breed, hat = null, idx = 0) {
     breed, hat: hat || null,
     heading: Math.atan2(-(en.x - st.x), en.y - st.y),
     walkCycle: idx * 0.9,
-    bubble: idx < 3 ? { text: CHURU_PHRASES[idx % CHURU_PHRASES.length], until: performance.now() + 1400 } : null
+    bubble: idx < 3 ? { text: t('churuPhrases')[idx % t('churuPhrases').length], until: performance.now() + 1400 } : null
   });
 }
 function usarChuruNaRaca(gx, gy) {
@@ -1648,8 +1807,8 @@ function usarChuruNaRaca(gx, gy) {
   ajudaModo = null; selected = -1; drag = null;
   ronrono(false, 2);
   pintarAjudas(); mostrarStatusPadrao();
-  const breedName = (BREEDS[targetBreed] && BREEDS[targetBreed].nome) || 'essa cor';
-  mostrarMensagem('Churu! ' + matchedActors.length + ' gato(s) ' + breedName + ' vieram correndo!');
+  const breedName = nomeRaca(targetBreed) || t('thisColor');
+  mostrarMensagem(t('churuDone', { n: matchedActors.length, breed: breedName }));
   afterMove();
   return true;
 }
@@ -1683,7 +1842,7 @@ function usarRacao() {
   resolveClearedCells(coords);
   ronrono(false, 1);
   pintarAjudas();
-  mostrarMensagem('Pspsps! ' + chosen.length + (chosen.length === 1 ? ' gatinho foi comer!' : ' gatinhos foram comer!'));
+  mostrarMensagem(chosen.length === 1 ? t('foodDoneOne') : t('foodDoneMany', { n: chosen.length }));
   afterMove();
 }
 function mostrarMensagem(txt) {
@@ -1695,19 +1854,17 @@ function mostrarMensagem(txt) {
 function mostrarStatusPadrao() {
   const el = document.getElementById('status');
   if (!el || !hand) return;
-  if (ajudaModo === 'catnip') { el.textContent = 'Toque numa peça da bandeja pra trocar com Catnip.'; return; }
-  if (ajudaModo === 'laser')  { el.textContent = 'Toque num gato na caixa pra ele perseguir o laser.'; return; }
-  if (ajudaModo === 'churu')  { el.textContent = 'Toque num gato pra chamar todos da mesma cor.'; return; }
+  if (ajudaModo === 'catnip') { el.textContent = t('promptCatnip'); return; }
+  if (ajudaModo === 'laser')  { el.textContent = t('promptLaser'); return; }
+  if (ajudaModo === 'churu')  { el.textContent = t('promptChuru'); return; }
   const travada = !over && hand.some(p => p && !fitsAnywhere(p.variant));
   const temAndarilho = !over && placed && placed.some(e => e.wanderer && e.cells.some(c => c.alive));
   const podeSalvar = ajudasRerolar > 0 || ajudasDesfazer > 0 || ajudasApagar > 0 || ajudasRacao > 0;
   el.textContent = travada
     ? (temAndarilho
-        ? 'Não cabe! Arraste o andarilho ou use uma ajuda.'
-        : (podeSalvar
-            ? 'Um gatinho não cabe. Use Catnip, Laser, Churu ou Ração!'
-            : 'Um gatinho não cabe em lugar nenhum.'))
-    : 'Arraste um gatinho pra caixona.';
+        ? t('statusNoFitWanderer')
+        : (podeSalvar ? t('statusNoFitHelp') : t('statusNoFitNone')))
+    : t('statusDrag');
 }
 /* Ronrono sintetizado, sem arquivo externo. Só toca depois de um toque do
    jogador (política de autoplay dos navegadores).
@@ -2066,24 +2223,24 @@ function place(piece, ox, oy) {
   else if (entry.cells.length >= 5) triggerBoxShake(performance.now(), 1.8, 220);
   const { lines, comboBonus } = checkAndClearLines(piece.golden, false);
   ronrono(piece.golden, lines);
-  if (combo >= 2) mostrarMensagem('Combo x' + combo + '! +' + comboBonus + ' de bônus' +
-                                  (piece.golden ? ' com o gatinho dourado' : ''));
-  else if (piece.golden) mostrarMensagem('Gatinho dourado valeu o triplo!');
+  if (combo >= 2) mostrarMensagem(t('comboMsg', { combo, bonus: comboBonus }) +
+                                  (piece.golden ? t('comboGolden') : ''));
+  else if (piece.golden) mostrarMensagem(t('goldenTriple'));
   else if (piece.wanderer) {
     if (!wandererNoticeShown) {
       wandererNoticeShown = true;
-      entry.bubble = { text: 'Me arraste!', until: performance.now() + 2400, tint: '#e8f5ee' };
-      mostrarMensagem('Andarilho! Arraste ele na caixa quando quiser (sem gastar turno).');
+      entry.bubble = { text: t('dragMe'), until: performance.now() + 2400, tint: '#e8f5ee' };
+      mostrarMensagem(t('wandererMsg'));
     } else {
-      mostrarMensagem((piece.heavyWanderer ? 'Gatão andarilho' : 'Andarilho') + ' na caixa! Arraste sem gastar turno.');
+      mostrarMensagem(piece.heavyWanderer ? t('bigWandererInBox') : t('wandererInBox'));
     }
   }
-  else if (lines) mostrarMensagem(lines > 1 ? lines + ' fileiras de uma vez!' : 'Fileira fechada!');
+  else if (lines) mostrarMensagem(lines > 1 ? t('linesMany', { n: lines }) : t('lineOne'));
   if (score > record) { record = score; beatenRecord = true; if (!demoMode) storageSet('gatinhos-recorde', record); }
   if (turns > turnRecord) { turnRecord = turns; if (!demoMode) storageSet('gatinhos-recorde-turnos', turnRecord); }
   if (!escalationNoticeShown && getDifficultyEscalation() > 0) {
     escalationNoticeShown = true;
-    mostrarMensagem('Caixona agitada! Gatos maiores estão chegando.');
+    mostrarMensagem(t('escalation'));
   }
   updateHud();
   return entry;
@@ -2114,9 +2271,7 @@ function abrirModalDecisao() {
     || (ajudasApagar > 0 && temGatos)
     || (window.catboardTemAjudaExtra && window.catboardTemAjudaExtra());
   const txtEl = document.getElementById('fimDecisaoTexto');
-  if (txtEl) txtEl.textContent = temAjuda
-    ? 'Nenhuma peça cabe agora. Quer usar uma ajuda para reabrir ou empacotar?'
-    : 'Nenhuma peça cabe agora e suas ajudas acabaram. Bora empacotar?';
+  if (txtEl) txtEl.textContent = temAjuda ? t('fimDecisionHelp') : t('fimDecisionNoHelp');
   atualizarBotoesModalDecisao();
   if (fimEl) fimEl.classList.add('aberto');
   pintarAjudas();
@@ -2135,11 +2290,12 @@ function iniciarFechamentoCaixa() {
   pintarAjudas();
 }
 const HOUSE_CATS = [
-  { nome: 'Frajola da Caixa', pontos: 120, turnos: 10, linhas: 3, npc: true, tag: 'casa' },
-  { nome: 'Gatão Laranja',    pontos: 280, turnos: 20, linhas: 7, npc: true, tag: 'casa' },
-  { nome: 'Mestre Siamês',    pontos: 520, turnos: 34, linhas: 14, npc: true, tag: 'casa' },
-  { nome: 'Rei da Caixona',   pontos: 900, turnos: 52, linhas: 26, npc: true, tag: 'casa' },
+  { nomeIdx: 0, pontos: 120, turnos: 10, linhas: 3, npc: true, tag: 'casa' },
+  { nomeIdx: 1, pontos: 280, turnos: 20, linhas: 7, npc: true, tag: 'casa' },
+  { nomeIdx: 2, pontos: 520, turnos: 34, linhas: 14, npc: true, tag: 'casa' },
+  { nomeIdx: 3, pontos: 900, turnos: 52, linhas: 26, npc: true, tag: 'casa' },
 ];
+function nomeCasa(p) { return t('houseCats')[p.nomeIdx] || ''; }
 function buildLivrinhoEntries(atualItem = null) {
   const playerItems = (historico || []).map(p => ({ ...p, npc: false, _ref: p }));
   const npcItems = HOUSE_CATS.map(h => ({ ...h, _ref: null }));
@@ -2150,7 +2306,7 @@ let globalRankingState = { online: false, loaded: false, items: [], myUid: null 
 function buildGlobalRankingEntries() {
   const npcItems = HOUSE_CATS.map(h => ({ ...h, _ref: null, isGlobal: false, isSelf: false }));
   const remoteItems = (globalRankingState.items || []).map(r => ({
-    nome: r.displayName || 'Jogador',
+    nome: r.displayName || t('player'),
     pontos: +r.pontos || 0,
     turnos: +r.turnos || 0,
     linhas: +r.linhas || 0,
@@ -2178,7 +2334,7 @@ function renderRankingList(ol, items, atualItem) {
     const left = document.createElement('span'); left.className = 'rk-left';
     const pos = document.createElement('strong'); pos.textContent = (idx + 1) + '.';
     const label = p.npc
-      ? p.nome + ' · ' + numero(p.pontos)
+      ? nomeCasa(p) + ' · ' + numero(p.pontos)
       : p.isGlobal
         ? p.nome + ' · ' + numero(p.pontos)
         : numero(p.pontos) + ' pts · ' + numero(p.turnos) + 't';
@@ -2190,13 +2346,13 @@ function renderRankingList(ol, items, atualItem) {
     }
     li.appendChild(left);
     if (isNew) {
-      const bd = document.createElement('span'); bd.className = 'fim-badge'; bd.textContent = 'NOVA';
+      const bd = document.createElement('span'); bd.className = 'fim-badge'; bd.textContent = t('badgeNew');
       li.appendChild(bd);
     } else if (p.isSelf) {
-      const bd = document.createElement('span'); bd.className = 'fim-badge'; bd.textContent = 'VOCÊ';
+      const bd = document.createElement('span'); bd.className = 'fim-badge'; bd.textContent = t('badgeYou');
       li.appendChild(bd);
     } else if (p.npc) {
-      const bd = document.createElement('span'); bd.className = 'fim-badge npc'; bd.textContent = 'CASA';
+      const bd = document.createElement('span'); bd.className = 'fim-badge npc'; bd.textContent = t('badgeHouse');
       li.appendChild(bd);
     }
     ol.appendChild(li);
@@ -2208,9 +2364,7 @@ function renderRankingLocal(atualItem) {
 function renderLivrinhoModal() {
   const sub = document.getElementById('livrinhoSub');
   if (sub) {
-    sub.textContent = globalRankingState.online
-      ? 'Top mundial em tempo real + Gatos da Casa'
-      : 'Offline · ranking local + Gatos da Casa';
+    sub.textContent = globalRankingState.online ? t('rankingOnlineSub') : t('rankingOfflineSub');
   }
   renderRankingList(document.getElementById('livrinhoLista'), buildGlobalRankingEntries().slice(0, 20), null);
 }
@@ -2244,7 +2398,7 @@ function atualizarCarteiraUI() {
   if (aEl) aEl.textContent = shown.apagar;
   if (dEl) dEl.textContent = shown.desfazer;
   if (bEl) bEl.textContent = record || 0;
-  if (pEl) pEl.textContent = (turns > 0 && !over) ? '▶ Continuar' : '▶ Jogar';
+  if (pEl) pEl.textContent = (turns > 0 && !over) ? t('keepPlaying') : t('play');
 }
 window.catboardMergeCloudBoxes = cloudBoxes => {
   if (!Array.isArray(cloudBoxes) || !cloudBoxes.length) return;
@@ -2305,8 +2459,7 @@ function empacotarEEnviar(instant = false) {
   if (decEl) decEl.hidden = true;
   if (empEl) empEl.hidden = false;
   document.getElementById('fimTexto').textContent =
-    score + ' pts em ' + turns + ' turnos · ' + partida.linhas +
-    ' linha(s) · Best Score: ' + record + '.';
+    t('fimText', { score, turns, lines: partida.linhas, record });
   const tagInput = document.getElementById('caixaTagInput');
   if (tagInput) tagInput.value = (item && item.tag) || '';
   renderRankingLocal(item);
@@ -2357,9 +2510,10 @@ function afterMove() {
   if (!over && hand.some(p => p && !fitsAnywhere(p.variant))) {
     const wBoard = placed.find(e => e.wanderer && e.cells.some(c => c.alive));
     if (wBoard && (!wBoard.bubble || wBoard.bubble.until < performance.now())) {
-      wBoard.bubble = { text: 'Me move!', until: performance.now() + 2400, tint: '#e8f5ee' };
+      wBoard.bubble = { text: t('moveMe'), until: performance.now() + 2400, tint: '#e8f5ee' };
     }
-    if (!document.getElementById('status').textContent.startsWith('Não cabe') || document.getElementById('status').textContent.startsWith('Um gatinho')) {
+    const statusTxt = document.getElementById('status').textContent;
+    if (!statusTxt.startsWith(t('statusNoFitWanderer').split('!')[0]) || statusTxt.startsWith(t('statusNoFitHelp').split('.')[0])) {
       clearTimeout(statusTimer);
       statusTimer = setTimeout(mostrarStatusPadrao, 1600);
     }
@@ -2561,7 +2715,7 @@ function drawBoxFront() {
 }
 
 /* ---------- balões hi-res, corações & frases ---------- */
-const PET_PHRASES = ['Purrr...', 'Miau!', 'Nyaa~', 'Awnn!'];
+
 const TUSSLE_PHRASES = ['Mrrrow!!', 'Puff!', 'Fsssh!'];
 function queueSpeech(lowX, lowY, text, tint = '#FFFDF7') {
   speechQueue.push({ lowX, lowY, text, tint });
@@ -2645,7 +2799,7 @@ function updateLiveBehaviors(dt, now) {
           l.heading = l.eatAngle;
           const someoneTalking = leapers.some(o => o !== l && o.bubble && o.bubble.until > now);
           if (!someoneTalking) {
-            l.bubble = { text: BOWL_PHRASES[Math.floor(Math.random() * BOWL_PHRASES.length)], until: now + 1400 };
+            l.bubble = { text: fraseAleatoria('bowlPhrases'), until: now + 1400 };
           }
           const sp = projectTable(l.x, l.y, 16);
           spawnHearts(sp.x, sp.y, 3);
@@ -2770,7 +2924,7 @@ function updateLiveBehaviors(dt, now) {
             const res = checkAndClearLines(false, true);
             if (res.lines) {
               ronrono(false, res.lines);
-              mostrarMensagem((heavy ? 'O gatão andarilho' : 'O andarilho') + ' fechou fileira! +' + (res.lines * 10 + (res.lines - 1) * 10));
+              mostrarMensagem(t(heavy ? 'bigWandererClosedLine' : 'wandererClosedLine', { n: res.lines * 10 + (res.lines - 1) * 10 }));
               if (score > record) { record = score; beatenRecord = true; if (!demoMode) storageSet('gatinhos-recorde', record); }
               updateHud();
             }
@@ -3550,7 +3704,7 @@ function draw(now) {
   ctx.font = 'bold 12px system-ui, sans-serif';
   ctx.fillStyle = 'rgba(107,62,24,.72)';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('CatBoard · ↑↑ frágil', tela.width * 0.34, (BOARD_CY + 96) * scY);
+  ctx.fillText(t('fragile'), tela.width * 0.34, (BOARD_CY + 88) * scY);
 
   // pílula clicável da tigelinha de ração (Pspsps!) + barra de progresso X/10
   const bowlUrgent = !over && ajudasRacao > 0 && hand.some(p => p && !fitsAnywhere(p.variant));
@@ -3595,14 +3749,14 @@ function draw(now) {
     const sy = (TRAY_Y + SLOT_H - 9) * scY;
     ctx.font = 'bold 15px system-ui, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    if (!cabe) { ctx.fillStyle = '#b3261e'; ctx.fillText('não cabe', sx, sy); }
-    else if (piece.golden) { ctx.fillStyle = '#8a5f00'; ctx.fillText('dourada', sx, sy); }
-    else if (piece.wanderer) { ctx.fillStyle = '#2f6a49'; ctx.fillText('andarilho', sx, sy); }
+    if (!cabe) { ctx.fillStyle = '#b3261e'; ctx.fillText(t('noFit'), sx, sy); }
+    else if (piece.golden) { ctx.fillStyle = '#8a5f00'; ctx.fillText(t('goldenLabel'), sx, sy); }
+    else if (piece.wanderer) { ctx.fillStyle = '#2f6a49'; ctx.fillText(t('wandererLabel'), sx, sy); }
   }
 
   // aviso "sem movimentos" acima da mão de peças antes da caixa fechar
   if (noMovesUntil > now && !over) {
-    const txt = 'sem movimentos';
+    const txt = t('noMoves');
     ctx.font = 'bold 20px system-ui, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const tw = ctx.measureText(txt).width + 36, th = 36;
@@ -3647,6 +3801,7 @@ function draw(now) {
   }
   ctx.restore();
 
+  if (ajudaModo) atualizarMascaraTreat();
   requestAnimationFrame(draw);
 }
 
@@ -3672,8 +3827,8 @@ function petEntry(entry, now, gx = null, gy = null) {
     nextBoardTussleAt = now + 9000 + Math.random() * 3500;
     spawnHearts(tp.x, tp.y, 5);
     ronrono(false, 0);
-    entry.bubble = { text: 'Purrr... calminhos', until: now + 1800 };
-    mostrarMensagem('Carinho acalmou a briga!');
+    entry.bubble = { text: t('tussleCalmedBubble'), until: now + 1800 };
+    mostrarMensagem(t('tussleCalmed'));
     return;
   }
   entry.petAt = now;
@@ -3685,16 +3840,16 @@ function petEntry(entry, now, gx = null, gy = null) {
   if (showBelly) {
     entry.bellyUntil = now + 1800;
     entry.bubble = { text: (entry.variant.id === 'um' || (entry.wanderer && !entry.heavyWanderer))
-      ? PET_PHRASES[Math.floor(Math.random() * PET_PHRASES.length)]
-      : 'Barriguinha!', until: now + 1800 };
+      ? fraseAleatoria('petPhrases')
+      : t('bellyBubble'), until: now + 1800 };
     if (entry.variant.id === 'um' || entry.wanderer) {
       mostrarMensagem(entry.heavyWanderer
-        ? 'O gatão andarilho virou de barriguinha! Arraste ele quando quiser.'
-        : (entry.wanderer ? 'O andarilho virou de barriguinha!' : 'Barriguinha feliz! Purrr...'));
+        ? t('bigWandererBelly')
+        : (entry.wanderer ? t('wandererBelly') : t('bellyHappy')));
     }
     return;
   }
-  entry.bubble = { text: PET_PHRASES[Math.floor(Math.random() * PET_PHRASES.length)], until: now + 1700 };
+  entry.bubble = { text: fraseAleatoria('petPhrases'), until: now + 1700 };
 }
 tela.addEventListener('pointerdown', e => {
   prepararAudio();
@@ -3706,7 +3861,7 @@ tela.addEventListener('pointerdown', e => {
     if (Math.hypot(p.x - bowlScreen.x, p.y - bowlScreen.y) <= 18
         || (p.x >= bowlScreen.x - 20 && p.x <= bowlScreen.x + 20 && p.y >= bowlScreen.y + 4 && p.y <= bowlScreen.y + 26)) {
       if (ajudasRacao > 0) usarRacao();
-      else mostrarMensagem('Sem ração agora. Feche ' + (LINHAS_POR_RACAO - linhasParaRacao) + ' linha(s) para ganhar +1 ração!');
+      else mostrarMensagem(t('noFood', { n: LINHAS_POR_RACAO - linhasParaRacao }));
       e.preventDefault();
       return;
     }
@@ -3737,7 +3892,7 @@ tela.addEventListener('pointerdown', e => {
       e.preventDefault();
       return;
     }
-    ajudaModo = null; pintarAjudas(); mostrarStatusPadrao();
+    cancelarAjudaModo();
     e.preventDefault();
     return;
   }
@@ -3816,11 +3971,11 @@ function endDrag() {
       const res = checkAndClearLines(false, true);
       ronrono(false, res.lines);
       if (res.lines) {
-        mostrarMensagem((en.heavyWanderer ? 'Gatão andarilho' : 'Andarilho') + ' encaixou e fechou fileira!');
+        mostrarMensagem(en.heavyWanderer ? t('bigWandererCleared') : t('wandererCleared'));
         if (score > record) { record = score; beatenRecord = true; if (!demoMode) storageSet('gatinhos-recorde', record); }
         updateHud();
       } else {
-        mostrarMensagem((en.heavyWanderer ? 'Gatão andarilho' : 'Andarilho') + ' reposicionado (sem gastar turno).');
+        mostrarMensagem(en.heavyWanderer ? t('bigWandererMoved') : t('wandererMoved'));
       }
     } else {
       // devolve pra posição anterior
@@ -4597,9 +4752,11 @@ const WHEEL_SLICES = [
   { label: '+1', sub: 'Churu',   color: '#fdfbf7', delta: { rerolar: 0, apagar: 1, desfazer: 0 } },
   { label: '+1', sub: 'Catnip',  color: '#f7d8a8', delta: { rerolar: 1, apagar: 0, desfazer: 0 } },
   { label: '+1', sub: 'Laser',   color: '#e8c088', delta: { rerolar: 0, apagar: 0, desfazer: 1 } },
-  { label: '+1',  sub: 'De cada!',color: '#fff3c4', delta: { rerolar: 1, apagar: 1, desfazer: 1 }, golden: true },
+  { label: '+1',  subKey: 'wheelOfEach', color: '#fff3c4', delta: { rerolar: 1, apagar: 1, desfazer: 1 }, golden: true },
 ];
 let wheelAngle = 0, wheelSpinning = false;
+function prizeSub(slice) { return slice.subKey ? t(slice.subKey) : slice.sub; }
+window.catboardPrizeSub = prizeSub;
 function tocarTicRoleta(high = false) {
   if (!somLigado || !audioCtx || audioCtx.state !== 'running') return;
   try {
@@ -4668,7 +4825,7 @@ function drawWheel() {
     c.font = '900 30px system-ui, sans-serif';
     c.fillText(s.label, r * 0.62, 6);
     c.font = '800 18px system-ui, sans-serif';
-    c.fillText(s.sub, r * 0.62, 32);
+    c.fillText(prizeSub(s), r * 0.62, 32);
     c.restore();
   });
   c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.lineWidth = 6; c.strokeStyle = OUTLINE; c.stroke();
@@ -4919,9 +5076,9 @@ window.catboardStartWheelSequence = (targetIdx, prize, onSaveAsync) => {
   const closeBtn = document.getElementById('roletaFecharBtn');
   const stEl = document.getElementById('roletaStatus');
   if (pawBtn) pawBtn.hidden = true;
-  if (btn) { btn.hidden = false; btn.disabled = true; btn.textContent = 'Girando…'; }
+  if (btn) { btn.hidden = false; btn.disabled = true; btn.textContent = t('wheelSpinning'); }
   if (closeBtn) closeBtn.disabled = true;
-  if (stEl) stEl.textContent = 'Tapão felino! Girando…';
+  if (stEl) stEl.textContent = t('wheelSlap');
 
   wheelCat.prizeKind = prizeKindFromDelta(prize.delta, prize.golden);
   wheelCat.state = 'slap';
@@ -4939,7 +5096,7 @@ window.catboardStartWheelSequence = (targetIdx, prize, onSaveAsync) => {
     wheelCat.state = 'gone';
     window.catboardWheelAnimPlaying = false;
     if (closeBtn) closeBtn.disabled = false;
-    if (stEl) stEl.textContent = 'Você ganhou ' + prize.label + ' (' + prize.sub + ')! Feche para receber';
+    if (stEl) stEl.textContent = t('wheelWon', { label: prize.label, sub: prizeSub(prize) });
     if (window.catboardAtualizarRoletaUI) window.catboardAtualizarRoletaUI();
   };
 
@@ -4958,7 +5115,7 @@ window.catboardStartWheelSequence = (targetIdx, prize, onSaveAsync) => {
       if (onSaveAsync) onSaveAsync(); // salva em paralelo no Firestore enquanto o gato busca
       wheelCat.state = 'fetch';
       wheelCat.start = performance.now();
-      if (stEl) stEl.textContent = 'Pegando ' + prize.label + '…';
+      if (stEl) stEl.textContent = t('wheelFetching', { label: prize.label });
       setTimeout(() => {
         wheelCat.state = 'leap_out';
         wheelCat.start = performance.now();
@@ -4995,19 +5152,28 @@ function popTreatCard(cardId, deltaAmt, key) {
 }
 let deliveryCancelFn = null;
 let deliveryMischiefBag = [];
-function nextMischief() {
-  if (!deliveryMischiefBag.length) {
-    deliveryMischiefBag = [
-      'spin_btn', 'toggle_sound', 'steal_food', 'box_tussle',
-      'knock_treat', 'tilt_best', 'glass_tap', 'nap_play',
-      'headbutt_profile', 'peek_exit',
-    ];
-    for (let i = deliveryMischiefBag.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [deliveryMischiefBag[i], deliveryMischiefBag[j]] = [deliveryMischiefBag[j], deliveryMischiefBag[i]];
-    }
+function refillMischiefBag() {
+  deliveryMischiefBag = [
+    'spin_btn', 'toggle_sound', 'steal_food', 'box_tussle',
+    'knock_treat', 'tilt_best', 'glass_tap', 'nap_play',
+    'headbutt_profile', 'peek_exit',
+  ];
+  for (let i = deliveryMischiefBag.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deliveryMischiefBag[i], deliveryMischiefBag[j]] = [deliveryMischiefBag[j], deliveryMischiefBag[i]];
   }
-  return deliveryMischiefBag.pop();
+}
+// Sorteia N travessuras do saco embaralhado, sem repetir na mesma entrega
+// (mesmo quando o saco esvazia e reabastece no meio do sorteio).
+function nextMischiefs(count) {
+  const picked = [];
+  while (picked.length < count) {
+    if (!deliveryMischiefBag.length) refillMischiefBag();
+    const idx = deliveryMischiefBag.findIndex(m => !picked.includes(m));
+    if (idx === -1) { refillMischiefBag(); continue; }
+    picked.push(deliveryMischiefBag.splice(idx, 1)[0]);
+  }
+  return picked;
 }
 function cancelHomeDelivery() {
   if (deliveryCancelFn) {
@@ -5074,8 +5240,8 @@ function startHomeDelivery(pend) {
     addPause(340, i < stops.length - 1);
   }
 
-  // Sorteia 1 travessura de um saco embaralhado antes de sair pela esquerda!
-  const mischief = nextMischief();
+  // Sorteia 2 travessuras de um saco embaralhado, sem repetir, antes de sair pela esquerda!
+  const mischiefs = nextMischiefs(2);
   let soundBackup = null;
   let soundBtnRef = null;
   const restoreSoundVisual = () => {
@@ -5106,6 +5272,7 @@ function startHomeDelivery(pend) {
   let exitSpeedMul = 1;
   let doPeekExit = false;
 
+  const addMischief = mischief => {
   if (mischief === 'spin_btn') {
     const ids = ['homePlayBtn', 'homeWheelBtn', 'homeBookBtn'];
     const pickId = ids[Math.floor(Math.random() * ids.length)];
@@ -5181,7 +5348,7 @@ function startHomeDelivery(pend) {
         knockedCard.classList.remove('treat-nudge-1', 'treat-nudge-2', 'treat-nudge-3', 'treat-nudge-4');
         triggerBtnClass(knockedCard, 'treat-fall-off', 1900);
       }});
-      exitSpeedMul = 2.3;
+      exitSpeedMul = Math.max(exitSpeedMul, 2.3);
     }
   } else if (mischief === 'tilt_best') {
     const bestEl = document.querySelector('.home-best-pill');
@@ -5213,7 +5380,7 @@ function startHomeDelivery(pend) {
       addWalk(pos.x, pos.y - 8, 760, false, null);
       addPause(1300, false, { nap: true });
       addPause(340, false, { startle: true, faceCamera: true, onStart: () => tocarTicRoleta(true) });
-      exitSpeedMul = 2.0;
+      exitSpeedMul = Math.max(exitSpeedMul, 2.0);
     }
   } else if (mischief === 'headbutt_profile') {
     const chipEl = document.getElementById('homeProfileChip');
@@ -5228,6 +5395,8 @@ function startHomeDelivery(pend) {
   } else if (mischief === 'peek_exit') {
     doPeekExit = true;
   }
+  };
+  mischiefs.forEach(addMischief);
 
   // Por fim sai caminhando (ou correndo!) pela borda ESQUERDA!
   const exitY = stops[stops.length - 1].y;
@@ -5390,6 +5559,9 @@ document.getElementById('limparHistorico').addEventListener('click', () => {
   renderHistorico();
 });
 document.getElementById('deNovo').addEventListener('click', reset);
+document.getElementById('ajudaCancelar').addEventListener('click', cancelarAjudaModo);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') cancelarAjudaModo(); });
+window.addEventListener('resize', atualizarMascaraTreat);
 document.getElementById('ajudaRerolar').addEventListener('click', () => {
   if (over || ajudasRerolar <= 0 || !hand.some(p => p)) return;
   ajudaModo = ajudaModo === 'catnip' ? null : 'catnip';
@@ -5445,7 +5617,7 @@ document.querySelectorAll('.fim-chips button[data-tag]').forEach(btn => {
 });
 const botaoSom = document.getElementById('som');
 function pintarBotaoSom() {
-  botaoSom.textContent = somLigado ? 'Ligado' : 'Desligado';
+  botaoSom.textContent = somLigado ? t('soundOn') : t('soundOff');
   botaoSom.setAttribute('aria-pressed', String(somLigado));
   if (homeSoundBtn) {
     homeSoundBtn.innerHTML = somLigado ? '<svg class="ico" aria-hidden="true"><use href="#ico-sound-on"/></svg>' : '<svg class="ico" aria-hidden="true"><use href="#ico-sound-off"/></svg>';
@@ -5534,14 +5706,14 @@ if (new URLSearchParams(location.search).has('demo')) {
     const idxW = placed.indexOf(wEntry);
     if (idxW >= 0) placed.splice(idxW, 1);
     grid[6 * 8 + 6] = hEntry;
-    hEntry.bubble = { text: 'Me arraste!', until: performance.now() + 60000, tint: '#e8f5ee' };
+    hEntry.bubble = { text: t('dragMe'), until: performance.now() + 60000, tint: '#e8f5ee' };
     beatenRecord = true;
   }
   hand = [pick('ele', 0, 5), pick('quad2', 0, GOLDEN_BREED), pick('um', 0, 1, { wanderer: true, hat: 'flower' })];
   score = 0; record = rec0;
   turnRecord = Math.max(turnRec0, turns);
   combo = 3; updateHud();
-  mostrarMensagem('Combo x3! +40 de bônus');
+  mostrarMensagem(t('demoCombo'));
   if (params.has('cathelps')) {
     trayCatnipAnim[0] = { startAt: performance.now() - 160, dur: 60000, oldPiece: hand[0] };
     const c2 = findBoardTussleCandidates().filter(c => c.size === 2);
@@ -5558,7 +5730,7 @@ if (new URLSearchParams(location.search).has('demo')) {
     spawnChuruMarcher(start2.x, start2.y, 2, null, 2);
     churuMarchers.forEach((m, idx) => {
       m.timer = 0.55 + idx * 0.09;
-      m.bubble = { text: CHURU_PHRASES[idx % CHURU_PHRASES.length], until: performance.now() + 60000 };
+      m.bubble = { text: t('churuPhrases')[idx % t('churuPhrases').length], until: performance.now() + 60000 };
     });
   }
   if (params.has('laser')) {
@@ -5569,7 +5741,7 @@ if (new URLSearchParams(location.search).has('demo')) {
     ch.dotX = st.x + 28; ch.dotY = st.y + 42;
     ch.x = st.x + 8; ch.y = st.y + 14;
     ch.heading = Math.atan2(-(ch.dotX - ch.x), ch.dotY - ch.y);
-    ch.bubble = { text: 'Pega!', until: performance.now() + 60000 };
+    ch.bubble = { text: t('laserPhrases')[0], until: performance.now() + 60000 };
   }
   if (params.has('tussle')) {
     const c3 = findBoardTussleCandidates().filter(c => c.size === 3);
@@ -5597,8 +5769,14 @@ if (new URLSearchParams(location.search).has('demo')) {
       spotIdx: 1, targetX: BOWL_SPOTS[1].x, targetY: BOWL_SPOTS[1].y, eatAngle: BOWL_SPOTS[1].eatAngle,
       breed: 2, hat: null, phase: 'eat', timer: 0.4,
       heading: BOWL_SPOTS[1].eatAngle, walkCycle: 0,
-      bubble: { text: 'Nhac!', until: performance.now() + 60000 }
+      bubble: { text: t('bowlPhrases')[0], until: performance.now() + 60000 }
     });
+  }
+  if (params.has('treat')) {
+    const t = params.get('treat');
+    if (t === 'catnip' || t === 'laser' || t === 'churu') {
+      ajudaModo = t; pintarAjudas(); mostrarStatusPadrao();
+    }
   }
   if (params.has('menu')) menuBtn.click();
   if (params.has('aviso')) {
@@ -5652,9 +5830,8 @@ if (new URLSearchParams(location.search).has('demo')) {
     document.getElementById('roletaPawBtn').classList.toggle('golden', isGolden);
     document.getElementById('roletaGirarBtn').hidden = true;
     document.getElementById('roletaSub').textContent = isGolden
-      ? 'Sequência: 6 dias · Roleta Dourada grátis!'
-      : 'Sequência atual: 2 dia(s) · 1 giro grátis hoje.';
-    document.getElementById('roletaStatus').textContent = 'Toque na patinha para girar!';
+      ? t('demoWheelGolden') : t('demoWheelNormal');
+    document.getElementById('roletaStatus').textContent = t('tapPaw');
     drawWheel();
     setOverlayOpen(roletaOverlay, true);
     startWheelCatLoop();
@@ -5672,6 +5849,17 @@ if (new URLSearchParams(location.search).has('demo')) {
   // Abre direto na Tela Inicial dedicada com diorama voxel vivo
   setHomeView(true);
 }
+document.addEventListener('catboard-lang', () => {
+  pintarAjudas(); mostrarStatusPadrao(); renderHistorico(); renderLivrinhoModal();
+  atualizarCarteiraUI(); pintarBotaoSom();
+  if (typeof drawWheel === 'function') drawWheel();
+  if (fimStage === 'decisao') abrirModalDecisao();
+  if (fimStage === 'empacotada') {
+    document.getElementById('fimTexto').textContent =
+      t('fimText', { score, turns, lines: partida.linhas, record });
+    renderRankingLocal(partidaEncerradaItem);
+  }
+});
 requestAnimationFrame(draw);
 </script>
 
@@ -5714,25 +5902,25 @@ function pintarPerfil() {
   ui.avatarVazio.hidden = !!foto;
   if (foto) ui.avatar.src = foto;
   const nomeExib = logado
-    ? ((perfil && perfil.displayName) || usuario.displayName || 'Jogador')
-    : 'Visitante';
+    ? ((perfil && perfil.displayName) || usuario.displayName || t('player'))
+    : t('visitor');
   ui.nome.textContent = nomeExib;
   const hAv = el('homeProfileAvatar'), hAvV = el('homeProfileAvatarVazio'), hNm = el('homeProfileName');
   if (hAv) { hAv.hidden = !foto; if (foto) hAv.src = foto; }
   if (hAvV) hAvV.hidden = !!foto;
   if (hNm) hNm.textContent = nomeExib;
   ui.sub.textContent = logado
-    ? (usuario.email || 'Perfil salvo na nuvem.')
-    : 'Opcional: entre com o Google para resgatar bônus diário de ajudas.';
+    ? (usuario.email || t('profileSavedCloud'))
+    : t('profileOptional');
   if (logado && document.activeElement !== ui.input)
     ui.input.value = (perfil && perfil.displayName) || usuario.displayName || '';
   const temDiario = logado && perfil && typeof perfil.dailyStreak === 'number';
   ui.diario.hidden = !temDiario;
   if (temDiario) {
-    ui.streak.textContent = perfil.dailyStreak +
-      (perfil.dailyStreak === 1 ? ' dia seguido' : ' dias seguidos');
+    ui.streak.textContent = perfil.dailyStreak === 1
+      ? t('streakOne') : t('streakMany', { n: perfil.dailyStreak });
     const extras = perfil.ajudasExtras || 0;
-    ui.extras.textContent = extras > 0 ? ('extras legadas: ' + extras) : 'bônus via Roleta Diária';
+    ui.extras.textContent = extras > 0 ? t('legacyExtras', { n: extras }) : t('bonusViaWheel');
     ui.usarExtra.disabled = !(extras > 0);
   }
   if (window.catboardAtualizarBotaoFimExtra) window.catboardAtualizarBotaoFimExtra();
@@ -5773,28 +5961,28 @@ function atualizarRoletaUI() {
     if (pawBtn) { pawBtn.hidden = true; pawBtn.disabled = false; pawBtn.classList.remove('golden'); }
     btn.hidden = false;
     btn.disabled = configFaltando;
-    btn.textContent = configFaltando ? 'Login indisponível agora' : 'Entrar com Google para girar';
+    btn.textContent = configFaltando ? t('loginUnavailable') : t('signInToSpin');
     if (dTag) dTag.hidden = true;
-    if (sub) sub.textContent = 'Opcional: entre com o Google para girar 1× por dia grátis.';
+    if (sub) sub.textContent = t('wheelOptional');
   } else if (!perfil) {
     if (pawBtn) { pawBtn.hidden = true; pawBtn.disabled = false; pawBtn.classList.remove('golden'); }
     btn.hidden = false;
     if (dTag) dTag.hidden = true;
     if (perfilCarregando) {
       btn.disabled = true;
-      btn.textContent = 'Carregando perfil…';
-      if (sub) sub.textContent = 'Conectado! Preparando sua roleta…';
-      if (stEl && /Abrindo o login|Conectando/.test(stEl.textContent)) stEl.textContent = '';
+      btn.textContent = t('loadingProfile');
+      if (sub) sub.textContent = t('preparingWheel');
+      if (stEl && /Abrindo o login|Conectando|Opening Google|Connecting/.test(stEl.textContent)) stEl.textContent = '';
     } else {
       btn.disabled = false;
-      btn.textContent = 'Tentar carregar perfil';
-      if (sub) sub.textContent = 'Conectado com o Google, mas falhou ao ler o perfil.';
+      btn.textContent = t('retryProfile');
+      if (sub) sub.textContent = t('profileLoadFailed');
     }
   } else if (window.catboardPendingDelivery) {
     if (pawBtn) { pawBtn.hidden = true; pawBtn.disabled = false; pawBtn.classList.remove('golden'); }
     btn.hidden = false;
     btn.disabled = false;
-    btn.textContent = 'Fechar para receber';
+    btn.textContent = t('closeToReceive');
     if (dTag) dTag.hidden = true;
   } else if (pode) {
     const golden = isGoldenWheelDay();
@@ -5808,27 +5996,28 @@ function atualizarRoletaUI() {
     } else {
       btn.hidden = false;
       btn.disabled = false;
-      btn.textContent = golden ? 'Girar Roleta Dourada!' : 'Girar agora!';
+      btn.textContent = golden ? t('spinGolden') : t('spinNow');
     }
     if (sub) {
       sub.textContent = modoTesteInfinito
-        ? ('Modo teste (dev): giros infinitos liberados · Sequência: ' + (perfil.dailyStreak || 1) + ' dia(s).')
-        : ('Sequência atual: ' + (perfil.dailyStreak || 0) + ' dia(s) · 1 giro grátis hoje.');
+        ? t('wheelTestMode', { n: perfil.dailyStreak || 1 })
+        : t('wheelStreak', { n: perfil.dailyStreak || 0 });
     }
-    if (stEl && (!stEl.textContent || /Abrindo o login|Conectando|Perfil criado|Perfil carregado|Você ganhou/.test(stEl.textContent))) {
-      stEl.textContent = golden ? 'Dia dourado! Toque na patinha!' : 'Toque na patinha para girar!';
+    if (stEl && (!stEl.textContent || /Abrindo o login|Conectando|Perfil criado|Perfil carregado|Você ganhou|Opening Google|Connecting|Profile created|Profile loaded|You won/.test(stEl.textContent))) {
+      stEl.textContent = golden ? t('goldenDayTap') : t('tapPaw');
     }
   } else {
     if (pawBtn) { pawBtn.hidden = true; pawBtn.disabled = false; pawBtn.classList.remove('golden'); }
     btn.hidden = false;
     btn.disabled = true;
-    btn.textContent = 'Volte amanhã!';
+    btn.textContent = t('comeBackTomorrow');
     if (dTag) dTag.hidden = true;
-    if (sub) sub.textContent = 'Giro de hoje já resgatado! Sequência: ' + (perfil.dailyStreak || 1) + ' dia(s).';
-    if (stEl && /Abrindo o login|Conectando/.test(stEl.textContent)) stEl.textContent = '';
+    if (sub) sub.textContent = t('wheelClaimed', { n: perfil.dailyStreak || 1 });
+    if (stEl && /Abrindo o login|Conectando|Opening Google|Connecting/.test(stEl.textContent)) stEl.textContent = '';
   }
 }
 window.catboardAtualizarRoletaUI = atualizarRoletaUI;
+document.addEventListener('catboard-lang', () => { pintarPerfil(); });
 window.catboardOnWheelButtonClick = async () => {
   const stEl = el('roletaStatus');
   if (!usuario) {
@@ -5855,7 +6044,7 @@ window.catboardOnWheelButtonClick = async () => {
   const savePrizeToCloud = async () => {
     if (!giroReal && isDevInfiniteWheel()) {
       if (window.catboardAddWalletReward) window.catboardAddWalletReward(prize.delta);
-      statusPerfil('Modo teste (dev): ' + prize.label + ' (' + prize.sub + ')!');
+      statusPerfil(t('wheelTestPrize', { label: prize.label, sub: window.catboardPrizeSub(prize) }));
       pintarPerfil();
       return;
     }
@@ -5879,9 +6068,9 @@ window.catboardOnWheelButtonClick = async () => {
       });
       perfil = { ...perfil, dailyStreak: streak, dailyLastAt: { toDate: () => new Date() }, walletRerolar: wR, walletApagar: wA, walletDesfazer: wD };
       if (window.catboardSyncWalletFromCloud) window.catboardSyncWalletFromCloud({ rerolar: wR, apagar: wA, desfazer: wD });
-      statusPerfil('Roleta diária resgatada: ' + prize.label + ' · sequência ' + streak + ' dia(s).');
+      statusPerfil(t('wheelClaimedStatus', { label: prize.label, n: streak }));
     } catch (e) {
-      if (stEl) stEl.textContent = 'Não foi possível resgatar: ' + erroAmigavel(e);
+      if (stEl) stEl.textContent = t('wheelClaimFailed', { err: erroAmigavel(e) });
     }
     pintarPerfil();
   };
@@ -5902,6 +6091,12 @@ window.catboardOnWalletSpend = async tipo => {
     await fb.updateDoc(fb.doc(db, 'users', usuario.uid), { [field]: cur - 1 });
   } catch (e) { /* mantém local se offline */ }
 };
+// Nome/tag de jogador nunca vão crus pro ranking: sem < > nem controle.
+// A renderização já usa textContent; isto é a segunda camada.
+function limparTextoRanking(valor, max) {
+  const limpo = String(valor || '').replace(/[<>\u0000-\u001f\u007f]/g, '').trim().slice(0, max);
+  return limpo;
+}
 let meuLeaderboardBest = 0;
 let meuLeaderboardMeta = null;
 let globalRankingCache = [];
@@ -5920,12 +6115,12 @@ async function sincronizarLeaderboard(item) {
     if (pontos < meuLeaderboardBest) return;
     const payload = {
       uid: usuario.uid,
-      displayName: ((perfil && perfil.displayName) || usuario.displayName || 'Jogador').slice(0, 40),
+      displayName: limparTextoRanking((perfil && perfil.displayName) || usuario.displayName, 40) || t('player'),
       photoURL: (perfil && perfil.photoURL) || usuario.photoURL || null,
       pontos,
       turnos: Math.max(1, Math.min(100000, Math.floor(+item.turnos || 1))),
       linhas: Math.max(0, Math.min(100000, Math.floor(+item.linhas || 0))),
-      tag: String(item.tag || '').slice(0, 24),
+      tag: limparTextoRanking(item.tag, 24),
       updatedAt: fb.serverTimestamp(),
     };
     await fb.setDoc(ref, payload);
@@ -5957,7 +6152,7 @@ window.catboardSyncBoxToCloud = async item => {
       pontos: Math.max(0, Math.min(1000000, Math.floor(+item.pontos || 0))),
       turnos: Math.max(1, Math.min(100000, Math.floor(+item.turnos || 1))),
       linhas: Math.max(0, Math.min(100000, Math.floor(+item.linhas || 0))),
-      tag: String(item.tag || '').slice(0, 24),
+      tag: limparTextoRanking(item.tag, 24),
       data: String(item.data).slice(0, 40)
     });
   } catch (e) { /* sync offline silencioso */ }
@@ -5980,7 +6175,7 @@ async function iniciarFirebase() {
   if (!config || !config.apiKey) {
     configFaltando = true;
     ui.entrar.disabled = true;
-    statusPerfil('Login ainda não configurado neste endereço. No ar ele liga sozinho; local, preencha firebase-config.js.');
+    statusPerfil(t('loginNotConfigured'));
     return false;
   }
   configFaltando = false;
@@ -5999,7 +6194,7 @@ async function iniciarFirebase() {
     usuario = user; perfil = null; perfilCarregando = !!user;
     if (user) {
       const rSt = el('roletaStatus');
-      if (rSt && /Abrindo o login|Conectando/.test(rSt.textContent)) rSt.textContent = '';
+      if (rSt && /Abrindo o login|Conectando|Opening Google|Connecting/.test(rSt.textContent)) rSt.textContent = '';
     }
     pintarPerfil();
     if (user) {
@@ -6023,7 +6218,7 @@ async function garantirPerfil(user) {
       // Novo perfil Fase 2: carteira 1/1/1 e giro diário da roleta liberado hoje!
       const docNovo = {
         uid: user.uid,
-        displayName: (user.displayName || 'Jogador').slice(0, 40),
+        displayName: (user.displayName || t('player')).slice(0, 40),
         photoURL: user.photoURL || null,
         createdAt: agora, lastLoginAt: agora,
         dailyStreak: 0, dailyLastAt: null,
@@ -6032,7 +6227,7 @@ async function garantirPerfil(user) {
       await fb.setDoc(ref, docNovo);
       perfil = { ...docNovo, dailyStreak: 0, dailyLastAt: null };
       if (window.catboardSyncWalletFromCloud) window.catboardSyncWalletFromCloud({ rerolar: 1, apagar: 1, desfazer: 1 });
-      statusPerfil('Perfil criado! Kit 1/1/1 na carteira + giro grátis na Roleta Diária.');
+      statusPerfil(t('profileCreated'));
     } else {
       perfil = snap.data();
       // Migração única de perfil legado (main) -> carteira persistente Fase 2
@@ -6064,9 +6259,7 @@ async function garantirPerfil(user) {
           desfazer: perfil.walletDesfazer
         });
       }
-      statusPerfil(podeGirarRoletaHoje()
-        ? 'Perfil carregado! Giro grátis disponível na Roleta Diária.'
-        : 'Perfil carregado. Roleta de hoje já resgatada.');
+      statusPerfil(podeGirarRoletaHoje() ? t('profileLoadedSpin') : t('profileLoadedClaimed'));
     }
     // Sincroniza caixas/etiquetas salvas na nuvem pro Livrinho
     try {
@@ -6082,7 +6275,7 @@ async function garantirPerfil(user) {
       if (bestLocal && bestLocal.pontos > 0) await sincronizarLeaderboard(bestLocal);
     } catch (e) { /* offline silencioso */ }
   } catch (e) {
-    statusPerfil('Logado, mas não consegui salvar o perfil: ' + erroAmigavel(e));
+    statusPerfil(t('profileSaveFailed', { err: erroAmigavel(e) }));
   }
   pintarPerfil();
 }
@@ -6090,16 +6283,16 @@ async function garantirPerfil(user) {
 function erroAmigavel(e) {
   const codigo = (e && e.code) || '';
   if (codigo.includes('unauthorized-domain'))
-    return 'domínio não autorizado no Firebase (Authentication > Settings > Authorized domains).';
+    return t('errDomain');
   if (codigo.includes('operation-not-allowed'))
-    return 'provedor Google não ativado no Firebase Authentication.';
+    return t('errProvider');
   if (codigo.includes('popup-closed') || codigo.includes('cancelled'))
-    return 'login cancelado.';
+    return t('errCancelled');
   if (codigo.includes('permission-denied'))
-    return 'Firestore negou — confira se as regras foram publicadas.';
+    return t('errPermission');
   if (codigo.includes('unavailable') || codigo.includes('network'))
-    return 'sem rede agora.';
-  return codigo || (e && e.message) || 'erro inesperado.';
+    return t('errNetwork');
+  return codigo || (e && e.message) || t('errUnexpected');
 }
 
 ui.entrar.addEventListener('click', async () => {
@@ -6107,27 +6300,27 @@ ui.entrar.addEventListener('click', async () => {
   ui.entrar.disabled = true;
   try {
     if (!auth) {
-      statusPerfil('Conectando ao login do Google…');
-      const ok = await iniciarFirebase().catch(e => { statusPerfil('Login indisponível agora: ' + erroAmigavel(e)); return false; });
+      statusPerfil(t('connectingGoogle'));
+      const ok = await iniciarFirebase().catch(e => { statusPerfil(t('loginUnavailableErr', { err: erroAmigavel(e) })); return false; });
       if (!ok || !auth) return;
     }
-    statusPerfil('Abrindo o login do Google…');
+    statusPerfil(t('openingGoogle'));
     await fb.signInWithPopup(auth, new fb.GoogleAuthProvider());
   } catch (e) {
     if (((e && e.code) || '').includes('popup-blocked')) {
-      statusPerfil('Popup bloqueado, indo pelo redirecionamento…');
+      statusPerfil(t('popupRedirect'));
       await fb.signInWithRedirect(auth, new fb.GoogleAuthProvider()).catch(e2 => statusPerfil(erroAmigavel(e2)));
     } else statusPerfil(erroAmigavel(e));
   } finally { if (!configFaltando) ui.entrar.disabled = false; }
 });
 ui.sair.addEventListener('click', async () => {
   if (auth) await fb.signOut(auth).catch(() => {});
-  statusPerfil('Você saiu. O jogo continua neste aparelho.');
+  statusPerfil(t('signedOut'));
 });
 ui.salvar.addEventListener('click', async () => {
   if (!usuario || !db) return;
   const nome = ui.input.value.trim().slice(0, 40);
-  if (!nome) { statusPerfil('Nome não pode ficar vazio.'); return; }
+  if (!nome) { statusPerfil(t('nameEmpty')); return; }
   ui.salvar.disabled = true;
   try {
     await fb.updateDoc(fb.doc(db, 'users', usuario.uid), { displayName: nome });
@@ -6135,8 +6328,8 @@ ui.salvar.addEventListener('click', async () => {
     if (meuLeaderboardBest > 0 && meuLeaderboardMeta) {
       await sincronizarLeaderboard({ ...meuLeaderboardMeta, pontos: meuLeaderboardBest });
     }
-    pintarPerfil(); statusPerfil('Nome salvo no perfil.');
-  } catch (e) { statusPerfil('Não salvou: ' + erroAmigavel(e)); }
+    pintarPerfil(); statusPerfil(t('nameSaved'));
+  } catch (e) { statusPerfil(t('nameSaveFailed', { err: erroAmigavel(e) })); }
   finally { ui.salvar.disabled = false; }
 });
 
@@ -6144,7 +6337,7 @@ window.catboardTemAjudaExtra = () => !!(usuario && db && perfil && perfil.ajudas
 async function gastarAjudaExtra() {
   if (!usuario || !db || !perfil || !(perfil.ajudasExtras > 0)) return;
   if (window.catboardPodeUsarAjudaExtra && !window.catboardPodeUsarAjudaExtra()) {
-    statusPerfil('Comece uma partida pra usar a ajuda extra.');
+    statusPerfil(t('startGameFirst'));
     return;
   }
   ui.usarExtra.disabled = true;
@@ -6155,9 +6348,9 @@ async function gastarAjudaExtra() {
       { ajudasExtras: perfil.ajudasExtras - 1 });
     perfil.ajudasExtras--;
     if (window.catboardAplicarAjudaExtra) window.catboardAplicarAjudaExtra();
-    statusPerfil('Ajuda extra usada nesta partida.');
+    statusPerfil(t('extraUsedGame'));
   } catch (e) {
-    statusPerfil('Não consegui usar a ajuda extra: ' + erroAmigavel(e));
+    statusPerfil(t('extraFailed', { err: erroAmigavel(e) }));
   } finally {
     if (fimUsarExtraBtn) fimUsarExtraBtn.disabled = false;
   }
@@ -6168,14 +6361,14 @@ if (fimUsarExtraBtn) fimUsarExtraBtn.addEventListener('click', gastarAjudaExtra)
 
 if (new URLSearchParams(location.search).has('diario')) {
   // só pra print: perfil de exemplo em memória, sem Firebase
-  usuario = { displayName: 'Rui', email: 'perfil de exemplo', photoURL: '' };
+  usuario = { displayName: 'Rui', email: t('demoEmail'), photoURL: '' };
   perfil = { displayName: 'Rui', photoURL: null, dailyStreak: 4, ajudasExtras: 2 };
   pintarPerfil();
-  statusPerfil('Login diário resgatado: 4 dias seguidos, +1 ajuda extra no banco.');
+  statusPerfil(t('demoDaily'));
 } else {
   pintarPerfil();
   iniciarFirebase().catch(e => {
-    statusPerfil('Login indisponível agora: ' + erroAmigavel(e) + ' Toque em Entrar pra tentar de novo.');
+    statusPerfil(t('loginRetry', { err: erroAmigavel(e) }));
   });
 }
 </script>
